@@ -318,7 +318,7 @@ class InferenceEngine:
             "address_used_by_model": False,
             "input_mode": "manual_features",
             "model_name": canonical_name,
-            "model_version": self.registry.artifact_hashes.get(actual_key, "unknown"),
+            "model_artifact_sha256": self.registry.artifact_hashes.get(actual_key, "unknown"),
             "feature_contract_version": "1.0.0",
             "model_status": "legacy_unvalidated",
             "score_label": "Model score (uncalibrated)",
@@ -623,7 +623,7 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
             res["address_used_by_model"] = False
             res["input_mode"] = "manual_features"
             res["model_name"] = model_used
-            res["model_version"] = ransomware_res.get("model_version", "unknown")
+            res["model_artifact_sha256"] = ransomware_res.get("model_artifact_sha256", "unknown")
             res["feature_contract_version"] = "1.0.0"
             res["model_status"] = "legacy_unvalidated"
             res["score_label"] = "Model score (uncalibrated)"
@@ -642,19 +642,18 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
                 "raw_score": round(r_score, 4),
                 "score_band": score_band_val,
                 "score_label": "Model score (uncalibrated)",
-                "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
-                "family": None,
-                "confidence": None
+                "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating."
             }
 
             evidence_chain = [
-                f"Target Feed: Bitcoin (BTC) Network | Evaluated Engine: {model_used}",
+                f"Evaluated engine: {model_used}",
                 f"Model score (uncalibrated): {r_score:.4f} (score_band: {score_band_val}, legacy unvalidated)"
             ]
             if r_score >= 0.5:
                 evidence_chain.append("Tabular features flagged by legacy model above 0.5 threshold")
             else:
                 evidence_chain.append("Tabular features below legacy model 0.5 threshold")
+            evidence_chain.append("Only one signal evaluated: legacy tabular model score from manually supplied features. Graph, anomaly and pattern signals were not computed.")
 
             res["evidence_chain"] = evidence_chain
 

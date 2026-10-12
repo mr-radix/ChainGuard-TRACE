@@ -169,14 +169,13 @@ async function runHeadlessUITests() {
       risk_level: 'LOW',
       score_band: 'LOW',
       model_name: 'xgboost',
+      model_artifact_sha256: 'a1b2c3d4e5f6',
       model_status: 'legacy_unvalidated',
       score_label: 'Model score (uncalibrated)',
       ransomware_prediction: {
         flagged_by_legacy_model: false,
         raw_score: 0.1234,
-        score_band: 'LOW',
-        family: null,
-        confidence: null
+        score_band: 'LOW'
       }
     }
   };

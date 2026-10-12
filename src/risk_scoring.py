@@ -1,6 +1,7 @@
 import numpy as np
 from typing import Dict, List, Any, Optional
 
+# Score band cut-offs (0.33, 0.67) are arbitrary, uncalibrated heuristics; they are NOT validated probabilities or threat levels.
 SCORE_BANDS = {
     "LOW": (0.0, 0.33),
     "MEDIUM": (0.33, 0.67),
@@ -9,7 +10,9 @@ SCORE_BANDS = {
 
 
 def classify_score_band(score: float) -> str:
-    """Classifies score into documented score bands: LOW (< 0.33), MEDIUM (0.33 to < 0.67), HIGH (>= 0.67)."""
+    """Classifies score into documented score bands: LOW (< 0.33), MEDIUM (0.33 to < 0.67), HIGH (>= 0.67).
+    Cut-offs (0.33, 0.67) are arbitrary and uncalibrated; not validated probabilities or risk ratings.
+    """
     if score >= 0.67:
         return "HIGH"
     elif score >= 0.33:
@@ -153,10 +156,22 @@ class RiskAssessment:
         score_band = self.classify_score_band(composite_score)
 
         if not evidence:
-            if active_signals:
-                evidence.append("[Baseline] No anomalous behavioral or graph topology patterns observed across evaluated signals")
+            if list(active_signals.keys()) == ["ransomware"]:
+                evidence.append("Only one signal evaluated: legacy tabular model score from manually supplied features. Graph, anomaly and pattern signals were not computed.")
+            elif active_signals:
+                sig_list = ", ".join(sorted(active_signals.keys()))
+                evidence.append(f"Evaluated signals: {sig_list}. No signals exceeded anomaly thresholds.")
             else:
-                evidence.append("[Baseline] No analytical signals evaluated")
+                evidence.append("No analytical signals evaluated.")
+
+        signals_dict: Dict[str, Any] = {
+            "ransomware_score": round(ransomware_score, 4) if ransomware_score is not None else None,
+            "gnn_score": round(gnn_score, 4) if gnn_score is not None else None,
+            "anomaly_score": round(effective_anomaly, 4) if effective_anomaly is not None else None,
+            "pattern_score": round(effective_pattern, 4) if effective_pattern is not None else None
+        }
+        if ransomware_family is not None:
+            signals_dict["ransomware_family"] = ransomware_family
 
         return {
             "entity_id": entity_id,
@@ -165,20 +180,13 @@ class RiskAssessment:
             "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
             "model_status": "legacy_unvalidated",
             "score_band": score_band,
-            "risk_tier": score_band,
             "contributing_signals": list(active_signals.keys()),
             "normalized_weights": {k: round(v, 4) for k, v in normalized_weights.items()},
-            "signals": {
-                "ransomware_score": round(ransomware_score, 4) if ransomware_score is not None else None,
-                "ransomware_family": ransomware_family,
-                "gnn_score": round(gnn_score, 4) if gnn_score is not None else None,
-                "anomaly_score": round(effective_anomaly, 4) if effective_anomaly is not None else None,
-                "pattern_score": round(effective_pattern, 4) if effective_pattern is not None else None
-            },
+            "signals": signals_dict,
             "flags": {
-                "peel_chain": bool(peel_chain_detected) if peel_chain_detected is not None else False,
-                "fan_out": bool(fan_out_detected) if fan_out_detected is not None else False,
-                "fan_in": bool(fan_in_detected) if fan_in_detected is not None else False
+                "peel_chain": bool(peel_chain_detected) if peel_chain_detected is not None else None,
+                "fan_out": bool(fan_out_detected) if fan_out_detected is not None else None,
+                "fan_in": bool(fan_in_detected) if fan_in_detected is not None else None
             },
             "evidence_list": evidence,
             "metadata": additional_metadata or {}

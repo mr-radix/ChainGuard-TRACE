@@ -192,7 +192,7 @@ def test_address_independence():
 
     assert risk_111k8["composite_risk_score"] == risk_clean["composite_risk_score"]
     assert risk_111k8["score_band"] == risk_clean["score_band"]
-    assert risk_111k8["signals"]["ransomware_family"] is None
+    assert "ransomware_family" not in risk_111k8["signals"]
 
 
 def test_registry_order_determinism():
@@ -352,7 +352,7 @@ def test_predict_ransomware_success(server_url):
     assert res_body["input_mode"] == "manual_features"
     assert res_body["address_used_by_model"] is False
     assert res_body["model_name"] == "xgboost"
-    assert "model_version" in res_body
+    assert "model_artifact_sha256" in res_body
     assert res_body["feature_contract_version"] == "1.0.0"
     assert res_body["model_status"] == "legacy_unvalidated"
     assert res_body["score_label"] == "Model score (uncalibrated)"
@@ -453,17 +453,25 @@ def test_predict_risk_honest_response_contract(server_url):
     assert assessment["input_mode"] == "manual_features"
     assert assessment["address_used_by_model"] is False
     assert assessment["model_name"] == "xgboost"
+    assert "model_artifact_sha256" in assessment
     assert assessment["model_status"] == "legacy_unvalidated"
     assert assessment["score_label"] == "Model score (uncalibrated)"
     assert assessment["score_band"] in ["LOW", "MEDIUM", "HIGH"]
+    assert "risk_tier" not in assessment
     assert "risk_level" not in assessment
     assert "probability" not in assessment["ransomware_prediction"]
     assert "raw_score" in assessment["ransomware_prediction"]
     assert "score_band" in assessment["ransomware_prediction"]
     assert "flagged_by_legacy_model" in assessment["ransomware_prediction"]
-    assert assessment["ransomware_prediction"]["family"] is None
-    assert assessment["ransomware_prediction"]["confidence"] is None
+    assert "family" not in assessment["ransomware_prediction"]
+    assert "confidence" not in assessment["ransomware_prediction"]
     assert "inputs_defaulted" not in assessment
+    assert assessment["flags"]["peel_chain"] is None
+    assert assessment["flags"]["fan_out"] is None
+    assert assessment["flags"]["fan_in"] is None
+    assert "Target Feed:" not in assessment["evidence_chain"][0]
+    assert assessment["evidence_chain"][0].startswith("Evaluated engine:")
+    assert "Only one signal evaluated: legacy tabular model score from manually supplied features. Graph, anomaly and pattern signals were not computed." in assessment["evidence_chain"]
 
 
 def test_predict_ransomware_missing_model_503(server_url):

@@ -13,12 +13,16 @@ def test_risk_assessment_high_risk():
         fan_out_detected=True
     )
 
-    assert report["risk_tier"] == "HIGH"
+    assert report["score_band"] == "HIGH"
+    assert "risk_tier" not in report
     assert report["composite_risk_score"] >= 0.75
     assert len(report["evidence_list"]) >= 3
     assert any("Locky" in ev for ev in report["evidence_list"])
     assert any("peel-chain" in ev for ev in report["evidence_list"])
     assert set(report["contributing_signals"]) == {"ransomware", "gnn", "anomaly", "pattern"}
+    assert report["flags"]["peel_chain"] is True
+    assert report["flags"]["fan_out"] is True
+    assert report["flags"]["fan_in"] is None
 
 
 def test_risk_assessment_minimal_risk():
@@ -32,8 +36,26 @@ def test_risk_assessment_minimal_risk():
     )
 
     assert report["score_band"] == "LOW"
+    assert "risk_tier" not in report
     assert report["composite_risk_score"] < 0.25
-    assert "No anomalous behavioral or graph topology patterns observed across evaluated signals" in report["evidence_list"][0]
+    assert "Evaluated signals: anomaly, gnn, pattern, ransomware. No signals exceeded anomaly thresholds." in report["evidence_list"][0]
+    assert report["flags"]["peel_chain"] is False
+    assert report["flags"]["fan_out"] is None
+    assert report["flags"]["fan_in"] is None
+
+
+def test_risk_scoring_single_signal_honest_evidence():
+    engine = RiskAssessment()
+    report = engine.evaluate_entity(
+        entity_id="single_signal_wallet",
+        ransomware_score=0.15
+    )
+
+    assert report["score_band"] == "LOW"
+    assert "Only one signal evaluated: legacy tabular model score from manually supplied features. Graph, anomaly and pattern signals were not computed." in report["evidence_list"][0]
+    assert report["flags"]["peel_chain"] is None
+    assert report["flags"]["fan_out"] is None
+    assert report["flags"]["fan_in"] is None
 
 
 def test_risk_scoring_null_signals_weight_renormalization():
@@ -46,7 +68,8 @@ def test_risk_scoring_null_signals_weight_renormalization():
 
     # With only 1 signal, the weight renormalizes to 1.0; composite score must equal 0.80, NOT 0.35 * 0.8 = 0.28
     assert report["composite_risk_score"] == 0.80
-    assert report["risk_tier"] == "HIGH"
+    assert report["score_band"] == "HIGH"
+    assert "risk_tier" not in report
     assert report["contributing_signals"] == ["ransomware"]
     assert report["normalized_weights"] == {"ransomware": 1.0}
     assert report["score_label"] == "Model score (uncalibrated)"
@@ -56,6 +79,7 @@ def test_risk_scoring_null_signals_weight_renormalization():
     assert report["signals"]["gnn_score"] is None
     assert report["signals"]["anomaly_score"] is None
     assert report["signals"]["pattern_score"] is None
+    assert report["flags"]["peel_chain"] is None
 
 
 def test_risk_scoring_two_signals_renormalization():
@@ -69,7 +93,8 @@ def test_risk_scoring_two_signals_renormalization():
 
     # Each has 50% normalized weight (0.35 / 0.70)
     assert report["composite_risk_score"] == 0.60
-    assert report["risk_tier"] == "MEDIUM"
+    assert report["score_band"] == "MEDIUM"
+    assert "risk_tier" not in report
     assert set(report["contributing_signals"]) == {"ransomware", "gnn"}
     assert report["normalized_weights"]["ransomware"] == 0.5
     assert report["normalized_weights"]["gnn"] == 0.5
@@ -83,10 +108,11 @@ def test_risk_scoring_no_signals():
 
     assert report["composite_risk_score"] == 0.0
     assert report["score_band"] == "LOW"
-    assert report["risk_tier"] == "LOW"
+    assert "risk_tier" not in report
     assert report["contributing_signals"] == []
     assert report["normalized_weights"] == {}
     assert report["signals"]["ransomware_score"] is None
     assert report["signals"]["gnn_score"] is None
     assert report["signals"]["anomaly_score"] is None
     assert report["signals"]["pattern_score"] is None
+    assert report["evidence_list"] == ["No analytical signals evaluated."]
