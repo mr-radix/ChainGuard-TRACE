@@ -31,9 +31,9 @@ def test_risk_assessment_minimal_risk():
         peel_chain_detected=False
     )
 
-    assert report["risk_tier"] == "MINIMAL"
+    assert report["score_band"] == "LOW"
     assert report["composite_risk_score"] < 0.25
-    assert "No anomalous behavioral or graph topology patterns detected across evaluated signals" in report["evidence_list"][0]
+    assert "No anomalous behavioral or graph topology patterns observed across evaluated signals" in report["evidence_list"][0]
 
 
 def test_risk_scoring_null_signals_weight_renormalization():
@@ -82,7 +82,8 @@ def test_risk_scoring_no_signals():
     report = engine.evaluate_entity(entity_id="empty_wallet")
 
     assert report["composite_risk_score"] == 0.0
-    assert report["risk_tier"] == "MINIMAL"
+    assert report["score_band"] == "LOW"
+    assert report["risk_tier"] == "LOW"
     assert report["contributing_signals"] == []
     assert report["normalized_weights"] == {}
     assert report["signals"]["ransomware_score"] is None

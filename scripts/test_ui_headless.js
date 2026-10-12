@@ -166,13 +166,15 @@ async function runHeadlessUITests() {
       address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
       address_used_by_model: false,
       composite_risk_score: 0.12,
-      risk_level: 'MINIMAL',
+      risk_level: 'LOW',
+      score_band: 'LOW',
       model_name: 'xgboost',
       model_status: 'legacy_unvalidated',
       score_label: 'Model score (uncalibrated)',
       ransomware_prediction: {
-        is_ransomware: 0,
-        probability: 0.1234,
+        flagged_by_legacy_model: false,
+        raw_score: 0.1234,
+        score_band: 'LOW',
         family: null,
         confidence: null
       }

@@ -122,7 +122,7 @@ def test_scaled_model_large_income_differs_from_unscaled():
     offline_unscaled_lr = float(lr_model.predict_proba(X_raw)[0, 1])
 
     res_lr = engine.predict_ransomware(payload, model_tier="logisticregression")
-    assert np.isclose(res_lr["ransomware_risk_score"], round(offline_scaled_lr, 4), atol=1e-4)
+    assert np.isclose(res_lr["raw_score"], round(offline_scaled_lr, 4), atol=1e-4)
     # Must strictly differ from unscaled evaluation
     assert not np.isclose(offline_scaled_lr, offline_unscaled_lr, atol=1e-2)
 
@@ -132,7 +132,7 @@ def test_scaled_model_large_income_differs_from_unscaled():
     offline_unscaled_mlp = float(mlp_model.predict_proba(X_raw)[0, 1])
 
     res_mlp = engine.predict_ransomware(payload, model_tier="deep_mlp_neuralnet")
-    assert np.isclose(res_mlp["ransomware_risk_score"], round(offline_scaled_mlp, 4), atol=1e-4)
+    assert np.isclose(res_mlp["raw_score"], round(offline_scaled_mlp, 4), atol=1e-4)
     # Must strictly differ from unscaled evaluation
     assert not np.isclose(offline_scaled_mlp, offline_unscaled_mlp, atol=1e-2)
 
@@ -164,10 +164,12 @@ def test_address_independence():
     res_clean = engine.predict_ransomware(payload_clean, model_tier="xgboost")
     res_none = engine.predict_ransomware(payload_none, model_tier="xgboost")
 
-    # Identical model scores
-    assert res_111k8["ransomware_risk_score"] == res_clean["ransomware_risk_score"]
-    assert res_13am4["ransomware_risk_score"] == res_clean["ransomware_risk_score"]
-    assert res_none["ransomware_risk_score"] == res_clean["ransomware_risk_score"]
+    # Identical model scores and bands
+    assert res_111k8["raw_score"] == res_clean["raw_score"]
+    assert res_13am4["raw_score"] == res_clean["raw_score"]
+    assert res_none["raw_score"] == res_clean["raw_score"]
+    assert res_111k8["score_band"] == res_clean["score_band"]
+    assert res_111k8["flagged_by_legacy_model"] == res_clean["flagged_by_legacy_model"]
 
     # Address echo and used-by-model flag
     assert res_111k8["address"] == "111K8kZAEnJg245r2cM6y9zgJGHZtJPy6"
@@ -181,14 +183,15 @@ def test_address_independence():
     # Evaluate composite risk
     risk_111k8 = engine.predict_risk({
         "entity_id": payload_111k8["address"],
-        "ransomware_score": res_111k8["ransomware_risk_score"]
+        "ransomware_score": res_111k8["raw_score"]
     })
     risk_clean = engine.predict_risk({
         "entity_id": payload_clean["address"],
-        "ransomware_score": res_clean["ransomware_risk_score"]
+        "ransomware_score": res_clean["raw_score"]
     })
 
     assert risk_111k8["composite_risk_score"] == risk_clean["composite_risk_score"]
+    assert risk_111k8["score_band"] == risk_clean["score_band"]
     assert risk_111k8["signals"]["ransomware_family"] is None
 
 
@@ -212,7 +215,7 @@ def test_registry_order_determinism():
     score_large = engine.predict_ransomware(features, model_tier="large")
     assert score_xgb["model_name"] == "xgboost"
     assert score_large["model_name"] == "xgboost"
-    assert score_xgb["ransomware_risk_score"] == score_large["ransomware_risk_score"]
+    assert score_xgb["raw_score"] == score_large["raw_score"]
 
     # Reverse registry order
     original_items = list(engine.registry.tabular_models.items())
@@ -222,7 +225,7 @@ def test_registry_order_determinism():
     score_large_rev = engine.predict_ransomware(features, model_tier="large")
     assert score_xgb_rev["model_name"] == "xgboost"
     assert score_large_rev["model_name"] == "xgboost"
-    assert score_xgb_rev["ransomware_risk_score"] == score_xgb["ransomware_risk_score"]
+    assert score_xgb_rev["raw_score"] == score_xgb["raw_score"]
 
 
 def test_missing_scaler_fails_cleanly():
@@ -293,202 +296,247 @@ def test_alias_deprecations():
     assert "deprecations" not in res_clean
 
 
-def test_serving_rest_api_and_validation_suite():
+@pytest.fixture(scope="module")
+def server_url():
     port = 8899
     server = run_serving_server(port=port)
     thread = threading.Thread(target=server.serve_forever)
     thread.daemon = True
     thread.start()
+    time.sleep(0.3)
+    yield f"http://127.0.0.1:{port}"
+    server.shutdown()
 
-    time.sleep(0.5)
 
-    base_url = f"http://127.0.0.1:{port}"
+def post_json(base_url: str, endpoint: str, data: dict):
+    req = urllib.request.Request(
+        f"{base_url}{endpoint}",
+        data=json.dumps(data).encode("utf-8"),
+        headers={"Content-Type": "application/json"}
+    )
+    return urllib.request.urlopen(req)
 
-    def post_json(endpoint: str, data: dict):
-        req = urllib.request.Request(
-            f"{base_url}{endpoint}",
-            data=json.dumps(data).encode("utf-8"),
-            headers={"Content-Type": "application/json"}
-        )
-        return urllib.request.urlopen(req)
 
-    def post_json_error(endpoint: str, data: dict):
-        try:
-            post_json(endpoint, data)
-            pytest.fail(f"Expected HTTPError on {endpoint}")
-        except urllib.error.HTTPError as err:
-            err_data = json.loads(err.read().decode("utf-8"))
-            return err.code, err_data
-
+def post_json_error(base_url: str, endpoint: str, data: dict):
     try:
-        # 1. Health check
-        req = urllib.request.urlopen(f"{base_url}/health")
-        assert req.status == 200
-        data = json.loads(req.read().decode("utf-8"))
-        assert data["status"] == "healthy"
+        post_json(base_url, endpoint, data)
+        pytest.fail(f"Expected HTTPError on {endpoint}")
+    except urllib.error.HTTPError as err:
+        err_data = json.loads(err.read().decode("utf-8"))
+        return err.code, err_data
 
-        # 2. Valid POST /predict/ransomware with optional address
-        valid_bh_payload = {
-            "address": "111K8kZAEnJg245r2cM6y9zgJGHZtJPy6",
-            "income": 500000.0,
-            "looped": 2.0,
-            "count": 5.0,
-            "length": 10.0,
-            "weight": 0.5,
-            "neighbors": 8.0,
-            "model_tier": "xgboost"
-        }
-        resp = post_json("/predict/ransomware", valid_bh_payload)
-        assert resp.status == 200
-        res_body = json.loads(resp.read().decode("utf-8"))
-        assert res_body["input_mode"] == "manual_features"
-        assert res_body["address_used_by_model"] is False
-        assert res_body["model_name"] == "xgboost"
-        assert "model_version" in res_body
-        assert res_body["feature_contract_version"] == "1.0.0"
-        assert res_body["model_status"] == "legacy_unvalidated"
-        assert res_body["score_label"] == "Model score (uncalibrated)"
-        assert "inputs_defaulted" not in res_body
 
-        # 3. Valid POST /predict/ransomware with NO address (optional address)
-        no_addr_payload = {
-            "income": 500000.0,
-            "looped": 2.0,
-            "count": 5.0,
-            "length": 10.0,
-            "weight": 0.5,
-            "neighbors": 8.0,
-            "model_tier": "xgboost"
-        }
-        resp_no_addr = post_json("/predict/ransomware", no_addr_payload)
-        assert resp_no_addr.status == 200
-        res_no_addr = json.loads(resp_no_addr.read().decode("utf-8"))
-        assert res_no_addr["address"] is None
-        assert res_no_addr["address_used_by_model"] is False
+VALID_BH_PAYLOAD = {
+    "address": "111K8kZAEnJg245r2cM6y9zgJGHZtJPy6",
+    "income": 500000.0,
+    "looped": 2.0,
+    "count": 5.0,
+    "length": 10.0,
+    "weight": 0.5,
+    "neighbors": 8.0,
+    "model_tier": "xgboost"
+}
 
-        # 4. Strict 422: Missing required feature (missing length)
-        missing_feat = dict(valid_bh_payload)
-        del missing_feat["length"]
-        code, err = post_json_error("/predict/ransomware", missing_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "Missing required feature: 'length'" in err["message"]
 
-        # 5. Strict 422: Boolean value (isinstance bool check)
-        bool_feat = dict(valid_bh_payload, count=True)
-        code, err = post_json_error("/predict/ransomware", bool_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "boolean is not allowed" in err["message"]
+def test_server_health_and_models(server_url):
+    req = urllib.request.urlopen(f"{server_url}/health")
+    assert req.status == 200
+    data = json.loads(req.read().decode("utf-8"))
+    assert data["status"] == "healthy"
 
-        # 6. Strict 422: None value
-        none_feat = dict(valid_bh_payload, income=None)
-        code, err = post_json_error("/predict/ransomware", none_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "cannot be null" in err["message"]
 
-        # 7. Strict 422: Non-numeric string
-        str_feat = dict(valid_bh_payload, weight="heavy")
-        code, err = post_json_error("/predict/ransomware", str_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "must be a finite number" in err["message"]
+def test_predict_ransomware_success(server_url):
+    resp = post_json(server_url, "/predict/ransomware", VALID_BH_PAYLOAD)
+    assert resp.status == 200
+    res_body = json.loads(resp.read().decode("utf-8"))
+    assert res_body["input_mode"] == "manual_features"
+    assert res_body["address_used_by_model"] is False
+    assert res_body["model_name"] == "xgboost"
+    assert "model_version" in res_body
+    assert res_body["feature_contract_version"] == "1.0.0"
+    assert res_body["model_status"] == "legacy_unvalidated"
+    assert res_body["score_label"] == "Model score (uncalibrated)"
+    assert res_body["score_band"] in ["LOW", "MEDIUM", "HIGH"]
+    assert "raw_score" in res_body
+    assert "flagged_by_legacy_model" in res_body
+    assert "probability" not in res_body
+    assert "is_ransomware" not in res_body
+    assert "inputs_defaulted" not in res_body
 
-        # 7b. Strict 422: NaN string or value
-        nan_feat = dict(valid_bh_payload, income="nan")
-        code, err = post_json_error("/predict/ransomware", nan_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "must be a finite number" in err["message"]
 
-        # 7c. Strict 422: Inf string or value
-        inf_feat = dict(valid_bh_payload, income="inf")
-        code, err = post_json_error("/predict/ransomware", inf_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "must be a finite number" in err["message"]
+def test_predict_ransomware_optional_address(server_url):
+    no_addr_payload = {k: v for k, v in VALID_BH_PAYLOAD.items() if k != "address"}
+    resp = post_json(server_url, "/predict/ransomware", no_addr_payload)
+    assert resp.status == 200
+    res_body = json.loads(resp.read().decode("utf-8"))
+    assert res_body["address"] is None
+    assert res_body["address_used_by_model"] is False
 
-        # 8. Strict 422: Negative value
-        neg_feat = dict(valid_bh_payload, income=-500.0)
-        code, err = post_json_error("/predict/ransomware", neg_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "cannot be negative" in err["message"]
 
-        # 9. Strict 422: Value exceeding cap
-        cap_feat = dict(valid_bh_payload, income=1e20)
-        code, err = post_json_error("/predict/ransomware", cap_feat)
-        assert code == 422
-        assert err["error_code"] == "validation_error"
-        assert "exceeds maximum allowed value" in err["message"]
+def test_predict_ransomware_validation_missing_feature(server_url):
+    missing_feat = dict(VALID_BH_PAYLOAD)
+    del missing_feat["length"]
+    code, err = post_json_error(server_url, "/predict/ransomware", missing_feat)
+    assert code == 422
+    assert err["error_code"] == "validation_error"
+    assert "Missing required feature: 'length'" in err["message"]
 
-        # 10. Strict 422: Unsupported blockchain
-        bad_chain = dict(valid_bh_payload, blockchain="ETH")
-        code, err = post_json_error("/predict/ransomware", bad_chain)
-        assert code == 422
-        assert err["error_code"] == "unsupported_chain"
 
-        # 11. Strict 422: Unknown model tier
-        bad_tier = dict(valid_bh_payload, model_tier="unsupported_tier")
-        code, err = post_json_error("/predict/ransomware", bad_tier)
-        assert code == 422
-        assert err["error_code"] == "unknown_model_tier"
+def test_predict_ransomware_validation_boolean_rejected(server_url):
+    bool_feat = dict(VALID_BH_PAYLOAD, count=True)
+    code, err = post_json_error(server_url, "/predict/ransomware", bool_feat)
+    assert code == 422
+    assert err["error_code"] == "validation_error"
+    assert "boolean is not allowed" in err["message"]
 
-        # 12. Strict 400: Invalid non-wallet address format when supplied
-        bad_addr = dict(valid_bh_payload, address="not_a_valid_bitcoin_address")
-        code, err = post_json_error("/predict/ransomware", bad_addr)
-        assert code == 400
-        assert err["error_code"] == "invalid_address"
 
-        # 13. POST /predict/risk end-to-end
-        risk_resp = post_json("/predict/risk", valid_bh_payload)
-        assert risk_resp.status == 200
-        risk_data = json.loads(risk_resp.read().decode("utf-8"))
-        assert risk_data["status"] == "success"
-        assessment = risk_data["risk_assessment"]
-        assert assessment["input_mode"] == "manual_features"
-        assert assessment["address_used_by_model"] is False
-        assert assessment["model_name"] == "xgboost"
-        assert assessment["model_status"] == "legacy_unvalidated"
-        assert assessment["score_label"] == "Model score (uncalibrated)"
-        assert assessment["ransomware_prediction"]["family"] is None
-        assert assessment["ransomware_prediction"]["confidence"] is None
-        assert "inputs_defaulted" not in assessment
+def test_predict_ransomware_validation_none_rejected(server_url):
+    none_feat = dict(VALID_BH_PAYLOAD, income=None)
+    code, err = post_json_error(server_url, "/predict/ransomware", none_feat)
+    assert code == 422
+    assert err["error_code"] == "validation_error"
+    assert "cannot be null" in err["message"]
 
-        # 14. 503 Model Unavailable when model artifact is missing from registry
-        saved_dt = ServingAPIHandler.engine.registry.tabular_models.pop("decisiontree", None)
-        try:
-            code, err = post_json_error("/predict/ransomware", dict(valid_bh_payload, model_tier="decisiontree"))
-            assert code == 503
-            assert err["error_code"] == "model_unavailable"
-        finally:
-            if saved_dt is not None:
-                ServingAPIHandler.engine.registry.tabular_models["decisiontree"] = saved_dt
 
-        # 15. 503 Model Unavailable when feature scaler is missing for scaled model
-        saved_scaler = ServingAPIHandler.engine.registry.scaler
-        try:
-            ServingAPIHandler.engine.registry.scaler = None
-            code, err = post_json_error("/predict/ransomware", dict(valid_bh_payload, model_tier="logisticregression"))
-            assert code == 503
-            assert err["error_code"] == "model_unavailable"
-            assert "Feature scaler required" in err["message"]
-        finally:
-            ServingAPIHandler.engine.registry.scaler = saved_scaler
+@pytest.mark.parametrize("bad_val", ["heavy", "nan", "inf"])
+def test_predict_ransomware_validation_non_numeric_and_nan_inf(server_url, bad_val):
+    bad_feat = dict(VALID_BH_PAYLOAD, weight=bad_val)
+    code, err = post_json_error(server_url, "/predict/ransomware", bad_feat)
+    assert code == 422
+    assert err["error_code"] == "validation_error"
+    assert "must be a finite number" in err["message"]
 
-        # 16. 500 Feature Mismatch when scaler dimensions do not match
-        class BrokenScaler:
-            n_features_in_ = 99
-            def transform(self, X): return X
-        try:
-            ServingAPIHandler.engine.registry.scaler = BrokenScaler()
-            code, err = post_json_error("/predict/ransomware", dict(valid_bh_payload, model_tier="logisticregression"))
-            assert code == 500
-            assert err["error_code"] == "feature_mismatch"
-            assert "dimensions do not match" in err["message"]
-        finally:
-            ServingAPIHandler.engine.registry.scaler = saved_scaler
 
+def test_predict_ransomware_validation_negative_rejected(server_url):
+    neg_feat = dict(VALID_BH_PAYLOAD, income=-500.0)
+    code, err = post_json_error(server_url, "/predict/ransomware", neg_feat)
+    assert code == 422
+    assert err["error_code"] == "validation_error"
+    assert "cannot be negative" in err["message"]
+
+
+def test_predict_ransomware_validation_cap_exceeded(server_url):
+    cap_feat = dict(VALID_BH_PAYLOAD, income=1e20)
+    code, err = post_json_error(server_url, "/predict/ransomware", cap_feat)
+    assert code == 422
+    assert err["error_code"] == "validation_error"
+    assert "exceeds maximum allowed value" in err["message"]
+
+
+def test_predict_risk_unsupported_blockchain(server_url):
+    bad_chain = dict(VALID_BH_PAYLOAD, blockchain="ETH")
+    code, err = post_json_error(server_url, "/predict/risk", bad_chain)
+    assert code == 422
+    assert err["error_code"] == "unsupported_chain"
+
+
+def test_predict_ransomware_unknown_model_tier(server_url):
+    bad_tier = dict(VALID_BH_PAYLOAD, model_tier="unsupported_tier")
+    code, err = post_json_error(server_url, "/predict/ransomware", bad_tier)
+    assert code == 422
+    assert err["error_code"] == "unknown_model_tier"
+
+
+def test_predict_ransomware_invalid_address(server_url):
+    bad_addr = dict(VALID_BH_PAYLOAD, address="not_a_valid_bitcoin_address")
+    code, err = post_json_error(server_url, "/predict/ransomware", bad_addr)
+    assert code == 400
+    assert err["error_code"] == "invalid_address"
+
+
+def test_predict_risk_honest_response_contract(server_url):
+    risk_resp = post_json(server_url, "/predict/risk", VALID_BH_PAYLOAD)
+    assert risk_resp.status == 200
+    risk_data = json.loads(risk_resp.read().decode("utf-8"))
+    assert risk_data["status"] == "success"
+    assessment = risk_data["risk_assessment"]
+    assert assessment["input_mode"] == "manual_features"
+    assert assessment["address_used_by_model"] is False
+    assert assessment["model_name"] == "xgboost"
+    assert assessment["model_status"] == "legacy_unvalidated"
+    assert assessment["score_label"] == "Model score (uncalibrated)"
+    assert assessment["score_band"] in ["LOW", "MEDIUM", "HIGH"]
+    assert "risk_level" not in assessment
+    assert "probability" not in assessment["ransomware_prediction"]
+    assert "raw_score" in assessment["ransomware_prediction"]
+    assert "score_band" in assessment["ransomware_prediction"]
+    assert "flagged_by_legacy_model" in assessment["ransomware_prediction"]
+    assert assessment["ransomware_prediction"]["family"] is None
+    assert assessment["ransomware_prediction"]["confidence"] is None
+    assert "inputs_defaulted" not in assessment
+
+
+def test_predict_ransomware_missing_model_503(server_url):
+    saved_dt = ServingAPIHandler.engine.registry.tabular_models.pop("decisiontree", None)
+    try:
+        code, err = post_json_error(server_url, "/predict/ransomware", dict(VALID_BH_PAYLOAD, model_tier="decisiontree"))
+        assert code == 503
+        assert err["error_code"] == "model_unavailable"
     finally:
-        server.shutdown()
+        if saved_dt is not None:
+            ServingAPIHandler.engine.registry.tabular_models["decisiontree"] = saved_dt
+
+
+def test_predict_ransomware_missing_scaler_503(server_url):
+    saved_scaler = ServingAPIHandler.engine.registry.scaler
+    try:
+        ServingAPIHandler.engine.registry.scaler = None
+        code, err = post_json_error(server_url, "/predict/ransomware", dict(VALID_BH_PAYLOAD, model_tier="logisticregression"))
+        assert code == 503
+        assert err["error_code"] == "model_unavailable"
+        assert "Feature scaler required" in err["message"]
+    finally:
+        ServingAPIHandler.engine.registry.scaler = saved_scaler
+
+
+def test_predict_ransomware_broken_scaler_500(server_url):
+    class BrokenScaler:
+        n_features_in_ = 99
+        def transform(self, X): return X
+    saved_scaler = ServingAPIHandler.engine.registry.scaler
+    try:
+        ServingAPIHandler.engine.registry.scaler = BrokenScaler()
+        code, err = post_json_error(server_url, "/predict/ransomware", dict(VALID_BH_PAYLOAD, model_tier="logisticregression"))
+        assert code == 500
+        assert err["error_code"] == "feature_mismatch"
+        assert "dimensions do not match" in err["message"]
+    finally:
+        ServingAPIHandler.engine.registry.scaler = saved_scaler
+
+
+def test_legacy_multiclass_shim_preserves_binary_predictions():
+    """
+    Temporary compatibility shim test:
+    Demonstrates that setting model.multi_class = "auto" on the legacy LogisticRegression
+    artifact (pickled under scikit-learn 1.9.0 without self.multi_class) produces
+    bit-identical predictions to the direct sigmoid mathematical formula sigma(z) = 1 / (1 + e^-z)
+    under runtime scikit-learn 1.5.2, without altering binary classification behavior.
+    This temporary shim will be removed upon P0-04 retraining.
+    """
+    engine = InferenceEngine()
+    model = engine.registry.tabular_models["logisticregression"]
+    scaler = engine.registry.scaler
+    assert scaler is not None
+
+    test_features = {
+        "length": 18.0,
+        "weight": 0.008,
+        "count": 1.0,
+        "looped": 0.0,
+        "neighbors": 2.0,
+        "income": 2.5e9
+    }
+    df_raw = pd.DataFrame([test_features])
+    df_feat = bitcoinheist_features(df_raw)
+    X_scaled = scaler.transform(df_feat[DEFAULT_FEATURE_COLS].fillna(0).values)
+
+    # Exact sigmoid calculation from model parameters: z = X @ coef_.T + intercept_
+    z = (X_scaled @ model.coef_.T + model.intercept_).ravel()
+    exact_sigmoid = float(1.0 / (1.0 + np.exp(-z[0])))
+
+    # Inference engine score via multi_class="auto" shim
+    model.multi_class = "auto"
+    engine_score = float(model.predict_proba(X_scaled)[0, 1])
+
+    # Must be identical within floating point precision (1e-12)
+    assert abs(exact_sigmoid - engine_score) < 1e-12

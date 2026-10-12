@@ -210,10 +210,8 @@ function getExplorerUrl(chain, address) {
 function updateScanUI(result) {
   const risk = result.risk_assessment;
   const pred = risk.ransomware_prediction || {};
-  const probVal = pred.probability !== null && pred.probability !== undefined
-    ? (pred.probability * 100).toFixed(1)
-    : (risk.composite_risk_score * 100).toFixed(1);
-  const isHigh = risk.risk_level === 'HIGH' || risk.risk_level === 'MEDIUM';
+  const currentScoreBand = risk.score_band || risk.risk_tier || 'LOW';
+  const isHigh = currentScoreBand === 'HIGH' || currentScoreBand === 'MEDIUM';
 
   // Explorer Link Button Update
   const explorerBtn = document.getElementById('explorerBtn');
@@ -224,8 +222,8 @@ function updateScanUI(result) {
   }
 
   // Uncalibrated Model Score
-  const scoreRaw = pred.probability !== null && pred.probability !== undefined
-    ? Number(pred.probability).toFixed(4)
+  const scoreRaw = pred.raw_score !== null && pred.raw_score !== undefined
+    ? Number(pred.raw_score).toFixed(4)
     : Number(risk.composite_risk_score).toFixed(4);
   document.getElementById('probabilityVal').textContent = scoreRaw;
   const probBar = document.getElementById('probabilityBar');
@@ -250,7 +248,7 @@ function updateScanUI(result) {
 
   // Badge
   const badgeContainer = document.getElementById('riskBadgeContainer');
-  badgeContainer.innerHTML = `<span class="risk-badge risk-${risk.risk_level.toLowerCase()}">${risk.risk_level} RISK</span>`;
+  badgeContainer.innerHTML = `<span class="risk-badge risk-${currentScoreBand.toLowerCase()}">${currentScoreBand} SCORE BAND</span>`;
 
   // Evidence List
   const evidenceList = document.getElementById('evidenceList');
@@ -266,7 +264,7 @@ function updateScanUI(result) {
   }
 
   // Full Report Container update
-  document.getElementById('reportTierVal').textContent = risk.risk_level;
+  document.getElementById('reportTierVal').textContent = currentScoreBand;
   document.getElementById('reportTierVal').style.color = isHigh ? 'var(--accent-red)' : 'var(--accent-green)';
   document.getElementById('fullReportContainer').textContent = JSON.stringify(result, null, 2);
 
@@ -274,16 +272,16 @@ function updateScanUI(result) {
   let patternType = 'peel';
   if (risk.fan_out_detected) {
     patternType = 'fanout';
-  } else if (!risk.peel_chain_detected && risk.risk_level === 'LOW') {
+  } else if (!risk.peel_chain_detected && currentScoreBand === 'LOW') {
     patternType = 'fanin';
   }
 
-  renderGraphPattern(patternType, risk.address, risk.risk_level, familyText);
+  renderGraphPattern(patternType, risk.address, currentScoreBand, familyText);
 }
 
 // Global Graph Analysis State
 let currentGraphAddress = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
-let currentRiskLevel = 'MINIMAL';
+let currentRiskLevel = 'LOW';
 let currentFamily = 'Licit Baseline';
 let currentPatternType = 'peel';
 

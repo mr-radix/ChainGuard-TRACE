@@ -11,7 +11,7 @@ from typing import Dict, Any, Optional, List, Tuple
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 from src.features import bitcoinheist_features
-from src.risk_scoring import RiskAssessment
+from src.risk_scoring import RiskAssessment, classify_score_band
 
 DEFAULT_EXPORT_DIR = "exported_models"
 
@@ -312,6 +312,7 @@ class InferenceEngine:
         raw_addr = address_data.get("address")
         address_echo = str(raw_addr).strip() if raw_addr is not None and str(raw_addr).strip() else None
 
+        score_band_val = classify_score_band(risk_score)
         res: Dict[str, Any] = {
             "address": address_echo,
             "address_used_by_model": False,
@@ -322,8 +323,9 @@ class InferenceEngine:
             "model_status": "legacy_unvalidated",
             "score_label": "Model score (uncalibrated)",
             "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
-            "ransomware_risk_score": round(risk_score, 4),
-            "is_ransomware": int(risk_score >= 0.5),
+            "raw_score": round(risk_score, 4),
+            "score_band": score_band_val,
+            "flagged_by_legacy_model": bool(risk_score >= 0.5),
             "latency_ms": latency_ms
         }
         if deprecations:
@@ -600,7 +602,7 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
                 }, status=status_code)
                 return
 
-            r_score = float(ransomware_res.get("ransomware_risk_score", 0.0))
+            r_score = float(ransomware_res.get("raw_score", ransomware_res.get("ransomware_risk_score", 0.0)))
             model_used = ransomware_res.get("model_name", "xgboost")
 
             # Evaluate composite risk without fabricated signals
@@ -632,26 +634,27 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
             if "deprecations" in ransomware_res:
                 res["deprecations"] = ransomware_res["deprecations"]
 
+            score_band_val = classify_score_band(r_score)
+            res["score_band"] = score_band_val
+
             res["ransomware_prediction"] = {
-                "is_ransomware": int(r_score >= 0.5),
-                "probability": round(r_score, 4),
+                "flagged_by_legacy_model": bool(r_score >= 0.5),
+                "raw_score": round(r_score, 4),
+                "score_band": score_band_val,
                 "score_label": "Model score (uncalibrated)",
                 "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
                 "family": None,
                 "confidence": None
             }
 
-            risk_level_str = res.get("risk_tier", "MINIMAL")
-            res["risk_level"] = risk_level_str
-
             evidence_chain = [
                 f"Target Feed: Bitcoin (BTC) Network | Evaluated Engine: {model_used}",
-                f"Model score (uncalibrated): {r_score:.4f} (tier: {risk_level_str}, legacy unvalidated)"
+                f"Model score (uncalibrated): {r_score:.4f} (score_band: {score_band_val}, legacy unvalidated)"
             ]
             if r_score >= 0.5:
-                evidence_chain.append("Tabular features match known ransomware transaction patterns from BitcoinHeist dataset")
+                evidence_chain.append("Tabular features flagged by legacy model above 0.5 threshold")
             else:
-                evidence_chain.append("Tabular features consistent with licit Bitcoin transaction baseline")
+                evidence_chain.append("Tabular features below legacy model 0.5 threshold")
 
             res["evidence_chain"] = evidence_chain
 

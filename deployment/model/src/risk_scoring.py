@@ -1,19 +1,27 @@
 import numpy as np
 from typing import Dict, List, Any, Optional
 
-RISK_TIERS = {
-    "MINIMAL": (0.0, 0.25),
-    "LOW": (0.25, 0.50),
-    "MEDIUM": (0.50, 0.75),
-    "HIGH": (0.75, 1.0)
+SCORE_BANDS = {
+    "LOW": (0.0, 0.33),
+    "MEDIUM": (0.33, 0.67),
+    "HIGH": (0.67, 1.0)
 }
+
+
+def classify_score_band(score: float) -> str:
+    """Classifies score into documented score bands: LOW (< 0.33), MEDIUM (0.33 to < 0.67), HIGH (>= 0.67)."""
+    if score >= 0.67:
+        return "HIGH"
+    elif score >= 0.33:
+        return "MEDIUM"
+    return "LOW"
 
 
 class RiskAssessment:
     """
     Composite Risk Scoring & Evidence Fusion Engine.
     Fuses outputs from ransomware ML, Elliptic GNN, Isolation Forest, and Graph Pattern Detectors.
-    Produces an explainable evidence list alongside the composite score and risk tier.
+    Produces an explainable evidence list alongside the composite score and score band.
     Accepts null signals and dynamically renormalizes weights over only the signals actually computed.
     Never treats a missing signal as 0.0.
     """
@@ -37,15 +45,11 @@ class RiskAssessment:
         self.w_anomaly /= total_w
         self.w_pattern /= total_w
 
+    def classify_score_band(self, score: float) -> str:
+        return classify_score_band(score)
+
     def classify_tier(self, score: float) -> str:
-        if score >= 0.75:
-            return "HIGH"
-        elif score >= 0.50:
-            return "MEDIUM"
-        elif score >= 0.25:
-            return "LOW"
-        else:
-            return "MINIMAL"
+        return classify_score_band(score)
 
     def evaluate_entity(
         self,
@@ -123,13 +127,13 @@ class RiskAssessment:
             pattern_subscores = []
             if peel_chain_detected:
                 pattern_subscores.append(0.8)
-                evidence.append("[Graph Engine] Active peel-chain obfuscation pattern detected (sequential peeling hops)")
+                evidence.append("[Graph Engine] Active peel-chain pattern observed (sequential peeling hops)")
             if fan_out_detected:
                 pattern_subscores.append(0.7)
-                evidence.append("[Graph Engine] Rapid fan-out dispersion pattern detected (high out-degree burst)")
+                evidence.append("[Graph Engine] Rapid fan-out pattern observed (high out-degree burst)")
             if fan_in_detected:
                 pattern_subscores.append(0.6)
-                evidence.append("[Graph Engine] Fan-in consolidation pattern detected (multiple input sources to single sink)")
+                evidence.append("[Graph Engine] Fan-in pattern observed (multiple input sources to single sink)")
             effective_pattern = float(np.mean(pattern_subscores)) if pattern_subscores else 0.0
 
         if effective_pattern is not None:
@@ -146,11 +150,11 @@ class RiskAssessment:
             normalized_weights = {}
             composite_score = 0.0
 
-        risk_tier = self.classify_tier(composite_score)
+        score_band = self.classify_score_band(composite_score)
 
         if not evidence:
             if active_signals:
-                evidence.append("[Baseline] No anomalous behavioral or graph topology patterns detected across evaluated signals")
+                evidence.append("[Baseline] No anomalous behavioral or graph topology patterns observed across evaluated signals")
             else:
                 evidence.append("[Baseline] No analytical signals evaluated")
 
@@ -160,7 +164,8 @@ class RiskAssessment:
             "score_label": "Model score (uncalibrated)",
             "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
             "model_status": "legacy_unvalidated",
-            "risk_tier": risk_tier,
+            "score_band": score_band,
+            "risk_tier": score_band,
             "contributing_signals": list(active_signals.keys()),
             "normalized_weights": {k: round(v, 4) for k, v in normalized_weights.items()},
             "signals": {
