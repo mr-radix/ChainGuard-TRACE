@@ -79,15 +79,19 @@
           <div class="panel-header">
             <h2 class="panel-title">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              Address Analysis & Threat Scanner
+              BitcoinHeist Feature Evaluation & Threat Scoring
             </h2>
-            <button class="btn-secondary" onclick="loadSampleAddress()">Load Sample BTC Address</button>
+            <button class="btn-secondary" onclick="loadSampleAddress()">Load Sample Features</button>
           </div>
           <div class="panel-body">
+            <div style="margin-bottom: 1rem; padding: 0.6rem 0.9rem; background: rgba(33, 150, 243, 0.08); border: 1px solid rgba(33, 150, 243, 0.25); border-radius: 6px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4;">
+              <strong style="color: var(--accent-blue);">Honest Architecture Notice:</strong> The model evaluates manually supplied transaction features. It does <strong>not</strong> perform on-chain address lookup or blockchain indexing.
+            </div>
+
             <form id="scannerForm" onsubmit="handleScanSubmit(event)">
               <div class="form-group">
-                <label class="form-label" for="addressInput">Bitcoin Address (BTC)</label>
-                <input type="text" id="addressInput" class="form-input" placeholder="e.g. 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" required>
+                <label class="form-label" for="addressInput">Address (optional, for your reference only; not used by the model)</label>
+                <input type="text" id="addressInput" class="form-input" placeholder="e.g. 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa (optional)">
               </div>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -106,55 +110,51 @@
                 <div class="form-group">
                   <label class="form-label" for="modelSelect">Target Model</label>
                   <select id="modelSelect" class="form-select">
-                    <option value="xgboost" selected>XGBoost Tabular Classifier (Active)</option>
-                    <option value="randomforest">Random Forest Classifier (Active)</option>
-                    <option value="graphsage" disabled>PyTorch GraphSAGE GNN (Requires Transaction Graph)</option>
-                    <option value="isolation_forest" disabled>Isolation Forest (Requires Behavioral Feed)</option>
+                    <option value="xgboost" selected>XGBoost (Active)</option>
+                    <option value="randomforest">Random Forest (Active)</option>
+                    <option value="decisiontree">Decision Tree (Active)</option>
+                    <option value="logisticregression">Logistic Regression (Active)</option>
+                    <option value="deep_mlp_neuralnet">Deep MLP NeuralNet (Active)</option>
                   </select>
                 </div>
               </div>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;" class="form-group">
+              <!-- 6 Required BitcoinHeist Features -->
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;" class="form-group">
                 <div>
-                  <label class="form-label">Income (Sats)</label>
-                  <input type="number" id="incomeInput" class="form-input" value="100000000">
+                  <label class="form-label" for="incomeInput">Income (Satoshis)</label>
+                  <input type="number" id="incomeInput" class="form-input" value="100000000" min="0" required>
                 </div>
                 <div>
-                  <label class="form-label">Loop Count</label>
-                  <input type="number" id="loopInput" class="form-input" value="0">
+                  <label class="form-label" for="loopedInput">Loop Count (looped)</label>
+                  <input type="number" id="loopedInput" class="form-input" value="0" min="0" required>
                 </div>
                 <div>
-                  <label class="form-label">Tx Count</label>
-                  <input type="number" id="countInput" class="form-input" value="5">
+                  <label class="form-label" for="countInput">Tx Count (count)</label>
+                  <input type="number" id="countInput" class="form-input" value="5" min="0" required>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;" class="form-group">
+                <div>
+                  <label class="form-label" for="lengthInput">Chain Length (hops)</label>
+                  <input type="number" id="lengthInput" class="form-input" value="10" min="0" required>
+                </div>
+                <div>
+                  <label class="form-label" for="weightInput">Weight</label>
+                  <input type="number" step="any" id="weightInput" class="form-input" value="0.5" min="0" required>
+                </div>
+                <div>
+                  <label class="form-label" for="neighborsInput">Neighbors</label>
+                  <input type="number" id="neighborsInput" class="form-input" value="8" min="0" required>
                 </div>
               </div>
 
               <button type="submit" class="btn-primary" id="scanBtn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                Scan Address Threat Payload
+                Score from Features
               </button>
             </form>
-
-            <!-- Preset Guidance & Parameter Explanation Card -->
-            <div style="margin-top: 1.25rem; background: rgba(0, 230, 118, 0.05); border: 1px solid rgba(0, 230, 118, 0.2); border-radius: 8px; padding: 0.9rem 1.1rem;">
-              <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                <h4 style="margin: 0; font-size: 0.85rem; color: var(--accent-green); font-weight: 600;">Active Model Configuration</h4>
-              </div>
-              <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0 0 0.6rem 0; line-height: 1.4;">
-                Click <strong>"Load Sample BTC Address"</strong> to populate test parameters. The active serving backend executes tabular models trained on the BitcoinHeist dataset.
-              </p>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; font-size: 0.76rem; color: var(--text-primary);">
-                <div style="background: rgba(0, 0, 0, 0.2); padding: 0.5rem 0.7rem; border-radius: 5px;">
-                  <strong style="color: var(--accent-blue);">Supported Blockchain:</strong> Bitcoin (BTC)<br>
-                  <span style="color: var(--text-secondary); font-size: 0.72rem;">UTXO tabular feature vectors.</span>
-                </div>
-                <div style="background: rgba(0, 0, 0, 0.2); padding: 0.5rem 0.7rem; border-radius: 5px;">
-                  <strong style="color: var(--accent-blue);">Inference Engine:</strong> Supervised Tabular ML<br>
-                  <span style="color: var(--text-secondary); font-size: 0.72rem;">XGBoost / Random Forest on BitcoinHeist features.</span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 

@@ -108,8 +108,11 @@ function showValidationError(message, badgeText = 'INVALID ADDRESS') {
 function loadSampleAddress() {
   document.getElementById('addressInput').value = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
   document.getElementById('incomeInput').value = '2500000000';
-  document.getElementById('loopInput').value = '4';
+  document.getElementById('loopedInput').value = '4';
   document.getElementById('countInput').value = '42';
+  document.getElementById('lengthInput').value = '10';
+  document.getElementById('weightInput').value = '0.5';
+  document.getElementById('neighborsInput').value = '8';
   document.getElementById('chainSelect').value = 'BTC';
   document.getElementById('modelSelect').value = 'xgboost';
   
@@ -124,31 +127,38 @@ async function handleScanSubmit(event) {
   const address = (document.getElementById('addressInput').value || '').trim();
   const blockchain = (document.getElementById('chainSelect').value || 'BTC').toUpperCase();
   const targetModel = document.getElementById('modelSelect').value || 'xgboost';
-  const income = parseFloat(document.getElementById('incomeInput').value) || 100000000;
-  const loop = parseInt(document.getElementById('loopInput').value) || 0;
-  const count = parseInt(document.getElementById('countInput').value) || 5;
+  const income = parseFloat(document.getElementById('incomeInput').value);
+  const looped = parseFloat(document.getElementById('loopedInput').value);
+  const count = parseFloat(document.getElementById('countInput').value);
+  const length = parseFloat(document.getElementById('lengthInput').value);
+  const weight = parseFloat(document.getElementById('weightInput').value);
+  const neighbors = parseFloat(document.getElementById('neighborsInput').value);
 
   if (blockchain !== 'BTC') {
     showValidationError('ChainGuard currently supports Bitcoin (BTC) only for wallet risk analysis.', 'UNSUPPORTED CHAIN');
     return;
   }
 
-  if (!isValidCryptoAddress(address, blockchain)) {
-    showValidationError(`"${address || 'Input'}" is not a valid ${blockchain} wallet address format.`, 'INVALID ADDRESS');
+  // Address is optional; if provided, validate format
+  if (address && !isValidCryptoAddress(address, blockchain)) {
+    showValidationError(`"${address}" is not a valid ${blockchain} wallet address format.`, 'INVALID ADDRESS');
     return;
   }
 
   const payload = {
-    address: address,
     blockchain: blockchain,
     target_model: targetModel,
     income: income,
-    loop: loop,
+    looped: looped,
     count: count,
-    length: 10,
-    weight: 0.5,
-    neighbors: 8
+    length: length,
+    weight: weight,
+    neighbors: neighbors
   };
+
+  if (address) {
+    payload.address = address;
+  }
 
   try {
     const response = await fetch(`${API_BASE_URL}/predict/risk`, {
@@ -160,14 +170,14 @@ async function handleScanSubmit(event) {
     if (response.ok) {
       const result = await response.json();
       if (result.status === 'error') {
-        showValidationError(result.message || 'Threat scan failed.', 'ERROR');
+        showValidationError(result.message || 'Feature evaluation failed.', 'ERROR');
       } else {
         updateScanUI(result);
       }
     } else {
       const errData = await response.json().catch(() => ({}));
       const errMsg = errData.message || `API Error: Server returned HTTP status ${response.status}`;
-      const badge = response.status === 422 ? 'UNSUPPORTED CHAIN' : (response.status === 400 ? 'INVALID INPUT' : 'API ERROR');
+      const badge = response.status === 422 ? 'VALIDATION ERROR' : (response.status === 503 ? 'MODEL UNAVAILABLE' : (response.status === 400 ? 'INVALID INPUT' : 'API ERROR'));
       showValidationError(errMsg, badge);
     }
   } catch (err) {

@@ -267,9 +267,9 @@ Severity is the auditor's judgement of impact **if the system were operated as a
 | V-02 | Critical | `gnn_score`/`anomaly_score` derived from the risk number; model choice only changes a label; no GNN/IF inference in the API | `src/model_serving.py:431–443` | **CLOSED (P0-02)** |
 | V-03 | High | `confidence` is a formula/constant, not a measurement | `src/model_serving.py:455` | **CLOSED (P0-02)** |
 | V-04 | High | Per-chain "threat family" labels for chains with no model | `src/model_serving.py:402–426` | **CLOSED (P0-02)** |
-| V-05 | High | UI/API send `loop`; model feature is `looped` → model always sees `looped=0`; `length/weight/neighbors` are hardcoded in JS; `year/day` absent | `src/model_serving.py:384` vs `predict_ransomware`; `deployment/website/src/app.js:147` | **CONFIRMED** |
-| V-06 | High | Scaler is loaded (`scaler.joblib`) but never applied; LogisticRegression and MLP were trained on scaled data → tiers `small`(LR)/`deep` produce invalid scores | `src/model_serving.py:43, 90–120` | **CONFIRMED** |
-| V-07 | Medium | Tier selection is a substring match over `os.listdir` order; default key `xgboost_large` may not exist (absent in `deployment/model/exported_models`) → arbitrary first model | `src/model_serving.py:102–110` | **CONFIRMED** |
+| V-05 | High | UI/API send `loop`; model feature is `looped` → model always sees `looped=0`; `length/weight/neighbors` are hardcoded in JS; `year/day` absent | `src/model_serving.py:384` vs `predict_ransomware`; `deployment/website/src/app.js:147` | **CLOSED (P0-03)** (Contract enforces `looped`; UI collects all 6 features; `loop` alias deprecated with warning; strict validation on 6 features) |
+| V-06 | High | Scaler is loaded (`scaler.joblib`) but never applied; LogisticRegression and MLP were trained on scaled data → tiers `small`(LR)/`deep` produce invalid scores | `src/model_serving.py:43, 90–120` | **CLOSED (P0-03)** (Explicit manifest `MODEL_REQUIRES_SCALE` applied to LR and MLP; missing scaler or dimension mismatch fails cleanly; verified on real BitcoinHeist data) |
+| V-07 | Medium | Tier selection is a substring match over `os.listdir` order; default key `xgboost_large` may not exist (absent in `deployment/model/exported_models`) → arbitrary first model | `src/model_serving.py:102–110` | **CLOSED (P0-03)** (`TIER_MAP` & `TIER_ALIASES` provide deterministic model mapping; legacy tiers emit deprecations; missing model returns structured HTTP 503 `model_unavailable` without fallback) |
 | V-08 | High | Export trains on ≤500 rows (CLI default 15,000 silently capped); benchmark `test_df = train_df`; GNN 2 epochs, hidden 16 | `serve_models.py:19, 33–36`; `src/models/ransomware_model.py:200` | **CONFIRMED** |
 | V-09 | High | `RansomwareClassifier.fit` evaluates on the training data by default; no address-grouped or temporal holdout for the tabular task | `src/models/ransomware_model.py:59–66` | **CONFIRMED** |
 | V-10 | High | Loaders silently substitute random synthetic data when files are missing; export/`deploy.sh` can overwrite artifacts with noise-trained models | `src/data_loading.py:98–99`, `src/models/elliptic_gnn.py:133–146` | **CONFIRMED** |
@@ -296,7 +296,7 @@ Severity is the auditor's judgement of impact **if the system were operated as a
 
 | ID | Sev | Finding | Evidence & Current Code Location | Status vs Tree |
 |---|---|---|---|---|
-| V-23 | High | Root and `deployment/model/` contain **divergent duplicate** copies of `src/`, `tests/`, `serve_models.py`, `exported_models/` | `src/` vs `deployment/model/src/` | **CONFIRMED** |
+| V-23 | High | Root and `deployment/model/` contain **divergent duplicate** copies of `src/`, `tests/`, `serve_models.py`, `exported_models/` | `src/` vs `deployment/model/src/` | **CONFIRMED / CODE PARITY ENFORCED** (Code in `src/` and `tests/` synchronized to 0 diff; audit in P0-03 confirmed 5 base tabular models + scaler share identical SHA-256 hashes across trees, while root carries unneeded legacy alias files and divergent GNN weights; consolidation scheduled for P0-08) |
 | V-24 | Medium | `render.yaml` builds with repo-root context (root unpinned `requirements.txt`, root artifacts); Compose builds with `deployment/model` context (pinned requirements, different artifacts) | `render.yaml`, `docker-compose.yml`, `deployment/docker-compose.yml` | **CONFIRMED** |
 | V-25 | Medium | `deployment/README.md` pins match host runtime packages; `deployment/model/requirements.txt` is stale and was not bumped; `website/requirements.txt` lists irrelevant Python packages | `deployment/README.md:39–50` vs `deployment/model/requirements.txt` | **CHANGED / CONFIRMED** |
 | V-26 | High | No CI; no linting, typing, dependency, or secret scanning | No `.github/` directory exists | **CONFIRMED** |
@@ -1363,6 +1363,7 @@ Goal: honest, stable, tested baseline; durable scanning and persistence; authent
 - **Security:** reduces misinformation risk; response schema validated (also helps V-19).
 
 ### P0-03 Fix Engine W inference correctness — **Medium**
+- **Status:** **COMPLETED** (V-05, V-06, V-07 closed; strict typed feature contract with validation; manifest-driven feature scaling for LR and MLP; deterministic tier mapping with structured 503 errors and deprecations; 31/31 tests passing across both trees with diff -r zero).
 - **Priority:** P0 (V-05, V-06, V-07)
 - **Business value:** Makes the one real model path return meaningful results.
 - **Depends on:** P0-02.

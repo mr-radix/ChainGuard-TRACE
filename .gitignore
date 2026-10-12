@@ -37,6 +37,10 @@ Dataset/
 # Jupyter Notebook
 .ipynb_checkpoints
 
+# Dependencies & Environments
+node_modules/
+.venv/
+
 # IDE / OS
 .DS_Store
 .vscode/
