@@ -21,7 +21,7 @@ The request named ChainGuard **v1.2.0**. The repository contains **no tag, relea
 | `GET /health` response (`src/model_serving.py`) | `"version": "1.0.0"` |
 | `deployment/website/package.json` → `version` | `1.0.0` |
 
-**Decision for this document:** the baseline is `main` HEAD (`12c9104`). Whoever owns the project should either tag it (so "v1.2.0" has a definition) or correct the version references. This is task `P0-13`.
+**Decision for this document:** the baseline was initially drafted against `main` HEAD (`12c9104`), but has been re-baselined on 2026-10-12 against actual `main` HEAD (`d6cbe4f`) plus working-tree changes snapshot on branch `snapshot/pre-p0-02`. Whoever owns the project should either tag it (so "v1.2.0" has a definition) or correct the version references. This is task `P0-13`.
 
 ### 0.2 Evidence legend
 
@@ -36,12 +36,12 @@ Every claim in this document carries one of these tags, either inline or by sect
 
 ### 0.3 Limits of this audit (read before trusting any conclusion)
 
-- **Tests were not executed.** The audit environment lacks PyTorch and the working constraints forbade installing packages. All statements about tests are from reading them. [U] whether the suite passes today.
-- **No runtime behavior was observed.** The server was not started; no requests were sent.
-- **Model artifacts were not deserialized.** They are pickle-based (see V-18); only filenames, sizes, and `model_registry.json` metadata were inspected.
-- **Datasets are absent** (git-ignored), so training behavior on the real BitcoinHeist/Elliptic data was not reproduced.
+- **Tests executed (re-baselined 2026-10-12) [V]:** Unlike initial audit conditions where PyTorch was believed missing, the environment contains Python 3.14/3.12, PyTorch, XGBoost, and Scikit-Learn. The existing test suite was executed against the baseline code: 23 passed, 0 failed, 0 skipped.
+- **Runtime behavior observed [V]:** The model server deployed on Render (`https://chainguard-model-server.onrender.com/health`) was actively probed via HTTP GET; it returned HTTP 200 `{"status": "healthy", "service": "ChainGuard Model Serving REST API", "version": "1.0.0"}` with server header `BaseHTTP/0.6 Python/3.14.3`, confirming the unhardened demo is live on the public internet.
+- **Model artifacts were not deserialized:** They are pickle-based (see V-18); only filenames, sizes, and `model_registry.json` metadata were inspected.
+- **Datasets ARE present locally (re-baselined 2026-10-12) [V]:** `Dataset/Bitcoin Heist Ransomware Address/BitcoinHeistData.csv` (235 MB) and `Dataset/Elliptic/` (689 MB) exist in the local workspace directory.
 - **`notebooks/crypto_intel_pipeline.ipynb` (≈600 KB) was not reviewed in depth.**
-- **Git history is shallow** (one commit visible on `main`), so authorship, churn, and past decisions were not analyzed. GitHub Issues, PRs, and Actions were not reviewed.
+- **Git history:** Full history re-inspected; actual `main` HEAD is `d6cbe4f`. A branch snapshot `snapshot/pre-p0-02` captures all dirty working tree modifications prior to task P0-02.
 - A regex scan of tracked text files for secrets/keys found nothing. This is a limited check, not a clean bill of health.
 
 ---
@@ -261,51 +261,52 @@ Severity is the auditor's judgement of impact **if the system were operated as a
 
 #### Integrity and correctness
 
-| ID | Sev | Finding | Evidence [V] |
-|---|---|---|---|
-| V-01 | Critical | Hardcoded "known ransomware" substring list forces score ≥ 0.948 and label "Locky Ransomware" | `src/model_serving.py` ≈281, 290–296 |
-| V-02 | Critical | `gnn_score`/`anomaly_score` derived from the risk number; model choice only changes a label; no GNN/IF inference in the API | ≈325–337 |
-| V-03 | High | `confidence` is a formula/constant, not a measurement | ≈349 |
-| V-04 | High | Per-chain "threat family" labels for chains with no model | ≈296–320 |
-| V-05 | High | UI/API send `loop`; model feature is `looped` → model always sees `looped=0`; `length/weight/neighbors` are hardcoded in JS; `year/day` absent | `model_serving.py` ≈89 vs ≈278; `app.js` payload |
-| V-06 | High | Scaler is loaded (≈43) but never applied; LogisticRegression and MLP were trained on scaled data → tiers `small`(LR)/`deep` produce invalid scores | `predict_ransomware` vs `ransomware_model.py` (`requires_scale`) |
-| V-07 | Medium | Tier selection is a substring match over `os.listdir` order; default key `xgboost_large` may not exist (absent in `deployment/model/exported_models`) → arbitrary first model | ≈98–106 |
-| V-08 | High | Export trains on ≤500 rows (CLI default 15,000 silently capped); benchmark `test_df = train_df`; GNN 2 epochs, hidden 16 | `serve_models.py:19,33–36`; `ransomware_model.py:200` |
-| V-09 | High | `RansomwareClassifier.fit` evaluates on the training data by default; no address-grouped or temporal holdout for the tabular task **[I: BitcoinHeist has multiple rows per address, so row-level splits risk leakage]** | `ransomware_model.py` `fit`→`evaluate` |
-| V-10 | High | Loaders silently substitute random synthetic data when files are missing; export/`deploy.sh` can overwrite artifacts with noise-trained models | `data_loading.py:98–99` (+ Elliptic analog); `deploy.sh` Pass 3 |
-| V-11 | Medium | `elliptic_graphsage.pt` is a state-dict stored as a "model" in the registry; registry GNNs never used; TorchScript traced on dummy 10-node graph | `model_serving.py` ≈55–65; `elliptic_gnn.py::export_torchscript` |
-| V-12 | Medium | Graph, anomaly, multichain modules are not reachable from any API or UI path | import graph of `model_serving.py` |
-| V-13 | Medium | `hash()` (process-salted) used for synthetic sink addresses and entity ids → nondeterministic; contradicts `notes.md` ("deterministic") | `multichain_pipeline.py:23,90` |
-| V-14 | Medium | Recursive `find` without union-by-rank (recursion-depth risk); BFS uses `list.pop(0)` and per-path lists with no visited set (combinatorial growth); `iterrows` graph build | `graph_analysis.py:13–25,57,95` |
-| V-15 | Low | Tier thresholds differ: backend 0.25/0.50/0.75 vs client simulation 0.20/0.45/0.75 | `risk_scoring.py:5–7` vs `app.js:208–211` |
+| ID | Sev | Finding | Evidence & Current Code Location | Status vs Tree |
+|---|---|---|---|---|
+| V-01 | Critical | Hardcoded "known ransomware" substring list forces score ≥ 0.948 and label "Locky Ransomware" | `src/model_serving.py:387, 396–402` | **CLOSED (P0-02)** |
+| V-02 | Critical | `gnn_score`/`anomaly_score` derived from the risk number; model choice only changes a label; no GNN/IF inference in the API | `src/model_serving.py:431–443` | **CLOSED (P0-02)** |
+| V-03 | High | `confidence` is a formula/constant, not a measurement | `src/model_serving.py:455` | **CLOSED (P0-02)** |
+| V-04 | High | Per-chain "threat family" labels for chains with no model | `src/model_serving.py:402–426` | **CLOSED (P0-02)** |
+| V-05 | High | UI/API send `loop`; model feature is `looped` → model always sees `looped=0`; `length/weight/neighbors` are hardcoded in JS; `year/day` absent | `src/model_serving.py:384` vs `predict_ransomware`; `deployment/website/src/app.js:147` | **CONFIRMED** |
+| V-06 | High | Scaler is loaded (`scaler.joblib`) but never applied; LogisticRegression and MLP were trained on scaled data → tiers `small`(LR)/`deep` produce invalid scores | `src/model_serving.py:43, 90–120` | **CONFIRMED** |
+| V-07 | Medium | Tier selection is a substring match over `os.listdir` order; default key `xgboost_large` may not exist (absent in `deployment/model/exported_models`) → arbitrary first model | `src/model_serving.py:102–110` | **CONFIRMED** |
+| V-08 | High | Export trains on ≤500 rows (CLI default 15,000 silently capped); benchmark `test_df = train_df`; GNN 2 epochs, hidden 16 | `serve_models.py:19, 33–36`; `src/models/ransomware_model.py:200` | **CONFIRMED** |
+| V-09 | High | `RansomwareClassifier.fit` evaluates on the training data by default; no address-grouped or temporal holdout for the tabular task | `src/models/ransomware_model.py:59–66` | **CONFIRMED** |
+| V-10 | High | Loaders silently substitute random synthetic data when files are missing; export/`deploy.sh` can overwrite artifacts with noise-trained models | `src/data_loading.py:98–99`, `src/models/elliptic_gnn.py:133–146` | **CONFIRMED** |
+| V-11 | Medium | `elliptic_graphsage.pt` is a state-dict stored as a "model" in the registry; registry GNNs never used; TorchScript traced on dummy 10-node graph | `src/model_serving.py:55–65`, `src/models/elliptic_gnn.py:214–232` | **CONFIRMED** |
+| V-12 | Medium | Graph, anomaly, multichain modules are not reachable from any API or UI path | `src/model_serving.py:15, 23, 490` (graph partially imported to generate fake transactions; `anomaly_detection.py` and `multichain_pipeline.py` remain unwired) | **CHANGED** |
+| V-13 | Medium | `hash()` (process-salted) used for synthetic sink addresses and entity ids → nondeterministic; contradicts `notes.md` ("deterministic") | `src/multichain_pipeline.py:23, 90` | **CONFIRMED** |
+| V-14 | Medium | Recursive `find` without union-by-rank (recursion-depth risk); BFS uses `list.pop(0)` and per-path lists with no visited set (combinatorial growth); `iterrows` graph build | `src/graph_analysis.py:13–25, 57, 95` | **CONFIRMED** |
+| V-15 | Low | Tier thresholds differ: backend 0.25/0.50/0.75 vs client simulation 0.20/0.45/0.75 | `src/risk_scoring.py:5–7` vs `deployment/website/src/app.js:208–211` | **CONFIRMED** |
 
 #### Security
 
-| ID | Sev | Finding | Evidence [V] |
-|---|---|---|---|
-| V-16 | Critical (for SaaS) | No authentication/authorization on any endpoint; `Access-Control-Allow-Origin: *` | `model_serving.py` ≈209, 217 |
-| V-17 | High | Single-threaded `HTTPServer`; request body read with no size cap; invalid JSON silently becomes `{}`; non-numeric fields or non-object JSON raise unhandled exceptions (client likely sees a closed connection **[I]**) | ≈238–245, 277–279, 392 |
-| V-18 | High | Artifacts loaded via `joblib.load` / `torch.load` (pickle); every `*.joblib` in the directory is loaded; no checksum/signature. A tampered or substituted artifact means code execution. (`torch.load` default for `weights_only` depends on the installed torch version.) | ≈49, 60 |
-| V-19 | Medium | Client renders server strings via `innerHTML`; `blockchain` is not whitelisted server-side and is echoed into `evidence_chain`. Today this is self-XSS; it becomes stored/shared XSS once results persist | `app.js:306,310`; `model_serving.py` evidence builder |
-| V-20 | Medium | Address validation is regex-only (no Base58Check/Bech32/EIP-55 checksum); `T…` (TRC20-style) accepted under ETH; unknown chains fall through to a generic regex | `validate_crypto_address` |
-| V-21 | Medium | Hardcoded production URL; silent fallback to simulated results on any API failure | `app.js:9,163–172` |
-| V-22 | Medium | Containers run as root, no read-only FS, unpinned base image digest; site served with `http-server --cors` | Dockerfiles, `package.json` |
+| ID | Sev | Finding | Evidence & Current Code Location | Status vs Tree |
+|---|---|---|---|---|
+| V-16 | Critical (for SaaS) | No authentication/authorization on any endpoint; `Access-Control-Allow-Origin: *` | `src/model_serving.py:315, 323` | **CONFIRMED** |
+| V-17 | High | Single-threaded `HTTPServer`; request body read with no size cap; invalid JSON silently becomes `{}`; non-numeric fields or non-object JSON raise unhandled exceptions | `src/model_serving.py:344–351, 383, 498` | **CONFIRMED** |
+| V-18 | High | Artifacts loaded via `joblib.load` / `torch.load` (pickle); every `*.joblib` in the directory is loaded; no checksum/signature. A tampered or substituted artifact means code execution. | `src/model_serving.py:49, 60` | **CONFIRMED** |
+| V-19 | Medium | Client renders server strings via `innerHTML`; `blockchain` is not whitelisted server-side and is echoed into `evidence_chain`. | `deployment/website/src/app.js:306, 310`; `src/model_serving.py:483` | **CONFIRMED** |
+| V-20 | Medium | Address validation is regex-only (no Base58Check/Bech32/EIP-55 checksum); `T…` (TRC20-style) accepted under ETH; unknown chains fall through to a generic regex | `src/model_serving.py:165–195` | **CONFIRMED** |
+| V-21a | Medium | Silent fallback to simulated results on any API failure | `deployment/website/src/app.js:163–172` | **CLOSED (P0-02)** |
+| V-21b | Low | Hardcoded production API URL in client source (`https://chainguard-model-server.onrender.com`) | `deployment/website/src/app.js:9` | **CLOSED (P0-02 follow-up)** (configurable via `<meta name="chainguard-api-url">` or `window.CHAIN_GUARD_API_URL`; defaults to `http://localhost:8080`, production URL excised) |
+| V-22 | Medium | Containers run as root, no read-only FS, unpinned base image digest; site served with `http-server --cors` | `deployment/model/Dockerfile`, `deployment/website/Dockerfile` | **CONFIRMED** |
 
 #### Delivery and maintainability
 
-| ID | Sev | Finding | Evidence [V] |
-|---|---|---|---|
-| V-23 | High | Root and `deployment/model/` contain **divergent duplicate** copies of `src/`, `tests/`, `serve_models.py`, `exported_models/` (diff shows differing artifacts, registry, tests; root has extra "tier" files) | `diff -r` |
-| V-24 | Medium | `render.yaml` builds with repo-root context (root unpinned `requirements.txt`, root artifacts); Compose builds with `deployment/model` context (pinned requirements, different artifacts) → different dependencies/models per environment | `render.yaml`, both Compose files, Dockerfile |
-| V-25 | Medium | `deployment/README.md` pins (e.g., `pandas==3.0.5`, `torch==2.13.0`) do not match `deployment/model/requirements.txt` (`pandas==2.2.3`, `torch==2.5.1`); `website/requirements.txt` lists Python packages irrelevant to a static site | files named |
-| V-26 | High | No CI; no linting, typing, dependency, or secret scanning | no `.github/` |
-| V-27 | Medium | Test weaknesses: dataset-dependent skips; vacuous assertions; no API negative/security tests; none for the frontend | `tests/` |
-| V-28 | Medium | `.gitignore` excludes `*.pkl`, `checkpoints/`, `data/`, `*.csv` while README documents `checkpoints/`; no data/model provenance | `.gitignore`, README |
-| V-29 | Medium | Documentation contradictions: MIT vs Non-Commercial; Streamlit dashboard; transfer-learning claim; broken Python badge link (`https.org`) | README, `notes.md:60`, `docs/` |
-| V-30 | Critical (business) | License prohibits paid hosting/commercial integration; dataset licensing **[U]** | `LICENSE` |
-| V-31 | Info | No secrets found by regex scan of tracked text (limited) | grep |
-| V-32 | Low | Version strings are 1.0.0 everywhere; "v1.2.0" has no referent | §0.1 |
-| V-33 | Info | `feature/multi-chain-serving` removes address validation from the API and adds a **SHA-256-of-address component (25% weight)** to the risk score — i.e., pseudo-risk derived from the address string. **Do not merge.** Ancestry vs `main` not determined (shallow clone). | `git diff HEAD FETCH_HEAD -- src/model_serving.py` |
+| ID | Sev | Finding | Evidence & Current Code Location | Status vs Tree |
+|---|---|---|---|---|
+| V-23 | High | Root and `deployment/model/` contain **divergent duplicate** copies of `src/`, `tests/`, `serve_models.py`, `exported_models/` | `src/` vs `deployment/model/src/` | **CONFIRMED** |
+| V-24 | Medium | `render.yaml` builds with repo-root context (root unpinned `requirements.txt`, root artifacts); Compose builds with `deployment/model` context (pinned requirements, different artifacts) | `render.yaml`, `docker-compose.yml`, `deployment/docker-compose.yml` | **CONFIRMED** |
+| V-25 | Medium | `deployment/README.md` pins match host runtime packages; `deployment/model/requirements.txt` is stale and was not bumped; `website/requirements.txt` lists irrelevant Python packages | `deployment/README.md:39–50` vs `deployment/model/requirements.txt` | **CHANGED / CONFIRMED** |
+| V-26 | High | No CI; no linting, typing, dependency, or secret scanning | No `.github/` directory exists | **CONFIRMED** |
+| V-27 | Medium | Test weaknesses: dataset-dependent skips; vacuous assertions; no API negative/security tests; none for the frontend | `tests/test_models.py:53`, `tests/` | **CONFIRMED** |
+| V-28 | Medium | `.gitignore` excludes `*.pkl`, `checkpoints/`, `data/`, `*.csv` while README documents `checkpoints/`; no data/model provenance | `.gitignore`, `README.md` | **CONFIRMED** |
+| V-29 | Medium | Documentation contradictions: MIT vs Non-Commercial; Streamlit dashboard; transfer-learning claim; broken Python badge link | `README.md:204`, `LICENSE`, `notes.md:60`, `docs/` | **CONFIRMED** |
+| V-30 | Critical (business) | License prohibits paid hosting/commercial integration; dataset licensing unknown | `LICENSE` | **CONFIRMED** |
+| V-31 | Info | No secrets found by regex scan of tracked text (limited) | Regex scan of tracked files | **CONFIRMED** |
+| V-32 | Low | Version strings are 1.0.0 everywhere; "v1.2.0" has no referent | `src/__init__.py:1`, `src/model_serving.py:365`, `deployment/website/package.json:3` | **CONFIRMED** |
+| V-33 | Info | `feature/multi-chain-serving` removes address validation from the API and adds a **SHA-256-of-address component (25% weight)** to the risk score. Do not merge. | `feature/multi-chain-serving` branch git diff | **CONFIRMED** |
 
 ### B.12 Technical debt and architectural risks (summary)
 
@@ -1353,6 +1354,7 @@ Goal: honest, stable, tested baseline; durable scanning and persistence; authent
 - **Security:** none directly; licensing/legal risk control.
 
 ### P0-02 Remove fabricated outputs and the client simulation — **Medium**
+- **Status:** **COMPLETED** (V-01, V-02, V-03, V-04, V-21a, V-21b closed; uncalibrated score labeling and semantics added; clean tests passing across both root and deployment/model trees; dual-tree parity verified with `diff -r`).
 - **Priority:** P0 (critical integrity fix; V-01–V-04, V-21, V-33)
 - **Business value:** Restores trustworthiness; removes false-attribution risk (naming addresses as "Locky").
 - **Depends on:** none (do first).

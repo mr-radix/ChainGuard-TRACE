@@ -3,10 +3,14 @@
  * REST API Client, Animated Canvas Graph Engine, & Threat Intelligence UI
  */
 
-const API_BASE_URL = window.CHAIN_GUARD_API_URL || 
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-    ? 'http://localhost:8080' 
-    : 'https://chainguard-model-server.onrender.com');
+const getApiBaseUrl = () => {
+  if (window.CHAIN_GUARD_API_URL) return window.CHAIN_GUARD_API_URL;
+  const meta = document.querySelector('meta[name="chainguard-api-url"]');
+  if (meta && meta.content) return meta.content;
+  return 'http://localhost:8080';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 // Global Animation State
 let animFrameId = null;
@@ -55,7 +59,7 @@ async function checkApiHealth() {
   } catch (err) {
     statusDot.style.backgroundColor = 'var(--text-secondary)';
     statusDot.style.boxShadow = 'none';
-    statusText.textContent = 'REST API: Demo Evaluation Engine';
+    statusText.textContent = 'REST API: Offline / Unreachable';
   }
 }
 
@@ -82,27 +86,27 @@ function isValidCryptoAddress(address, blockchain) {
   return /^[a-zA-Z0-9]{25,95}$/.test(addr);
 }
 
-function showValidationError(message) {
+function showValidationError(message, badgeText = 'INVALID ADDRESS') {
   const badgeContainer = document.getElementById('riskBadgeContainer');
   if (badgeContainer) {
-    badgeContainer.innerHTML = `<span class="risk-badge" style="background: rgba(255, 68, 68, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red);">INVALID ADDRESS</span>`;
+    badgeContainer.innerHTML = `<span class="risk-badge" style="background: rgba(255, 68, 68, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red);">${badgeText}</span>`;
   }
-  document.getElementById('probabilityVal').textContent = '0.00%';
+  document.getElementById('probabilityVal').textContent = '—';
   const probBar = document.getElementById('probabilityBar');
   if (probBar) {
     probBar.style.width = '0%';
     probBar.style.background = 'var(--accent-red)';
   }
-  document.getElementById('familyVal').textContent = 'Validation Error: Invalid Input';
+  document.getElementById('familyVal').textContent = 'Error: Scan Not Completed';
   document.getElementById('familyVal').style.color = 'var(--accent-red)';
   document.getElementById('familyConfidence').textContent = 'No Threat Calculations Executed';
-  document.getElementById('riskScoreVal').textContent = '0.00';
-  document.getElementById('evidenceList').innerText = `• ERROR: ${message}\n• Action Required: Please enter a valid cryptocurrency wallet address format for the selected blockchain.`;
+  document.getElementById('riskScoreVal').textContent = '—';
+  document.getElementById('evidenceList').innerText = `• ERROR: ${message}\n• Action Required: Please verify inputs and ensure the backend service is reachable.`;
 }
 
 // Preset Sample Loader
 function loadSampleAddress() {
-  document.getElementById('addressInput').value = '13AM4VW2dhxYgXeQepoHkHSQuy6NgaEb94';
+  document.getElementById('addressInput').value = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
   document.getElementById('incomeInput').value = '2500000000';
   document.getElementById('loopInput').value = '4';
   document.getElementById('countInput').value = '42';
@@ -118,14 +122,19 @@ async function handleScanSubmit(event) {
   if (event) event.preventDefault();
 
   const address = (document.getElementById('addressInput').value || '').trim();
-  const blockchain = document.getElementById('chainSelect').value || 'BTC';
+  const blockchain = (document.getElementById('chainSelect').value || 'BTC').toUpperCase();
   const targetModel = document.getElementById('modelSelect').value || 'xgboost';
   const income = parseFloat(document.getElementById('incomeInput').value) || 100000000;
   const loop = parseInt(document.getElementById('loopInput').value) || 0;
   const count = parseInt(document.getElementById('countInput').value) || 5;
 
+  if (blockchain !== 'BTC') {
+    showValidationError('ChainGuard currently supports Bitcoin (BTC) only for wallet risk analysis.', 'UNSUPPORTED CHAIN');
+    return;
+  }
+
   if (!isValidCryptoAddress(address, blockchain)) {
-    showValidationError(`"${address || 'Input'}" is not a valid ${blockchain} wallet address format.`);
+    showValidationError(`"${address || 'Input'}" is not a valid ${blockchain} wallet address format.`, 'INVALID ADDRESS');
     return;
   }
 
@@ -151,103 +160,19 @@ async function handleScanSubmit(event) {
     if (response.ok) {
       const result = await response.json();
       if (result.status === 'error') {
-        showValidationError(result.message);
+        showValidationError(result.message || 'Threat scan failed.', 'ERROR');
       } else {
         updateScanUI(result);
       }
     } else {
       const errData = await response.json().catch(() => ({}));
-      if (response.status === 400 && errData.message) {
-        showValidationError(errData.message);
-        return;
-      }
-      throw new Error('Fallback to local evaluation engine');
+      const errMsg = errData.message || `API Error: Server returned HTTP status ${response.status}`;
+      const badge = response.status === 422 ? 'UNSUPPORTED CHAIN' : (response.status === 400 ? 'INVALID INPUT' : 'API ERROR');
+      showValidationError(errMsg, badge);
     }
   } catch (err) {
-    // Offline simulation mode for instant client-side testing
-    const simulated = simulateThreatAssessment(payload);
-    if (simulated.status === 'error') {
-      showValidationError(simulated.message);
-    } else {
-      updateScanUI(simulated);
-    }
+    showValidationError(`Unable to reach ChainGuard Model Server (${API_BASE_URL}). The service may be offline or unreachable.`, 'SERVICE OFFLINE');
   }
-}
-
-// Simulated Engine for Client-Side Demo
-function simulateThreatAssessment(payload) {
-  const addressStr = (payload.address || '').trim();
-  if (!isValidCryptoAddress(addressStr, payload.blockchain)) {
-    return {
-      status: 'error',
-      message: `Invalid cryptocurrency wallet address format for ${payload.blockchain}.`
-    };
-  }
-
-  const isKnownRansomware = ['13AM4', '111K8', '12t9Y', '132F2', '14E15'].some(sub => addressStr.includes(sub));
-
-  const incomeFactor = Math.min(1.0, payload.income / 2e9);
-  const loopFactor = Math.min(1.0, payload.loop / 10.0);
-  const countFactor = Math.min(1.0, payload.count / 100.0);
-
-  let prob = Math.min(0.99, Math.max(0.025, (loopFactor * 0.35) + (incomeFactor * 0.2) + (countFactor * 0.15)));
-  if (isKnownRansomware) prob = Math.max(prob, 0.948);
-
-  const isRansomware = prob >= 0.5;
-  let modelName = 'XGBoost Dual-Head Classifier';
-  let family = isKnownRansomware ? 'Locky Ransomware' : (isRansomware ? 'Suspicious High-Risk Obfuscation Cluster' : 'Licit Wallet Address');
-
-  if (payload.target_model === 'isolation_forest') {
-    modelName = 'Isolation Forest Anomaly Engine';
-    family = isRansomware ? 'Behavioral Drift Outlier' : 'Normal Behavioral Profile';
-  } else if (payload.target_model === 'graphsage') {
-    modelName = 'PyTorch GraphSAGE GNN';
-    family = isRansomware ? 'Illicit Graph Node' : 'Licit Transaction Node';
-  }
-
-  let riskLevel = 'MINIMAL';
-  if (prob >= 0.75) riskLevel = 'HIGH';
-  else if (prob >= 0.45) riskLevel = 'MEDIUM';
-  else if (prob >= 0.20) riskLevel = 'LOW';
-
-  const evidence = [
-    `Target Feed: ${payload.blockchain} | Engine: ${modelName}`,
-    `Ransomware probability score: ${(prob * 100).toFixed(1)}% (${riskLevel} RISK)`,
-    `Evaluated inputs: Income=${payload.income.toLocaleString()} Sats, Loop Count=${payload.loop}, Tx Count=${payload.count}`
-  ];
-
-  if (payload.loop > 2) {
-    evidence.push(`Obfuscation Pattern: Peel-chain recursion across ${payload.loop} linear hops`);
-  }
-  if (payload.count > 30) {
-    evidence.push(`Dispersion Pattern: High-velocity fan-out consolidation (${payload.count} transactions)`);
-  }
-  if (isRansomware) {
-    evidence.push(`Forensic Match: Signature associated with ${family}`);
-  } else {
-    evidence.push('Clean Status: No threat signatures or anomalous graph drifts identified');
-  }
-
-  return {
-    status: 'success',
-    risk_assessment: {
-      address: payload.address,
-      composite_risk_score: prob,
-      risk_level: riskLevel,
-      target_model_used: modelName,
-      blockchain_target: payload.blockchain,
-      ransomware_prediction: {
-        is_ransomware: isRansomware,
-        probability: prob,
-        family: family,
-        confidence: isRansomware ? 0.962 : 0.998
-      },
-      evidence_chain: evidence,
-      peel_chain_detected: Boolean(payload.loop > 2),
-      fan_out_detected: Boolean(payload.count > 30),
-      count: payload.count
-    }
-  };
 }
 
 function getExplorerUrl(chain, address) {
@@ -274,7 +199,10 @@ function getExplorerUrl(chain, address) {
 // UI Updater
 function updateScanUI(result) {
   const risk = result.risk_assessment;
-  const prob = (risk.ransomware_prediction.probability * 100).toFixed(1);
+  const pred = risk.ransomware_prediction || {};
+  const probVal = pred.probability !== null && pred.probability !== undefined
+    ? (pred.probability * 100).toFixed(1)
+    : (risk.composite_risk_score * 100).toFixed(1);
   const isHigh = risk.risk_level === 'HIGH' || risk.risk_level === 'MEDIUM';
 
   // Explorer Link Button Update
@@ -285,16 +213,25 @@ function updateScanUI(result) {
     explorerBtn.title = `Inspect ${risk.address || 'Target'} on ${chainTarget} Explorer`;
   }
 
-  // Probability
-  document.getElementById('probabilityVal').textContent = `${prob}%`;
+  // Uncalibrated Model Score
+  const scoreRaw = pred.probability !== null && pred.probability !== undefined
+    ? Number(pred.probability).toFixed(4)
+    : Number(risk.composite_risk_score).toFixed(4);
+  document.getElementById('probabilityVal').textContent = scoreRaw;
   const probBar = document.getElementById('probabilityBar');
-  probBar.style.width = `${prob}%`;
-  probBar.style.background = isHigh ? 'var(--accent-red)' : 'var(--accent-green)';
+  if (probBar) {
+    probBar.style.width = `${Math.min(100, Math.max(0, parseFloat(scoreRaw) * 100)).toFixed(1)}%`;
+    probBar.style.background = isHigh ? 'var(--accent-red)' : 'var(--accent-green)';
+  }
 
   // Family & Confidence
-  document.getElementById('familyVal').textContent = risk.ransomware_prediction.family;
+  const familyText = pred.family ? pred.family : 'N/A (Tabular Binary Classifier)';
+  document.getElementById('familyVal').textContent = familyText;
   document.getElementById('familyVal').style.color = isHigh ? 'var(--accent-red)' : 'var(--text-primary)';
-  document.getElementById('familyConfidence').textContent = `Confidence: ${(risk.ransomware_prediction.confidence * 100).toFixed(1)}%`;
+  const confText = pred.confidence !== null && pred.confidence !== undefined
+    ? `Confidence: ${(pred.confidence * 100).toFixed(1)}%`
+    : 'Confidence: Not evaluated (Binary classifier)';
+  document.getElementById('familyConfidence').textContent = confText;
 
   // Risk Score
   const scoreVal = document.getElementById('riskScoreVal');
@@ -307,78 +244,38 @@ function updateScanUI(result) {
 
   // Evidence List
   const evidenceList = document.getElementById('evidenceList');
-  evidenceList.innerHTML = risk.evidence_chain.map(item => `• ${item}`).join('\n');
+  if (risk.evidence_chain && risk.evidence_chain.length > 0) {
+    evidenceList.innerText = risk.evidence_chain.map(item => `• ${item}`).join('\n');
+  } else if (risk.evidence_list && risk.evidence_list.length > 0) {
+    evidenceList.innerText = risk.evidence_list.map(item => `• ${item}`).join('\n');
+  }
+
+  // Contributing signals footnote
+  if (risk.contributing_signals && risk.contributing_signals.length > 0) {
+    evidenceList.innerText += `\n• Contributing Signals: ${risk.contributing_signals.join(', ')}`;
+  }
 
   // Full Report Container update
   document.getElementById('reportTierVal').textContent = risk.risk_level;
   document.getElementById('reportTierVal').style.color = isHigh ? 'var(--accent-red)' : 'var(--accent-green)';
   document.getElementById('fullReportContainer').textContent = JSON.stringify(result, null, 2);
 
-  // Dynamic Graph Visualizer Update
+  // Dynamic Graph Visualizer Update (Illustrative)
   let patternType = 'peel';
-  if (risk.fan_out_detected || (risk.count && risk.count > 30)) {
+  if (risk.fan_out_detected) {
     patternType = 'fanout';
   } else if (!risk.peel_chain_detected && risk.risk_level === 'LOW') {
     patternType = 'fanin';
   }
 
-  // Extract advanced graph analysis from API response
-  if (risk.graph_analysis) {
-    latestGraphAnalysis = risk.graph_analysis;
-    updateGraphIntelligenceMetrics(risk.graph_analysis, risk);
-  }
-
-  renderGraphPattern(patternType, risk.address, risk.risk_level, risk.ransomware_prediction.family);
+  renderGraphPattern(patternType, risk.address, risk.risk_level, familyText);
 }
 
 // Global Graph Analysis State
-let latestGraphAnalysis = null;
-let currentGraphAddress = '13AM4VW2dhxYgXeQepoHkHSQuy6NgaEb94';
-let currentRiskLevel = 'HIGH';
-let currentFamily = 'Locky Ransomware';
+let currentGraphAddress = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+let currentRiskLevel = 'MINIMAL';
+let currentFamily = 'Licit Baseline';
 let currentPatternType = 'peel';
-
-function updateGraphIntelligenceMetrics(graphAnalysis, risk) {
-  const container = document.getElementById('evidenceList');
-  if (!container) return;
-
-  const exactDict = graphAnalysis.exact_graph_dict || {};
-  const summary = exactDict.summary || {};
-  const fanNodes = graphAnalysis.fan_nodes || {};
-  const peelChains = graphAnalysis.peel_chains || [];
-  const flowTraces = graphAnalysis.flow_traces || [];
-
-  let extraEvidence = [
-    `\n--- Advanced Graph Intelligence Signals ---`,
-    `• Network Graph Topology: ${summary.node_count || 0} Nodes | ${summary.edge_count || 0} Edges (NetworkX MultiDiGraph)`
-  ];
-
-  if (fanNodes.fan_out && fanNodes.fan_out.length > 0) {
-    const fo = fanNodes.fan_out[0];
-    extraEvidence.push(`• Fan-Out Dispersion Metric: Gini Index = ${fo.gini_coefficient} (Concentration HHI: ${fo.hhi_index})`);
-    extraEvidence.push(`• Dispersion Velocity: ${fo.out_degree} Outputs over ${fo.time_span_seconds}s (Timestamp Std: ${fo.timestamp_std_seconds}s)`);
-  }
-
-  if (fanNodes.fan_in && fanNodes.fan_in.length > 0) {
-    const fi = fanNodes.fan_in[0];
-    extraEvidence.push(`• Fan-In Consolidation Metric: Gini Index = ${fi.gini_coefficient} (Concentration HHI: ${fi.hhi_index})`);
-    extraEvidence.push(`• Consolidation In-Flow: ${fi.in_degree} Sources over ${fi.time_span_seconds}s`);
-  }
-
-  if (peelChains.length > 0) {
-    const pc = peelChains[0];
-    extraEvidence.push(`• Peel Chain Velocity: ${pc.length} Sequential Hops | Avg Peel Ratio = ${(pc.avg_peel_ratio * 100).toFixed(1)}%`);
-    extraEvidence.push(`• Peel Amount Accounting: Total Peeled = ${pc.total_peeled_amount} | End Pass Balance = ${pc.main_pass_end_balance}`);
-  }
-
-  if (flowTraces.length > 0) {
-    const fHop = flowTraces[0];
-    extraEvidence.push(`• Directional Trace Preservation: Hop 1 Flow Ratio = ${(fHop.flow_ratio * 100).toFixed(1)}% (Retained Flow: ${fHop.retained_flow_amount})`);
-  }
-
-  const existingText = risk.evidence_chain.map(item => `• ${item}`).join('\n');
-  container.innerText = existingText + '\n' + extraEvidence.join('\n');
-}
 
 function initCanvasGraph() {
   resizeCanvas();
@@ -469,6 +366,13 @@ function renderGraphPattern(type = 'peel', address = null, riskLevel = null, fam
       ctx.stroke();
     }
 
+    // Illustrative watermark banner on canvas
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 202, 40, 0.85)';
+    ctx.font = '600 11px Outfit, system-ui, sans-serif';
+    ctx.fillText('⚠ Illustrative example, not your address', 16, 24);
+    ctx.restore();
+
     const centerY = height / 2;
     const addrStr = currentGraphAddress || 'Target Node';
     const displayAddr = addrStr.length > 14 
@@ -482,52 +386,7 @@ function renderGraphPattern(type = 'peel', address = null, riskLevel = null, fam
     let nodes = [];
     let edges = [];
 
-    // Check if real dynamic graph dictionary is available from backend API
-    const gDict = latestGraphAnalysis ? latestGraphAnalysis.exact_graph_dict : null;
-    if (gDict && gDict.nodes && gDict.nodes.length > 0) {
-      const rawNodes = gDict.nodes;
-      const rawEdges = gDict.edges || [];
-      const nodeMap = {};
-
-      const count = rawNodes.length;
-      rawNodes.forEach((n, idx) => {
-        let nLabel = n.id;
-        if (nLabel.length > 14) {
-          nLabel = `${nLabel.substring(0, 6)}...${nLabel.substring(nLabel.length - 4)}`;
-        }
-        let col = '#94a3b8';
-        if (n.id === currentGraphAddress) {
-          col = '#ffffff';
-          nLabel = `Target: ${nLabel}`;
-        } else if (n.id.includes('Source')) {
-          col = '#38bdf8';
-        } else if (n.id.includes('MainPass')) {
-          col = '#00f5a0';
-        } else if (n.id.includes('Peeled') || n.id.includes('Dispersion')) {
-          col = isHighRisk ? '#ff0055' : '#f59e0b';
-        }
-
-        // Layout node in horizontal layers
-        let xPos = width * 0.15 + ((idx / Math.max(1, count - 1)) * (width * 0.70));
-        let yPos = centerY + ((idx % 2 === 0 ? -1 : 1) * (30 + (idx * 8) % 70));
-        if (n.id === currentGraphAddress) {
-          xPos = width * 0.35;
-          yPos = centerY;
-        }
-
-        nodeMap[n.id] = nodes.length;
-        nodes.push({ x: xPos, y: yPos, label: nLabel, color: col });
-      });
-
-      rawEdges.forEach(e => {
-        const uIdx = nodeMap[e.source];
-        const vIdx = nodeMap[e.target];
-        if (uIdx !== undefined && vIdx !== undefined) {
-          edges.push([uIdx, vIdx]);
-        }
-      });
-
-    } else if (currentPatternType === 'peel') {
+    if (currentPatternType === 'peel') {
       nodes = [
         { x: width * 0.12, y: centerY, label: `Origin: ${displayAddr}`, color: '#ffffff' },
         { x: width * 0.32, y: centerY - 35, label: 'Peel Hop 1', color: '#94a3b8' },

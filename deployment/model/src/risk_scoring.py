@@ -14,6 +14,8 @@ class RiskAssessment:
     Composite Risk Scoring & Evidence Fusion Engine.
     Fuses outputs from ransomware ML, Elliptic GNN, Isolation Forest, and Graph Pattern Detectors.
     Produces an explainable evidence list alongside the composite score and risk tier.
+    Accepts null signals and dynamically renormalizes weights over only the signals actually computed.
+    Never treats a missing signal as 0.0.
     """
 
     def __init__(
@@ -28,7 +30,7 @@ class RiskAssessment:
         self.w_anomaly = w_anomaly
         self.w_pattern = w_pattern
 
-        # Normalize weights to sum to 1.0
+        # Base normalized weights
         total_w = w_ransomware + w_gnn + w_anomaly + w_pattern
         self.w_ransomware /= total_w
         self.w_gnn /= total_w
@@ -52,94 +54,126 @@ class RiskAssessment:
         ransomware_family: Optional[str] = None,
         gnn_score: Optional[float] = None,
         anomaly_score: Optional[float] = None,
-        peel_chain_detected: bool = False,
-        fan_out_detected: bool = False,
-        fan_in_detected: bool = False,
+        pattern_score: Optional[float] = None,
+        peel_chain_detected: Optional[bool] = None,
+        fan_out_detected: Optional[bool] = None,
+        fan_in_detected: Optional[bool] = None,
         behavioral_drift_score: Optional[float] = None,
         additional_metadata: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Fuses all available signals into a single Risk Assessment report with explicit evidence.
+        Dynamically renormalizes weights over actually computed signals.
+        Missing (None) signals never contribute 0.0 to the composite score.
         """
         evidence = []
-        pattern_subscores = []
+        active_signals: Dict[str, float] = {}
+        active_weights: Dict[str, float] = {}
 
         # 1. Ransomware model signal
-        r_score = ransomware_score if ransomware_score is not None else 0.0
-        if ransomware_score is not None and ransomware_score > 0.3:
-            family_str = f" ({ransomware_family})" if ransomware_family else ""
-            evidence.append(
-                f"[Ransomware Model] High behavioral match to known ransomware payout patterns{family_str} "
-                f"(confidence: {ransomware_score * 100:.1f}%)"
-            )
+        if ransomware_score is not None:
+            r_val = float(np.clip(ransomware_score, 0.0, 1.0))
+            active_signals["ransomware"] = r_val
+            active_weights["ransomware"] = self.w_ransomware
+            if r_val > 0.3:
+                family_str = f" ({ransomware_family})" if ransomware_family else ""
+                evidence.append(
+                    f"[Ransomware Model] High behavioral match to known ransomware payout patterns{family_str} "
+                    f"(confidence: {r_val * 100:.1f}%)"
+                )
 
         # 2. Elliptic GNN signal
-        g_score = gnn_score if gnn_score is not None else 0.0
-        if gnn_score is not None and gnn_score > 0.3:
-            evidence.append(
-                f"[GraphSAGE GNN] Transaction structural topology flagged as illicit flow "
-                f"(score: {gnn_score * 100:.1f}%)"
-            )
+        if gnn_score is not None:
+            g_val = float(np.clip(gnn_score, 0.0, 1.0))
+            active_signals["gnn"] = g_val
+            active_weights["gnn"] = self.w_gnn
+            if g_val > 0.3:
+                evidence.append(
+                    f"[GraphSAGE GNN] Transaction structural topology flagged as illicit flow "
+                    f"(score: {g_val * 100:.1f}%)"
+                )
 
-        # 3. Anomaly detection signal
-        a_score = anomaly_score if anomaly_score is not None else 0.0
-        if anomaly_score is not None and anomaly_score > 0.5:
-            evidence.append(
-                f"[Isolation Forest] High behavioral outlier score relative to baseline transactions "
-                f"(anomaly index: {anomaly_score:.2f})"
-            )
+        # 3. Anomaly detection signal (Isolation Forest / Behavioral drift)
+        effective_anomaly: Optional[float] = None
+        if anomaly_score is not None:
+            effective_anomaly = float(np.clip(anomaly_score, 0.0, 1.0))
+        if behavioral_drift_score is not None:
+            drift_val = float(np.clip(behavioral_drift_score, 0.0, 1.0))
+            effective_anomaly = max(effective_anomaly or 0.0, drift_val)
 
-        if behavioral_drift_score is not None and behavioral_drift_score > 0.6:
-            evidence.append(
-                f"[Behavioral Drift] Sudden activity or volume velocity spike detected "
-                f"(z-score index: {behavioral_drift_score:.2f})"
-            )
-            a_score = max(a_score, behavioral_drift_score)
+        if effective_anomaly is not None:
+            active_signals["anomaly"] = effective_anomaly
+            active_weights["anomaly"] = self.w_anomaly
+            if anomaly_score is not None and anomaly_score > 0.5:
+                evidence.append(
+                    f"[Isolation Forest] High behavioral outlier score relative to baseline transactions "
+                    f"(anomaly index: {anomaly_score:.2f})"
+                )
+            if behavioral_drift_score is not None and behavioral_drift_score > 0.6:
+                evidence.append(
+                    f"[Behavioral Drift] Sudden activity or volume velocity spike detected "
+                    f"(z-score index: {behavioral_drift_score:.2f})"
+                )
 
         # 4. Graph pattern signals
-        if peel_chain_detected:
-            pattern_subscores.append(0.8)
-            evidence.append("[Graph Engine] Active peel-chain obfuscation pattern detected (sequential peeling hops)")
+        effective_pattern: Optional[float] = None
+        if pattern_score is not None:
+            effective_pattern = float(np.clip(pattern_score, 0.0, 1.0))
+        elif any(x is not None for x in [peel_chain_detected, fan_out_detected, fan_in_detected]):
+            pattern_subscores = []
+            if peel_chain_detected:
+                pattern_subscores.append(0.8)
+                evidence.append("[Graph Engine] Active peel-chain obfuscation pattern detected (sequential peeling hops)")
+            if fan_out_detected:
+                pattern_subscores.append(0.7)
+                evidence.append("[Graph Engine] Rapid fan-out dispersion pattern detected (high out-degree burst)")
+            if fan_in_detected:
+                pattern_subscores.append(0.6)
+                evidence.append("[Graph Engine] Fan-in consolidation pattern detected (multiple input sources to single sink)")
+            effective_pattern = float(np.mean(pattern_subscores)) if pattern_subscores else 0.0
 
-        if fan_out_detected:
-            pattern_subscores.append(0.7)
-            evidence.append("[Graph Engine] Rapid fan-out dispersion pattern detected (high out-degree burst)")
+        if effective_pattern is not None:
+            active_signals["pattern"] = effective_pattern
+            active_weights["pattern"] = self.w_pattern
 
-        if fan_in_detected:
-            pattern_subscores.append(0.6)
-            evidence.append("[Graph Engine] Fan-in consolidation pattern detected (multiple input sources to single sink)")
-
-        p_score = float(np.mean(pattern_subscores)) if pattern_subscores else 0.0
-
-        # Composite score computation
-        composite_score = (
-            self.w_ransomware * r_score +
-            self.w_gnn * g_score +
-            self.w_anomaly * a_score +
-            self.w_pattern * p_score
-        )
-        composite_score = float(np.clip(composite_score, 0.0, 1.0))
+        # Dynamic weight renormalization
+        if active_weights:
+            total_active_w = sum(active_weights.values())
+            normalized_weights = {k: w / total_active_w for k, w in active_weights.items()}
+            composite_score = sum(normalized_weights[k] * active_signals[k] for k in active_signals)
+            composite_score = float(np.clip(composite_score, 0.0, 1.0))
+        else:
+            normalized_weights = {}
+            composite_score = 0.0
 
         risk_tier = self.classify_tier(composite_score)
 
         if not evidence:
-            evidence.append("[Baseline] No anomalous behavioral or graph topology patterns detected")
+            if active_signals:
+                evidence.append("[Baseline] No anomalous behavioral or graph topology patterns detected across evaluated signals")
+            else:
+                evidence.append("[Baseline] No analytical signals evaluated")
 
         return {
             "entity_id": entity_id,
             "composite_risk_score": round(composite_score, 4),
+            "score_label": "Model score (uncalibrated)",
+            "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
+            "model_status": "legacy_unvalidated",
             "risk_tier": risk_tier,
+            "contributing_signals": list(active_signals.keys()),
+            "normalized_weights": {k: round(v, 4) for k, v in normalized_weights.items()},
             "signals": {
-                "ransomware_score": round(r_score, 4),
+                "ransomware_score": round(ransomware_score, 4) if ransomware_score is not None else None,
                 "ransomware_family": ransomware_family,
-                "gnn_score": round(g_score, 4),
-                "anomaly_score": round(a_score, 4),
-                "pattern_score": round(p_score, 4)
+                "gnn_score": round(gnn_score, 4) if gnn_score is not None else None,
+                "anomaly_score": round(effective_anomaly, 4) if effective_anomaly is not None else None,
+                "pattern_score": round(effective_pattern, 4) if effective_pattern is not None else None
             },
             "flags": {
-                "peel_chain": peel_chain_detected,
-                "fan_out": fan_out_detected,
-                "fan_in": fan_in_detected
+                "peel_chain": bool(peel_chain_detected) if peel_chain_detected is not None else False,
+                "fan_out": bool(fan_out_detected) if fan_out_detected is not None else False,
+                "fan_in": bool(fan_in_detected) if fan_in_detected is not None else False
             },
             "evidence_list": evidence,
             "metadata": additional_metadata or {}

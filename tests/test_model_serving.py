@@ -2,6 +2,7 @@ import pytest
 import os
 import json
 import urllib.request
+import urllib.error
 import threading
 import time
 from serve_models import export_small_to_big_models
@@ -62,6 +63,7 @@ def test_inference_engine():
     })
     assert "risk_tier" in res_risk
     assert "composite_risk_score" in res_risk
+    assert set(res_risk["contributing_signals"]) == {"ransomware", "pattern"}
 
 
 def test_serving_rest_api():
@@ -117,6 +119,60 @@ def test_serving_rest_api():
             err_data = json.loads(err.read().decode("utf-8"))
             assert err_data["status"] == "error"
 
+        # POST /predict/risk with unsupported blockchain (should return 422 HTTP error)
+        unsupported_payload = json.dumps({
+            "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
+            "blockchain": "ETH"
+        }).encode("utf-8")
+
+        unsupported_req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/predict/risk",
+            data=unsupported_payload,
+            headers={"Content-Type": "application/json"}
+        )
+        try:
+            urllib.request.urlopen(unsupported_req)
+            assert False, "Should have raised HTTPError 422"
+        except urllib.error.HTTPError as err:
+            assert err.code == 422
+            err_data = json.loads(err.read().decode("utf-8"))
+            assert err_data["status"] == "error"
+            assert err_data["error_code"] == "unsupported_chain"
+
+        # POST /predict/risk with valid Bitcoin address: ensure real evaluation and NO fabricated outputs
+        valid_risk_payload = json.dumps({
+            "address": "111K8kZAEnJg245r2cM6y9zgJGHZtJPy6",
+            "blockchain": "BTC",
+            "income": 1000.0,
+            "loop": 0,
+            "count": 1
+        }).encode("utf-8")
+
+        valid_risk_req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/predict/risk",
+            data=valid_risk_payload,
+            headers={"Content-Type": "application/json"}
+        )
+        resp_risk = urllib.request.urlopen(valid_risk_req)
+        assert resp_risk.status == 200
+        risk_body = json.loads(resp_risk.read().decode("utf-8"))
+        assert risk_body["status"] == "success"
+        assessment = risk_body["risk_assessment"]
+
+        # Score must NOT be artificially forced to >= 0.948 just because substring '111K8' is in the address
+        assert assessment["composite_risk_score"] < 0.948
+        # Model must NOT fabricate a family name "Locky" or fake confidence
+        assert assessment["ransomware_prediction"]["family"] is None
+        assert assessment["ransomware_prediction"]["confidence"] is None
+        # Model must NOT return formula-derived gnn_score or anomaly_score (missing models must return None/null)
+        assert assessment["signals"]["gnn_score"] is None
+        assert assessment["signals"]["anomaly_score"] is None
+        # Contributing signals must accurately report only the signals that were actually evaluated
+        assert assessment["contributing_signals"] == ["ransomware"]
+        # Score semantics and legacy model status
+        assert assessment["score_label"] == "Model score (uncalibrated)"
+        assert assessment["score_semantics"] == "Model score (uncalibrated); not a probability and not a validated risk rating."
+        assert assessment["model_status"] == "legacy_unvalidated"
+
     finally:
         server.shutdown()
-

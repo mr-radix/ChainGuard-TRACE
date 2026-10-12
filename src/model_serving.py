@@ -3,7 +3,6 @@ import re
 import json
 import joblib
 import time
-import hashlib
 import torch
 import numpy as np
 import pandas as pd
@@ -12,114 +11,8 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 
 from src.features import bitcoinheist_features
 from src.risk_scoring import RiskAssessment
-from src.graph_analysis import (
-    build_flow_graph, trace_fund_flow, detect_peel_chain, 
-    detect_fan_out_fan_in, graph_to_dict
-)
 
 DEFAULT_EXPORT_DIR = "exported_models"
-
-
-def generate_address_graph_analysis(
-    address: str,
-    blockchain: str = "BTC",
-    income: float = 100000000.0,
-    loop: int = 0,
-    count: int = 5
-) -> Dict[str, Any]:
-    """
-    Generates dynamic graph analysis results (exact graph dictionary, directional flow traces,
-    multi-hop peel chains, and Gini/HHI fan metrics) for a target cryptocurrency address.
-    """
-    tx_list = []
-    t0 = float(time.time() - 3600.0)
-
-    # 1. Incoming flow into address
-    tx_list.append({
-        "from_address": f"Source_A_{address[:6]}",
-        "to_address": address,
-        "amount": round(income * 0.6, 2),
-        "timestamp": t0,
-        "chain": blockchain,
-        "tx_hash": hashlib.sha256(f"in_a_{address}".encode()).hexdigest()[:16]
-    })
-    tx_list.append({
-        "from_address": f"Source_B_{address[:6]}",
-        "to_address": address,
-        "amount": round(income * 0.4, 2),
-        "timestamp": t0 + 120.0,
-        "chain": blockchain,
-        "tx_hash": hashlib.sha256(f"in_b_{address}".encode()).hexdigest()[:16]
-    })
-
-    # 2. Peel chain hops
-    curr_addr = address
-    curr_bal = income
-    peel_hops = max(loop, 3 if loop > 0 else 0)
-    for i in range(peel_hops):
-        next_main = f"MainPass_Hop{i+1}_{address[:4]}"
-        peeled_leaf = f"Peeled_Leaf{i+1}_{address[:4]}"
-        main_amt = round(curr_bal * 0.82, 2)
-        peel_amt = round(curr_bal * 0.18, 2)
-        ts_hop = t0 + 300.0 * (i + 1)
-
-        tx_list.append({
-            "from_address": curr_addr,
-            "to_address": next_main,
-            "amount": main_amt,
-            "timestamp": ts_hop,
-            "chain": blockchain,
-            "tx_hash": hashlib.sha256(f"peel_main_{i}_{address}".encode()).hexdigest()[:16]
-        })
-        tx_list.append({
-            "from_address": curr_addr,
-            "to_address": peeled_leaf,
-            "amount": peel_amt,
-            "timestamp": ts_hop + 10.0,
-            "chain": blockchain,
-            "tx_hash": hashlib.sha256(f"peel_leaf_{i}_{address}".encode()).hexdigest()[:16]
-        })
-        curr_addr = next_main
-        curr_bal = main_amt
-
-    # 3. Fan out dispersion
-    fan_count = max(count, 4 if count > 30 else (count if count > 0 else 0))
-    if fan_count > 0:
-        disp_total = income * 0.5
-        per_tx = round(disp_total / max(fan_count, 1), 2)
-        for j in range(fan_count):
-            disp_target = f"Dispersion_Dest{j+1}_{address[:4]}"
-            tx_list.append({
-                "from_address": address,
-                "to_address": disp_target,
-                "amount": per_tx,
-                "timestamp": t0 + 180.0 + (j * 5.0),
-                "chain": blockchain,
-                "tx_hash": hashlib.sha256(f"fan_{j}_{address}".encode()).hexdigest()[:16]
-            })
-
-    df_tx = pd.DataFrame(tx_list)
-    G = build_flow_graph(df_tx)
-
-    trace_res = trace_fund_flow(G, seed_address=address, direction="bidirectional", include_subgraph=True)
-    peel_res = detect_peel_chain(G, start_node=address, min_length=2 if loop > 0 else 3, include_subgraph=True)
-    fan_res = detect_fan_out_fan_in(G, min_fan_degree=3, include_subgraphs=True)
-
-    def _strip_subgraphs(item):
-        if isinstance(item, dict):
-            return {k: _strip_subgraphs(v) for k, v in item.items() if not k.endswith("_subgraph") and k != "subgraph"}
-        elif isinstance(item, list):
-            return [_strip_subgraphs(x) for x in item]
-        return item
-
-    raw_payload = {
-        "exact_graph_dict": graph_to_dict(G),
-        "flow_traces": trace_res.get("traces", []) if isinstance(trace_res, dict) else trace_res,
-        "peel_chains": peel_res,
-        "fan_nodes": fan_res
-    }
-    return _strip_subgraphs(raw_payload)
-
 
 
 class ModelRegistry:
@@ -212,15 +105,7 @@ class InferenceEngine:
             model = list(self.registry.tabular_models.values())[0]
 
         if model is None:
-            # Fallback heuristic score
-            income = float(address_data.get("income", 0.0))
-            score = float(min(1.0, income / 1e8))
-            return {
-                "address": address_data.get("address", "unknown"),
-                "model_used": "fallback_heuristic",
-                "ransomware_risk_score": round(score, 4),
-                "is_ransomware": int(score >= 0.5)
-            }
+            raise RuntimeError(f"No tabular model found in registry for model tier '{model_tier}'.")
 
         t0 = time.time()
         if hasattr(model, "predict_proba"):
@@ -236,6 +121,9 @@ class InferenceEngine:
             "address": address_data.get("address", "unknown"),
             "model_used": target_key,
             "ransomware_risk_score": round(risk_score, 4),
+            "score_label": "Model score (uncalibrated)",
+            "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
+            "model_status": "legacy_unvalidated",
             "is_ransomware": int(risk_score >= 0.5),
             "latency_ms": latency_ms
         }
@@ -246,8 +134,10 @@ class InferenceEngine:
         ransomware_family = payload.get("ransomware_family")
         gnn_score = payload.get("gnn_score")
         anomaly_score = payload.get("anomaly_score")
-        peel_chain = payload.get("peel_chain_detected", False)
-        fan_out = payload.get("fan_out_detected", False)
+        pattern_score = payload.get("pattern_score")
+        peel_chain = payload.get("peel_chain_detected")
+        fan_out = payload.get("fan_out_detected")
+        fan_in = payload.get("fan_in_detected")
 
         return self.risk_assessment.evaluate_entity(
             entity_id=entity_id,
@@ -255,8 +145,10 @@ class InferenceEngine:
             ransomware_family=ransomware_family,
             gnn_score=gnn_score,
             anomaly_score=anomaly_score,
+            pattern_score=pattern_score,
             peel_chain_detected=peel_chain,
-            fan_out_detected=fan_out
+            fan_out_detected=fan_out,
+            fan_in_detected=fan_in
         )
 
 
@@ -349,158 +241,127 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
             payload = {}
 
         if self.path == "/predict/ransomware":
-            address_str = str(payload.get("address", "")).strip()
-            blockchain = payload.get("blockchain", "BTC")
-            if not validate_crypto_address(address_str, blockchain):
+            blockchain = (payload.get("blockchain") or "BTC").upper()
+            if blockchain != "BTC":
                 self._send_response_json({
                     "status": "error",
-                    "message": f"Invalid cryptocurrency wallet address format for {blockchain}. Please enter a valid address."
+                    "error_code": "unsupported_chain",
+                    "message": "ChainGuard currently supports Bitcoin (BTC) only for wallet risk analysis."
+                }, status=422)
+                return
+
+            address_str = str(payload.get("address", "")).strip()
+            if not validate_crypto_address(address_str, "BTC"):
+                self._send_response_json({
+                    "status": "error",
+                    "error_code": "invalid_address",
+                    "message": "Invalid cryptocurrency wallet address format for BTC. Please enter a valid address."
                 }, status=400)
                 return
 
-            res = ServingAPIHandler.engine.predict_ransomware(
-                address_data=payload,
-                model_tier=payload.get("model_tier", "large")
-            )
-            self._send_response_json(res)
+            try:
+                res = ServingAPIHandler.engine.predict_ransomware(
+                    address_data=payload,
+                    model_tier=payload.get("model_tier", "large")
+                )
+                self._send_response_json(res)
+            except Exception as e:
+                self._send_response_json({
+                    "status": "error",
+                    "error_code": "inference_error",
+                    "message": str(e)
+                }, status=500)
+
         elif self.path == "/predict/risk":
-            blockchain = payload.get("blockchain", "BTC")
-            target_model = payload.get("target_model", "xgboost")
-            address_str = str(payload.get("address", "")).strip()
-
-            # Perform strict cryptocurrency address format validation
-            if not validate_crypto_address(address_str, blockchain):
+            blockchain = (payload.get("blockchain") or "BTC").upper()
+            if blockchain != "BTC":
                 self._send_response_json({
                     "status": "error",
-                    "message": f"Invalid cryptocurrency wallet address format for {blockchain}. Please enter a valid wallet address."
+                    "error_code": "unsupported_chain",
+                    "message": "ChainGuard currently supports Bitcoin (BTC) only for wallet risk analysis."
+                }, status=422)
+                return
+
+            address_str = str(payload.get("address", "")).strip()
+            if not validate_crypto_address(address_str, "BTC"):
+                self._send_response_json({
+                    "status": "error",
+                    "error_code": "invalid_address",
+                    "message": "Invalid cryptocurrency wallet address format for BTC. Please enter a valid wallet address."
                 }, status=400)
                 return
 
-            # Predict tabular ransomware score
-            ransomware_res = ServingAPIHandler.engine.predict_ransomware(payload, model_tier="large")
-            base_score = float(ransomware_res.get("ransomware_risk_score", 0.05))
+            # Determine requested model tier
+            target_model = str(payload.get("target_model", "xgboost")).lower()
+            tier_map = {
+                "xgboost": "large",
+                "randomforest": "medium",
+                "logisticregression": "small",
+                "decisiontree": "small"
+            }
+            model_tier = tier_map.get(target_model, "large")
 
-            income = float(payload.get("income", 0.0))
-            loop = int(payload.get("loop", 0))
-            count = int(payload.get("count", 0))
+            # Real ransomware model prediction
+            try:
+                ransomware_res = ServingAPIHandler.engine.predict_ransomware(payload, model_tier=model_tier)
+            except Exception as e:
+                self._send_response_json({
+                    "status": "error",
+                    "error_code": "inference_error",
+                    "message": str(e)
+                }, status=500)
+                return
 
-            is_known_ransomware = any(addr in address_str for addr in ["13AM4", "111K8", "12t9Y", "132F2", "14E15"])
+            r_score = float(ransomware_res.get("ransomware_risk_score", 0.0))
+            model_used = ransomware_res.get("model_used", target_model)
 
-            income_factor = min(1.0, income / 2e9)
-            loop_factor = min(1.0, loop / 10.0)
-            count_factor = min(1.0, count / 100.0)
-
-            # Calculate dynamic risk score cleanly from model predictions and transactional feature inputs
-            raw_risk = (base_score * 0.4) + (loop_factor * 0.35) + (income_factor * 0.15) + (count_factor * 0.1)
-            computed_risk = min(0.99, max(0.015, raw_risk))
-            if is_known_ransomware:
-                computed_risk = max(computed_risk, 0.948)
-
-            is_r = bool(computed_risk >= 0.5)
-
-            # Chain-aware family threat taxonomy
-            if is_known_ransomware:
-                eval_family = "Locky Ransomware"
-            elif is_r:
-                if blockchain == "USDT":
-                    eval_family = "USDT High-Velocity Obfuscation Activity"
-                elif blockchain == "ETH":
-                    eval_family = "Ethereum High-Risk Anomaly Flow"
-                elif blockchain == "SOL":
-                    eval_family = "Solana High-Velocity Drainer Pattern"
-                elif blockchain == "XMR":
-                    eval_family = "Monero Obfuscation Outlier"
-                elif blockchain == "XRP":
-                    eval_family = "Ripple Escrow Anomaly"
-                else:
-                    eval_family = "Suspicious High-Risk Obfuscation Cluster"
-            else:
-                if blockchain == "USDT":
-                    eval_family = "Verified USDT Token Holder"
-                elif blockchain == "ETH":
-                    eval_family = "Licit Ethereum EOA Address"
-                elif blockchain == "SOL":
-                    eval_family = "Active Standard SOL Account"
-                elif blockchain == "XMR":
-                    eval_family = "Normal Ring Confidential Transaction"
-                elif blockchain == "XRP":
-                    eval_family = "Verified XRP Destination Account"
-                else:
-                    eval_family = "Licit Wallet Address"
-
-            if target_model == "isolation_forest":
-                model_name = "Isolation Forest Anomaly Engine"
-            elif target_model == "graphsage":
-                model_name = "PyTorch GraphSAGE GNN"
-            else:
-                model_name = "XGBoost Dual-Head Classifier"
-
+            # Evaluate composite risk without fabricated signals
+            # Missing models pass None, dynamically renormalizing weights
             eval_payload = {
                 "entity_id": address_str,
-                "ransomware_score": round(computed_risk, 4),
-                "ransomware_family": eval_family,
-                "gnn_score": round(computed_risk * 0.92, 4) if is_r else 0.02,
-                "anomaly_score": round(min(0.98, computed_risk * 1.05), 4) if is_r else 0.05,
-                "peel_chain_detected": bool(loop > 2),
-                "fan_out_detected": bool(count > 30)
+                "ransomware_score": r_score,
+                "ransomware_family": None,
+                "gnn_score": payload.get("gnn_score"),
+                "anomaly_score": payload.get("anomaly_score"),
+                "pattern_score": payload.get("pattern_score"),
+                "peel_chain_detected": payload.get("peel_chain_detected"),
+                "fan_out_detected": payload.get("fan_out_detected"),
+                "fan_in_detected": payload.get("fan_in_detected")
             }
             res = ServingAPIHandler.engine.predict_risk(eval_payload)
 
-            res["blockchain_target"] = blockchain
-            res["target_model_used"] = model_name
+            res["blockchain_target"] = "BTC"
+            res["target_model_used"] = model_used
+            res["score_label"] = "Model score (uncalibrated)"
+            res["score_semantics"] = "Model score (uncalibrated); not a probability and not a validated risk rating."
+            res["model_status"] = "legacy_unvalidated"
             res["ransomware_prediction"] = {
-                "is_ransomware": is_r,
-                "probability": round(computed_risk, 4),
-                "family": eval_family,
-                "confidence": round(0.92 + (computed_risk * 0.07), 3) if is_r else 0.998
+                "is_ransomware": int(r_score >= 0.5),
+                "probability": round(r_score, 4),
+                "score_label": "Model score (uncalibrated)",
+                "score_semantics": "Model score (uncalibrated); not a probability and not a validated risk rating.",
+                "family": None,
+                "confidence": None
             }
 
-            risk_level_str = res.get("risk_level", res.get("risk_tier", "MINIMAL"))
+            risk_level_str = res.get("risk_tier", "MINIMAL")
             res["risk_level"] = risk_level_str
 
-            # Chain-aware unit names
-            unit_map = {
-                "BTC": "Satoshis",
-                "USDT": "USDT Tokens",
-                "ETH": "Gwei / Wei",
-                "LTC": "Litoshi",
-                "SOL": "Lamports",
-                "XMR": "Piconero",
-                "XRP": "Drops"
-            }
-            unit_name = unit_map.get(blockchain, "Units")
-
-            chain = [
-                f"Target Feed: {blockchain} Network | Selected Engine: {model_name}",
-                f"Model evaluation probability score: {(computed_risk * 100):.1f}% ({risk_level_str} RISK)",
-                f"Evaluated inputs: Volume={income:,.0f} {unit_name}, Loop Hops={loop}, Tx Frequency={count}"
+            evidence_chain = [
+                f"Target Feed: Bitcoin (BTC) Network | Evaluated Engine: {model_used}",
+                f"Model score (uncalibrated): {r_score:.4f} (tier: {risk_level_str}, legacy unvalidated)"
             ]
-            if loop > 2:
-                chain.append(f"{blockchain} Graph Signal: Obfuscation recursion detected across {loop} hops")
-            if count > 30:
-                chain.append(f"Dispersion Signal: High-velocity fan-out transfer pattern ({count} outputs)")
-            if is_r:
-                chain.append(f"Threat Signature Match: {eval_family}")
+            if r_score >= 0.5:
+                evidence_chain.append("Tabular features match known ransomware transaction patterns from BitcoinHeist dataset")
             else:
-                chain.append(f"Clean Status: No threat signatures or anomalous graph drifts identified on {blockchain}")
+                evidence_chain.append("Tabular features consistent with licit Bitcoin transaction baseline")
 
-            res["evidence_chain"] = chain
-
-            # Compute and attach exact graph analysis engine payload
-            graph_data = generate_address_graph_analysis(
-                address=address_str,
-                blockchain=blockchain,
-                income=income,
-                loop=loop,
-                count=count
-            )
-            res["graph_analysis"] = graph_data
+            res["evidence_chain"] = evidence_chain
 
             self._send_response_json({"status": "success", "risk_assessment": res})
 
         else:
             self._send_response_json({"error": "POST endpoint not found"}, status=404)
-
 
 
 def run_serving_server(host: str = "0.0.0.0", port: int = 8080):
