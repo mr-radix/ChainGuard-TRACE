@@ -10,16 +10,15 @@ from src.model_serving import run_serving_server, InferenceEngine
 EXPORT_DIR = "exported_models"
 
 
-def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500):
+def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500, allow_synthetic: bool = False):
     print("\n=================================================================")
     print(" 🛠️  EXPORTING SMALL-TO-BIG MODEL SPECTRUM & TORCHSCRIPT ARTIFACTS ")
     print("=================================================================")
 
     os.makedirs(EXPORT_DIR, exist_ok=True)
-    sample_size = min(sample_size, 500)
 
     # 1. Tabular Spectrum
-    df_bh = load_bitcoinheist(path_or_dir=data_dir, sample_size=sample_size)
+    df_bh = load_bitcoinheist(path_or_dir=data_dir, sample_size=sample_size, allow_synthetic=allow_synthetic)
     suite = RansomwareModelSuite()
     benchmarks_tab = suite.train_and_benchmark(df_bh)
 
@@ -29,7 +28,7 @@ def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500
     tab_exports = suite.export_models(EXPORT_DIR)
 
     # 2. GNN Spectrum
-    features_df, classes_df, edgelist_df = load_elliptic(data_dir=data_dir, sample_size=sample_size)
+    features_df, classes_df, edgelist_df = load_elliptic(data_dir=data_dir, sample_size=sample_size, allow_synthetic=allow_synthetic)
     gnn_pipeline = EllipticGNNPipeline(hidden_dim=16, lr=0.01)
     data = gnn_pipeline.prepare_data(features_df, classes_df, edgelist_df)
 
@@ -64,6 +63,7 @@ def main():
     parser.add_argument("--data-dir", default="Dataset", help="Path to Dataset root directory")
     parser.add_argument("--sample", type=int, default=15000, help="Row sample size for training")
     parser.add_argument("--port", type=int, default=8080, help="HTTP REST Server port (default: 8080)")
+    parser.add_argument("--allow-synthetic", action="store_true", help="Allow fallback to synthetic data if dataset CSVs are missing")
 
     args = parser.parse_args()
 
@@ -78,7 +78,7 @@ def main():
         args.serve = True
 
     if args.export_only or not os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")):
-        export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample)
+        export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample, allow_synthetic=args.allow_synthetic)
 
     if args.serve:
         httpd = run_serving_server(port=args.port)
