@@ -27,6 +27,7 @@ wheels/
 data/
 checkpoints/
 Dataset/
+artifacts/
 *.csv
 *.pkl
 
