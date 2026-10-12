@@ -187,15 +187,18 @@ class ModelRegistry:
                 self.scaler_hash = hashlib.sha256(f.read()).hexdigest()
             self.scaler = joblib.load(scaler_path)
 
-        # Load tabular models in deterministic sorted order
+        # Load tabular models in deterministic sorted order (only canonical models)
         for filename in sorted(os.listdir(self.export_dir)):
             full_path = os.path.join(self.export_dir, filename)
             if filename.endswith(".joblib") and filename != "tabular_scaler.joblib":
+                model_key = filename.replace(".joblib", "")
+                if model_key not in CANONICAL_MODELS:
+                    continue
+
                 with open(full_path, "rb") as f:
                     file_hash = hashlib.sha256(f.read()).hexdigest()
 
                 data = joblib.load(full_path)
-                model_key = filename.replace(".joblib", "")
                 self.artifact_hashes[model_key] = file_hash
 
                 if isinstance(data, dict):

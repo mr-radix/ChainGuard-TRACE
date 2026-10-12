@@ -15,6 +15,7 @@ from src.model_serving import (
     ServingAPIHandler,
     run_serving_server,
     validate_crypto_address,
+    CANONICAL_MODELS,
     DEFAULT_FEATURE_COLS,
     REQUIRED_BH_FEATURES,
     FEATURE_LIMITS,
@@ -39,10 +40,12 @@ def test_registry_loading():
     registry = ModelRegistry()
     registry.load_registry()
 
-    assert len(registry.tabular_models) > 0
+    assert len(registry.tabular_models) == len(CANONICAL_MODELS)
+    assert set(registry.tabular_models.keys()) == CANONICAL_MODELS
     assert len(registry.gnn_models) > 0
     assert registry.scaler is not None
-    assert len(registry.artifact_hashes) > 0
+    for m in CANONICAL_MODELS:
+        assert m in registry.artifact_hashes
 
 
 def test_stub_model_exact_columns_and_looped():
@@ -392,6 +395,20 @@ def test_serving_rest_api_and_validation_suite():
         assert err["error_code"] == "validation_error"
         assert "must be a finite number" in err["message"]
 
+        # 7b. Strict 422: NaN string or value
+        nan_feat = dict(valid_bh_payload, income="nan")
+        code, err = post_json_error("/predict/ransomware", nan_feat)
+        assert code == 422
+        assert err["error_code"] == "validation_error"
+        assert "must be a finite number" in err["message"]
+
+        # 7c. Strict 422: Inf string or value
+        inf_feat = dict(valid_bh_payload, income="inf")
+        code, err = post_json_error("/predict/ransomware", inf_feat)
+        assert code == 422
+        assert err["error_code"] == "validation_error"
+        assert "must be a finite number" in err["message"]
+
         # 8. Strict 422: Negative value
         neg_feat = dict(valid_bh_payload, income=-500.0)
         code, err = post_json_error("/predict/ransomware", neg_feat)
@@ -448,6 +465,30 @@ def test_serving_rest_api_and_validation_suite():
         finally:
             if saved_dt is not None:
                 ServingAPIHandler.engine.registry.tabular_models["decisiontree"] = saved_dt
+
+        # 15. 503 Model Unavailable when feature scaler is missing for scaled model
+        saved_scaler = ServingAPIHandler.engine.registry.scaler
+        try:
+            ServingAPIHandler.engine.registry.scaler = None
+            code, err = post_json_error("/predict/ransomware", dict(valid_bh_payload, model_tier="logisticregression"))
+            assert code == 503
+            assert err["error_code"] == "model_unavailable"
+            assert "Feature scaler required" in err["message"]
+        finally:
+            ServingAPIHandler.engine.registry.scaler = saved_scaler
+
+        # 16. 500 Feature Mismatch when scaler dimensions do not match
+        class BrokenScaler:
+            n_features_in_ = 99
+            def transform(self, X): return X
+        try:
+            ServingAPIHandler.engine.registry.scaler = BrokenScaler()
+            code, err = post_json_error("/predict/ransomware", dict(valid_bh_payload, model_tier="logisticregression"))
+            assert code == 500
+            assert err["error_code"] == "feature_mismatch"
+            assert "dimensions do not match" in err["message"]
+        finally:
+            ServingAPIHandler.engine.registry.scaler = saved_scaler
 
     finally:
         server.shutdown()
