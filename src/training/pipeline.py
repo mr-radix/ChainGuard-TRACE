@@ -40,6 +40,20 @@ PROTOCOL_COMMITS = ["18bab73", "961f7c1"]
 EXPORTED_MODELS_DIR = "exported_models"
 
 
+class NumpyEncoder(json.JSONEncoder):
+    """Custom JSON encoder for NumPy scalars and arrays."""
+    def default(self, obj):
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, (np.integer, np.int64, np.int32)):
+            return int(obj)
+        if isinstance(obj, (np.floating, np.float64, np.float32)):
+            return float(obj)
+        if isinstance(obj, np.bool_):
+            return bool(obj)
+        return super().default(obj)
+
+
 def compute_file_sha256(filepath: str) -> str:
     """Computes SHA-256 hash of a file."""
     if not os.path.isfile(filepath):
@@ -183,7 +197,9 @@ def run_pipeline(
         test_addrs = addresses[test_idx]
 
         temporal_results: Dict[str, Any] = {
-            "split_stats": temp_splits,
+            "split_stats": {
+                k: v for k, v in temp_splits.items() if not k.endswith("_indices")
+            },
             "models": {}
         }
 
@@ -398,7 +414,7 @@ def run_pipeline(
     # 4. Save Artifacts & Manifest
     manifest_path = os.path.join(output_dir, "manifest.json")
     with open(manifest_path, "w") as f:
-        json.dump(results, f, indent=2)
+        json.dump(results, f, indent=2, cls=NumpyEncoder)
     print(f"\n[pipeline] Manifest saved to {manifest_path}")
 
     # 5. Verify exported_models was completely untouched
