@@ -8,8 +8,8 @@
       "F1 Score": 0.8235294117647058,
       "PR-AUC": 0.9910714285714284,
       "ROC-AUC": 0.9998551144595769,
-      "Latency (ms/sample)": 0.0541,
-      "Train Time (s)": 0.221
+      "Latency (ms/sample)": 0.0467,
+      "Train Time (s)": 0.15
     },
     {
       "Model": "XGBoost",
@@ -19,8 +19,8 @@
       "F1 Score": 0.9333333333333333,
       "PR-AUC": 0.9910714285714284,
       "ROC-AUC": 0.9998551144595771,
-      "Latency (ms/sample)": 0.0101,
-      "Train Time (s)": 0.368
+      "Latency (ms/sample)": 0.0096,
+      "Train Time (s)": 2.128
     },
     {
       "Model": "Deep MLP NeuralNet",
@@ -30,8 +30,8 @@
       "F1 Score": 0.8333333333333334,
       "PR-AUC": 0.9706632653061225,
       "ROC-AUC": 0.9995653433787308,
-      "Latency (ms/sample)": 0.0099,
-      "Train Time (s)": 0.899
+      "Latency (ms/sample)": 0.0081,
+      "Train Time (s)": 0.627
     },
     {
       "Model": "DecisionTree",
@@ -42,7 +42,7 @@
       "PR-AUC": 0.55,
       "ROC-AUC": 0.9361054766734279,
       "Latency (ms/sample)": 0.0003,
-      "Train Time (s)": 0.003
+      "Train Time (s)": 0.002
     },
     {
       "Model": "LogisticRegression",
@@ -52,43 +52,43 @@
       "F1 Score": 0.07894736842105263,
       "PR-AUC": 0.06207161263249879,
       "ROC-AUC": 0.8517820921472037,
-      "Latency (ms/sample)": 0.0008,
-      "Train Time (s)": 0.01
+      "Latency (ms/sample)": 0.0005,
+      "Train Time (s)": 0.008
     }
   ],
   "gnn_benchmarks": [
+    {
+      "Model": "MLP Baseline",
+      "Model Tier": "Small",
+      "Precision": 0.25,
+      "Recall": 1.0,
+      "F1 Score": 0.4,
+      "PR-AUC": 0.22759740259740258,
+      "ROC-AUC": 0.7999999999999999,
+      "Latency (ms/sample)": 0.0149,
+      "Train Time (s)": 0.256
+    },
     {
       "Model": "Deep ResGraphSAGE",
       "Model Tier": "Deep",
       "Precision": 0.1875,
       "Recall": 1.0,
       "F1 Score": 0.3157894736842105,
-      "PR-AUC": 0.732905982905983,
-      "ROC-AUC": 0.8666666666666667,
-      "Latency (ms/sample)": 0.0227,
-      "Train Time (s)": 0.011
+      "PR-AUC": 0.246031746031746,
+      "ROC-AUC": 0.8266666666666667,
+      "Latency (ms/sample)": 0.0164,
+      "Train Time (s)": 0.009
     },
     {
       "Model": "GCN",
       "Model Tier": "Medium",
-      "Precision": 0.13043478260869565,
+      "Precision": 0.16666666666666666,
       "Recall": 1.0,
-      "F1 Score": 0.23076923076923078,
-      "PR-AUC": 0.1837752525252525,
-      "ROC-AUC": 0.6933333333333334,
-      "Latency (ms/sample)": 0.0124,
-      "Train Time (s)": 0.005
-    },
-    {
-      "Model": "MLP Baseline",
-      "Model Tier": "Small",
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1 Score": 0.0,
-      "PR-AUC": 0.5517857142857143,
-      "ROC-AUC": 0.8933333333333334,
-      "Latency (ms/sample)": 0.0218,
-      "Train Time (s)": 0.288
+      "F1 Score": 0.2857142857142857,
+      "PR-AUC": 0.21397306397306398,
+      "ROC-AUC": 0.7733333333333333,
+      "Latency (ms/sample)": 0.0126,
+      "Train Time (s)": 0.003
     },
     {
       "Model": "GraphSAGE",
@@ -96,9 +96,9 @@
       "Precision": 0.0,
       "Recall": 0.0,
       "F1 Score": 0.0,
-      "PR-AUC": 0.1875180375180375,
-      "ROC-AUC": 0.7733333333333332,
-      "Latency (ms/sample)": 0.0272,
+      "PR-AUC": 0.1775974025974026,
+      "ROC-AUC": 0.7599999999999999,
+      "Latency (ms/sample)": 0.0119,
       "Train Time (s)": 0.004
     }
   ],

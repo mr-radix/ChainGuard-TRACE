@@ -1,7 +1,8 @@
 import pandas as pd
 from src.graph_analysis import (
     build_flow_graph, trace_fund_flow, detect_peel_chain, 
-    detect_fan_out_fan_in, common_input_clustering
+    detect_all_peel_chains, detect_fan_out_fan_in, common_input_clustering,
+    graph_to_dict, extract_trace_subgraph
 )
 
 
@@ -70,3 +71,87 @@ def test_fan_out_fan_in():
 
     assert len(results['fan_in']) >= 1
     assert results['fan_in'][0]['address'] == 'Sink'
+
+
+def test_advanced_trace_and_subgraph_extraction():
+    tx_df = pd.DataFrame({
+        'from_address': ['A', 'B', 'C'],
+        'to_address': ['B', 'C', 'D'],
+        'amount': [10.0, 5.0, 5.0],
+        'timestamp': [100, 200, 300],
+        'chain': ['BTC']*3,
+        'tx_hash': ['tx1', 'tx2', 'tx3']
+    })
+    G = build_flow_graph(tx_df)
+
+    res = trace_fund_flow(G, seed_address='A', min_amount=1.0, max_depth=3, include_subgraph=True)
+    assert "traces" in res
+    assert "subgraph" in res
+    assert "graph_dict" in res
+    assert res["graph_dict"]["summary"]["node_count"] == 4
+    assert res["graph_dict"]["summary"]["edge_count"] == 3
+
+
+def test_directional_and_temporal_tracing():
+    tx_df = pd.DataFrame({
+        'from_address': ['X', 'Y', 'Target', 'Target'],
+        'to_address': ['Target', 'Target', 'Z1', 'Z2'],
+        'amount': [5.0, 10.0, 8.0, 7.0],
+        'timestamp': [50, 60, 100, 110],
+        'chain': ['ETH']*4,
+        'tx_hash': [f'tx{i}' for i in range(4)]
+    })
+    G = build_flow_graph(tx_df)
+
+    # Test backward tracing from Target
+    b_traces = trace_fund_flow(G, seed_address='Target', direction='backward')
+    assert len(b_traces) == 2
+    from_addrs = [t['from_address'] for t in b_traces]
+    assert 'X' in from_addrs and 'Y' in from_addrs
+
+    # Test bidirectional tracing
+    bi_traces = trace_fund_flow(G, seed_address='Target', direction='bidirectional')
+    assert len(bi_traces) >= 4
+    dirs = set(t['direction'] for t in bi_traces)
+    assert 'forward' in dirs and 'backward' in dirs
+
+
+def test_detect_all_peel_chains_and_subgraph():
+    tx_df = pd.DataFrame({
+        'from_address': ['P1', 'P1', 'P2', 'P2', 'P3', 'P3'],
+        'to_address': ['P2', 'Leaf1', 'P3', 'Leaf2', 'P4', 'Leaf3'],
+        'amount': [9.0, 1.0, 8.0, 1.0, 7.0, 1.0],
+        'timestamp': [10, 10, 20, 20, 30, 30],
+        'chain': ['BTC']*6,
+        'tx_hash': [f'tx{i}' for i in range(6)]
+    })
+    G = build_flow_graph(tx_df)
+
+    all_peel = detect_all_peel_chains(G, min_length=3, max_peel_ratio=0.35, include_subgraph=True)
+    assert len(all_peel) >= 1
+    chain = all_peel[0]
+    assert chain['start_address'] == 'P1'
+    assert chain['length'] == 3
+    assert 'graph_dict' in chain
+    assert chain['graph_dict']['summary']['node_count'] == 7
+
+
+def test_gini_and_hhi_fan_metrics():
+    tx_df = pd.DataFrame({
+        'from_address': ['Dispatcher']*5,
+        'to_address': ['U1', 'U2', 'U3', 'U4', 'U5'],
+        'amount': [2.0, 2.0, 2.0, 2.0, 2.0],  # Equal dispersion -> Gini = 0.0
+        'timestamp': [100]*5,
+        'chain': ['USDT']*5,
+        'tx_hash': [f'tx{i}' for i in range(5)]
+    })
+    G = build_flow_graph(tx_df)
+    res = detect_fan_out_fan_in(G, min_fan_degree=4, include_subgraphs=True)
+
+    assert len(res['fan_out']) == 1
+    fo = res['fan_out'][0]
+    assert fo['address'] == 'Dispatcher'
+    assert fo['gini_coefficient'] == 0.0
+    assert 'graph_dict' in fo
+    assert fo['graph_dict']['summary']['node_count'] == 6
+

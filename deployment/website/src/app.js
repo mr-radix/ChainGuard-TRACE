@@ -322,14 +322,63 @@ function updateScanUI(result) {
     patternType = 'fanin';
   }
 
+  // Extract advanced graph analysis from API response
+  if (risk.graph_analysis) {
+    latestGraphAnalysis = risk.graph_analysis;
+    updateGraphIntelligenceMetrics(risk.graph_analysis, risk);
+  }
+
   renderGraphPattern(patternType, risk.address, risk.risk_level, risk.ransomware_prediction.family);
 }
 
-// Canvas Graph Visualizer State & Loop Engine
+// Global Graph Analysis State
+let latestGraphAnalysis = null;
 let currentGraphAddress = '13AM4VW2dhxYgXeQepoHkHSQuy6NgaEb94';
 let currentRiskLevel = 'HIGH';
 let currentFamily = 'Locky Ransomware';
 let currentPatternType = 'peel';
+
+function updateGraphIntelligenceMetrics(graphAnalysis, risk) {
+  const container = document.getElementById('evidenceList');
+  if (!container) return;
+
+  const exactDict = graphAnalysis.exact_graph_dict || {};
+  const summary = exactDict.summary || {};
+  const fanNodes = graphAnalysis.fan_nodes || {};
+  const peelChains = graphAnalysis.peel_chains || [];
+  const flowTraces = graphAnalysis.flow_traces || [];
+
+  let extraEvidence = [
+    `\n--- Advanced Graph Intelligence Signals ---`,
+    `• Network Graph Topology: ${summary.node_count || 0} Nodes | ${summary.edge_count || 0} Edges (NetworkX MultiDiGraph)`
+  ];
+
+  if (fanNodes.fan_out && fanNodes.fan_out.length > 0) {
+    const fo = fanNodes.fan_out[0];
+    extraEvidence.push(`• Fan-Out Dispersion Metric: Gini Index = ${fo.gini_coefficient} (Concentration HHI: ${fo.hhi_index})`);
+    extraEvidence.push(`• Dispersion Velocity: ${fo.out_degree} Outputs over ${fo.time_span_seconds}s (Timestamp Std: ${fo.timestamp_std_seconds}s)`);
+  }
+
+  if (fanNodes.fan_in && fanNodes.fan_in.length > 0) {
+    const fi = fanNodes.fan_in[0];
+    extraEvidence.push(`• Fan-In Consolidation Metric: Gini Index = ${fi.gini_coefficient} (Concentration HHI: ${fi.hhi_index})`);
+    extraEvidence.push(`• Consolidation In-Flow: ${fi.in_degree} Sources over ${fi.time_span_seconds}s`);
+  }
+
+  if (peelChains.length > 0) {
+    const pc = peelChains[0];
+    extraEvidence.push(`• Peel Chain Velocity: ${pc.length} Sequential Hops | Avg Peel Ratio = ${(pc.avg_peel_ratio * 100).toFixed(1)}%`);
+    extraEvidence.push(`• Peel Amount Accounting: Total Peeled = ${pc.total_peeled_amount} | End Pass Balance = ${pc.main_pass_end_balance}`);
+  }
+
+  if (flowTraces.length > 0) {
+    const fHop = flowTraces[0];
+    extraEvidence.push(`• Directional Trace Preservation: Hop 1 Flow Ratio = ${(fHop.flow_ratio * 100).toFixed(1)}% (Retained Flow: ${fHop.retained_flow_amount})`);
+  }
+
+  const existingText = risk.evidence_chain.map(item => `• ${item}`).join('\n');
+  container.innerText = existingText + '\n' + extraEvidence.join('\n');
+}
 
 function initCanvasGraph() {
   resizeCanvas();
@@ -433,7 +482,52 @@ function renderGraphPattern(type = 'peel', address = null, riskLevel = null, fam
     let nodes = [];
     let edges = [];
 
-    if (currentPatternType === 'peel') {
+    // Check if real dynamic graph dictionary is available from backend API
+    const gDict = latestGraphAnalysis ? latestGraphAnalysis.exact_graph_dict : null;
+    if (gDict && gDict.nodes && gDict.nodes.length > 0) {
+      const rawNodes = gDict.nodes;
+      const rawEdges = gDict.edges || [];
+      const nodeMap = {};
+
+      const count = rawNodes.length;
+      rawNodes.forEach((n, idx) => {
+        let nLabel = n.id;
+        if (nLabel.length > 14) {
+          nLabel = `${nLabel.substring(0, 6)}...${nLabel.substring(nLabel.length - 4)}`;
+        }
+        let col = '#94a3b8';
+        if (n.id === currentGraphAddress) {
+          col = '#ffffff';
+          nLabel = `Target: ${nLabel}`;
+        } else if (n.id.includes('Source')) {
+          col = '#38bdf8';
+        } else if (n.id.includes('MainPass')) {
+          col = '#00f5a0';
+        } else if (n.id.includes('Peeled') || n.id.includes('Dispersion')) {
+          col = isHighRisk ? '#ff0055' : '#f59e0b';
+        }
+
+        // Layout node in horizontal layers
+        let xPos = width * 0.15 + ((idx / Math.max(1, count - 1)) * (width * 0.70));
+        let yPos = centerY + ((idx % 2 === 0 ? -1 : 1) * (30 + (idx * 8) % 70));
+        if (n.id === currentGraphAddress) {
+          xPos = width * 0.35;
+          yPos = centerY;
+        }
+
+        nodeMap[n.id] = nodes.length;
+        nodes.push({ x: xPos, y: yPos, label: nLabel, color: col });
+      });
+
+      rawEdges.forEach(e => {
+        const uIdx = nodeMap[e.source];
+        const vIdx = nodeMap[e.target];
+        if (uIdx !== undefined && vIdx !== undefined) {
+          edges.push([uIdx, vIdx]);
+        }
+      });
+
+    } else if (currentPatternType === 'peel') {
       nodes = [
         { x: width * 0.12, y: centerY, label: `Origin: ${displayAddr}`, color: '#ffffff' },
         { x: width * 0.32, y: centerY - 35, label: 'Peel Hop 1', color: '#94a3b8' },
