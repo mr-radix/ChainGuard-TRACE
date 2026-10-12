@@ -5,7 +5,7 @@
 - **Engine**: Engine W (Wallet / BitcoinHeist Tabular Feature Classifier)
 - **Task**: Binary classification of Bitcoin addresses as `white` (0, non-ransomware) vs `ransomware` (1)
 - **Primary Metric**: PR-AUC (Precision-Recall Area Under Curve / Average Precision) on pooled out-of-fold predictions
-- **Protocol Git Commit**: Recorded upon initial commit; any subsequent modifications must be documented as dated amendments with explicit rationale.
+- **Protocol Provenance**: The manifest records the SHA-256 of this document and the Git commit hash of the protocol commits. Subsequent modifications must be documented as dated amendments with explicit rationale.
 
 ---
 
@@ -134,3 +134,93 @@ All models take as input the 15 contract features produced by `src.features.bitc
 
 - If no trained model convincingly outperforms the simple baselines (base rate, heuristic rules, linear model) on address-grouped and time-forward evaluations, the negative result will be stated plainly in the evaluation report and model card.
 - No hyperparameter hacking or post-hoc threshold adjustment will be conducted to fabricate an artificial win.
+
+---
+
+## Amendment 1 (2026-10-12)
+
+> **Pre-Evaluation Declaration**: No machine learning model has been evaluated yet under this protocol. These amendments are formally adopted prior to any training or evaluation run. Earlier protocol text and history remain intact; the amendments below refine and bind the experimental execution.
+
+### A1.1 Threshold Selection and Temporal Validation Isolation (No In-Sample)
+- **Temporal Split Execution**:
+  - The training period is divided into:
+    - **Training Estimation Set**: Years 2011–2014 (1,468,876 rows, 18,592 positive rows, 2,976 positive addresses, base rate 1.266%).
+    - **Validation Tuning Set**: Year 2015 (360,648 post-purge rows, 3,471 positive rows, 489 positive addresses, base rate 0.962%).
+  - Models are trained on the 2011–2014 estimation set.
+  - All operational decision thresholds ($\tau^*$ maximizing $F_1$, and $\tau_{80}$ targeting $\ge 80\%$ recall) and post-hoc probability calibrators (Platt scaling / Isotonic) are fitted exclusively on the 2015 validation predictions at natural prevalence.
+  - The model fitted on 2011–2014 is retained with the frozen 2015-derived thresholds and calibrators, and evaluated exactly once on the held-out 2016–2017 test set (739,449 post-purge rows, 18,953 positive rows, 17,383 positive addresses, base rate 2.563%).
+- **Grouped 5-Fold Cross-Validation**:
+  - Primary metrics are threshold-free: **PR-AUC**, **ROC-AUC**, and **Brier score** on pooled out-of-fold predictions.
+  - Threshold-dependent metrics ($F_1$, precision, recall at $\tau^*$) for the CV split are reported strictly as secondary and explicitly labeled: `"Threshold chosen on the same out-of-fold predictions; optimistic estimate"`.
+  - Official operational threshold results must come from the temporal split.
+
+### A1.2 Class Imbalance and Negative Subsampling Rules
+- **Training Method**: Full training data with class weighting is the primary specification:
+  - `LogisticRegression`: `class_weight="balanced"`.
+  - `DecisionTreeClassifier` / `RandomForestClassifier`: `class_weight="balanced"`.
+  - `XGBClassifier`: `scale_pos_weight = N_neg / N_pos`.
+- **Negative Subsampling Specification (if applied for tree speed)**:
+  - If a 10:1 negative-to-positive subsample is trained, the raw uncalibrated model log-odds $\ell(x) = \log \frac{p(x)}{1 - p(x)}$ must be corrected for prior shift:
+    $$p_{\text{corrected}}(x) = \frac{1}{1 + \exp\left(-\left(\ell(x) - \log \frac{\bar{\pi}}{1 - \bar{\pi}} + \log \frac{\pi}{1 - \pi}\right)\right)}$$
+    where $\bar{\pi} = \frac{1}{1 + 10} = \frac{1}{11} \approx 0.0909$ is the training sample prevalence, and $\pi$ is the true natural population prevalence.
+- **Evaluation Rule**: Thresholds and calibration are ALWAYS fitted and evaluated on held-out data at natural prevalence (never on subsampled predictions).
+- **Semantics**: Brier score and reliability tables describe model scores as produced; outputs are uncalibrated scores and cannot be interpreted as probabilities unless post-hoc calibration was explicitly fitted.
+
+### A1.3 Counting Rules: Positive Addresses (Not Rows)
+- All statistical sample size gates are defined in terms of **unique positive ADDRESSES**, not rows:
+  - Stability gate: If a test split or sub-family evaluation contains $< 30$ unique positive addresses, the bootstrap estimate must be flagged as statistically unstable.
+  - Calibration minimum: Post-hoc calibration (Platt/Isotonic) requires at least $N = 500$ unique positive addresses in the validation split. If $< 500$, scores remain uncalibrated.
+- All evaluation tables must report positive unique addresses alongside positive rows.
+
+### A1.4 Uncertainty and Efficient Cluster Bootstrap
+- **Address Cluster Bootstrap**:
+  - Resampling is conducted over **unique address clusters** (not independent rows).
+  - Implementation: Address cluster weights are drawn from $\text{Multinomial}(C, [1/C, \dots, 1/C])$ across $B = 1,000$ iterations and applied as sample weights to pre-computed address predictions, avoiding sorting or copying 2.9M rows.
+  - Reported 95% confidence intervals reflect evaluation-sampling variability only.
+- **Stochastic Model Seeds**:
+  - For stochastic models (Random Forest, XGBoost, Tabular MLP), training on the temporal split is repeated across 3 seeds (seeds 42, 43, 44). The report presents both the single-seed baseline (seed 42) and the multi-seed metric mean and spread ($\min - \max$).
+
+### A1.5 Leave-Family-Out Protocol & Labeling Hypotheses
+- **Held-Out White Addresses**: A fixed 20% random sample of all unique white addresses (selected with fixed seed 42, grouped so all transactions of each selected address are held out) forms the common benign evaluation set for every held-out family.
+- **Eligible Families ($\ge 100$ positive addresses)**:
+  1. `princetonCerber` (9,177 addresses, 9,223 rows)
+  2. `princetonLocky` (6,584 addresses, 6,625 rows)
+  3. `paduaCryptoWall` (1,894 addresses, 12,390 rows)
+  4. `montrealCryptoLocker` (1,509 addresses, 9,315 rows)
+  5. `montrealCryptXXX` (1,354 addresses, 2,419 rows)
+  6. `montrealDMALockerv3` (143 addresses, 354 rows)
+- Families with $< 100$ addresses (18 families with $\le 10$ addresses, and 4 families with 11–99 addresses) are excluded from primary Leave-Family-Out testing because sample sizes are insufficient for stable metrics.
+- **Artifact Base Rates**: The test base rate of each Leave-Family-Out split is an artifact of the experimental design (pairing a single family against 20% of white addresses) and must be cited explicitly alongside PR-AUC.
+- **Labeling Source Shift Caveat**: The family name prefixes (`montreal`, `padua`, `princeton`) correspond to distinct academic research teams (University of Montreal, University of Padua, Princeton University). Leave-Family-Out tests across prefixes evaluate not only cross-malware generalization but also cross-institutional labeling heuristic shifts (unverified hypothesis; documented as such).
+
+### A1.6 Temporal Split Family Composition
+- **Train (2011–2015)**: Total 3,465 positive addresses. Dominant families: `paduaCryptoWall` (1,894 addrs), `montrealCryptoLocker` (1,509 addrs), `montrealCryptoTorLocker2015` (31 addrs), `montrealNoobCrypt` (27 addrs), `montrealDMALocker` (2 addrs), `montrealGlobeImposter` (1 addr), `montrealRazy` (1 addr).
+- **Test Pre-Purge (2016–2017)**: Total 17,410 positive addresses across 26 families.
+- **Test Post-Purge (2016–2017)**: Total 17,383 positive addresses across 23 families (27 addresses and 164 rows purged due to presence in 2011–2015).
+- **Domain Finding**: `princetonCerber` (9,177 addrs), `princetonLocky` (6,584 addrs), and `montrealCryptXXX` (1,354 addrs) appear exclusively in 2016–2017, while `paduaCryptoWall` and `montrealCryptoLocker` appear exclusively in 2011–2015. The temporal split inherently measures cross-campaign, cross-source generalization.
+
+### A1.7 Feature Definitions and Legacy Model Alignments
+- **Target Definition**: `is_ransomware = (df['label'].astype(str).str.lower() != 'white').astype(int)`.
+- **Handling NaN and Inf**: Missing values or division-by-zero outputs from transaction ratios (`weight_per_count`, etc.) are filled with `0.0` (`fillna(0)`). This is preserved because missing values occur when transaction count is 0, where 0 correctly reflects the absence of transaction activity.
+- **Single-Feature Rules**: Both the threshold value AND the decision direction ($\ge$ vs $\le$) are learned strictly from the training data (e.g. by fitting a single-split decision stump).
+- **Legacy MLP Artifact Alignment**:
+  - The legacy artifact in `exported_models/deep_mlp_neuralnet.joblib` was fitted with:
+    - `hidden_layer_sizes`: `(128, 64, 32)`
+    - `activation`: `'relu'`
+    - `solver`: `'adam'`
+    - `alpha`: `0.0001`
+    - `learning_rate`: `'constant'`
+    - `max_iter`: `250`
+    - `random_state`: `42`
+    - Input: 15 features with `StandardScaler`
+  - The protocol MLP candidate uses this exact parameter specification.
+
+### A1.8 Environment Enforcement
+- All training, validation, and evaluation runs must execute within the pinned `.venv` under Python 3.12:
+  - `python == 3.12.*`
+  - `scikit-learn == 1.5.2`
+  - `numpy == 2.1.3`
+  - `xgboost == 2.1.3`
+  - `pandas == 2.2.3`
+- The training pipeline must verify these exact versions at startup and abort immediately with an error if run under an unpinned environment.
+
