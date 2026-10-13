@@ -158,11 +158,10 @@ All models take as input the 15 contract features produced by `src.features.bitc
 - **Training Method**: Full training data with class weighting is the primary specification:
   - `LogisticRegression`: `class_weight="balanced"`.
   - `DecisionTreeClassifier` / `RandomForestClassifier`: `class_weight="balanced"`.
-  - `XGBClassifier`: `scale_pos_weight = N_neg / N_pos`.
-- **Negative Subsampling Specification (if applied for tree speed)**:
-  - If a 10:1 negative-to-positive subsample is trained, the raw uncalibrated model log-odds $\ell(x) = \log \frac{p(x)}{1 - p(x)}$ must be corrected for prior shift:
+- **Negative Subsampling Specification for MLP**:
+  - Because `MLPClassifier` in scikit-learn 1.5.2 lacks sample/class weighting, it trains on a deterministic 10:1 negative-to-positive subsample, and its raw uncalibrated model log-odds $\ell(x) = \log \frac{p(x)}{1 - p(x)}$ are corrected for prior shift:
     $$p_{\text{corrected}}(x) = \frac{1}{1 + \exp\left(-\left(\ell(x) - \log \frac{\bar{\pi}}{1 - \bar{\pi}} + \log \frac{\pi}{1 - \pi}\right)\right)}$$
-    where $\bar{\pi} = \frac{1}{1 + 10} = \frac{1}{11} \approx 0.0909$ is the training sample prevalence, and $\pi$ is the true natural population prevalence.
+    where $\bar{\pi} = \frac{1}{1 + 10} = \frac{1}{11} \approx 0.0909$ is the training sample prevalence, and $\pi$ is the natural training population prevalence.
 - **Evaluation Rule**: Thresholds and calibration are ALWAYS fitted and evaluated on held-out data at natural prevalence (never on subsampled predictions).
 - **Semantics**: Brier score and reliability tables describe model scores as produced; outputs are uncalibrated scores and cannot be interpreted as probabilities unless post-hoc calibration was explicitly fitted.
 
@@ -223,4 +222,58 @@ All models take as input the 15 contract features produced by `src.features.bitc
   - `xgboost == 2.1.3`
   - `pandas == 2.2.3`
 - The training pipeline must verify these exact versions at startup and abort immediately with an error if run under an unpinned environment.
+
+---
+
+## Amendment 2 (2026-10-12)
+
+> **Pre-Evaluation Declaration**: No machine learning model has been evaluated yet under this protocol. These amendments are formally adopted prior to any full training or evaluation run.
+
+### A2.1 Imbalance Handling: Exact Method Per Model
+Each candidate model uses exactly one pre-registered imbalance handling method:
+1. **Base Rate**: Natural training prevalence $\pi_{\text{train}} = \frac{N_{\text{pos}}}{N_{\text{total}}}$.
+2. **Single-Feature Heuristic Rules** (`looped`, `count`, `income`): Decision stump with `class_weight="balanced"`.
+3. **Logistic Regression**: Linear model with `StandardScaler` and `class_weight="balanced"`.
+4. **Decision Tree**: `max_depth=6`, `min_samples_leaf=50`, `class_weight="balanced"`.
+5. **Random Forest**: `n_estimators=100`, `max_depth=12`, `min_samples_leaf=20`, `class_weight="balanced"`.
+6. **XGBoost**: `n_estimators=150`, `max_depth=6`, `scale_pos_weight = N_neg / N_pos`.
+7. **Deep MLP**:
+   - Verification in scikit-learn 1.5.2: `MLPClassifier.fit(self, X, y)` does not accept `sample_weight` (signature: `(self, X, y)`) and `MLPClassifier` does not have a `class_weight` parameter.
+   - Therefore, `MLPClassifier` handles imbalance by training on a deterministic fixed-seed 10:1 negative-to-positive subsample of the training partition, with prior-shift correction applied to convert uncalibrated log-odds back to natural prevalence:
+     $$p_{\text{corrected}}(x) = \frac{1}{1 + \exp\left(-\left(\ell(x) - \log \frac{\bar{\pi}}{1 - \bar{\pi}} + \log \frac{\pi}{1 - \pi}\right)\right)}$$
+     where $\bar{\pi} = \frac{1}{11} \approx 0.0909$ is the training sample prevalence, and $\pi$ is the natural training population prevalence.
+- **Natural Prevalence Invalidation**: All validation sets, test sets, operational decision thresholds, and calibration checks are ALWAYS evaluated at 100% natural prevalence.
+
+### A2.2 Success Criterion Defined Before Results
+- **Convincing Outperformance on a Split**:
+  A candidate model "convincingly outperforms" the baselines on a given evaluation split if and only if its PR-AUC lower 95% confidence interval bound is strictly greater than the upper 95% confidence interval bound of the best baseline (including Logistic Regression) on that split:
+  $$\text{CI}_{\text{low}}(\text{model}) > \text{CI}_{\text{high}}(\text{best\_baseline})$$
+- **Overall Superiority Criterion**:
+  A model is designated "better overall" only if the convincing outperformance condition holds on **BOTH** the grouped 5-fold cross-validation split AND the forward temporal holdout split.
+- **Reporting for Partial Superiority**:
+  If a model convincingly outperforms baselines on one split but not the other, the outcome must be explicitly reported as:
+  `"Split-specific improvement; fails cross-regime superiority criterion. Generalization not established."`
+- **Role of Operating-Point Metrics**:
+  Operating-point metrics ($F_1$, precision, recall at $\tau^*$) are purely descriptive and secondary. They do not constitute part of the success criterion.
+
+### A2.3 Pre-Declared Expectations (Not Decision Rules)
+1. **Domain Composition**: In the historical dataset, 2011–2015 positives derive almost entirely from two malware families (`paduaCryptoWall` and `montrealCryptoLocker`: 3,403 of 3,465 positive addresses), whereas 2016–2017 test positives derive almost entirely from `princetonCerber`, `princetonLocky`, and `montrealCryptXXX`.
+2. **Expectations**:
+   - (i) The forward temporal split measures cross-campaign, cross-institutional generalization rather than static entity classification.
+   - (ii) Thresholds chosen on the 2015 validation set (derived from the training family distribution) may not transfer to the 2016–2017 test set; test-set operational recall may be poor even if ranking PR-AUC is sound.
+   - (iii) Grouped cross-validation measures recognition within known campaigns across distinct entities and is expected to exhibit substantially higher performance than the temporal split; the two splits must not be conflated as the same quantity.
+3. **Oracle Threshold Diagnostic**:
+   Alongside the pre-registered 2015-derived operational threshold $\tau^*$, the evaluation pipeline will compute and report operating-point metrics at the threshold chosen directly on the test set, labeled explicitly as:
+   `"oracle threshold, optimistic upper bound, diagnostic only"`,
+   to decouple ranking quality from threshold transferability.
+
+### A2.4 Post-Hoc Calibration Rule
+- The 2015 validation set contains exactly 489 positive addresses post-purge (below the pre-registered stability requirement $N = 500$).
+- Consequently, **no post-hoc calibrator is fitted on the temporal split**, and all model scores on the temporal split remain explicitly designated `"Model score (uncalibrated)"`.
+- The stability threshold $N = 500$ is binding and will not be lowered.
+
+### A2.5 Re-Run and Audit Policy
+- **Infrastructure Failures**: Unplanned hardware, memory (OOM), or operating system termination may be re-executed unchanged.
+- **Methodological Deviations**: Any adjustment to models, features, thresholds, or code motivated by observing evaluation results must be recorded as a dated protocol deviation; results from both the original and modified runs must be reported.
+- **Run Tracking**: Every run, whether successful or failed, is logged with its complete manifest and configuration metadata.
 
