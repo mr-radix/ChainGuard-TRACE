@@ -12,7 +12,7 @@ EXPORT_DIR = os.path.join(BASE_DIR, "exported_models")
 
 
 
-def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500):
+def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500, allow_synthetic: bool = False):
     print("\n=================================================================")
     print(" 🛠️  EXPORTING SMALL-TO-BIG MODEL SPECTRUM & TORCHSCRIPT ARTIFACTS ")
     print("=================================================================")
@@ -21,7 +21,7 @@ def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500
     sample_size = min(sample_size, 500)
 
     # 1. Tabular Spectrum
-    df_bh = load_bitcoinheist(path_or_dir=data_dir, sample_size=sample_size)
+    df_bh = load_bitcoinheist(path_or_dir=data_dir, sample_size=sample_size, allow_synthetic=allow_synthetic)
     suite = RansomwareModelSuite()
     benchmarks_tab = suite.train_and_benchmark(df_bh)
 
@@ -31,7 +31,7 @@ def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500
     tab_exports = suite.export_models(EXPORT_DIR)
 
     # 2. GNN Spectrum
-    features_df, classes_df, edgelist_df = load_elliptic(data_dir=data_dir, sample_size=sample_size)
+    features_df, classes_df, edgelist_df = load_elliptic(data_dir=data_dir, sample_size=sample_size, allow_synthetic=allow_synthetic)
     gnn_pipeline = EllipticGNNPipeline(hidden_dim=16, lr=0.01)
     data = gnn_pipeline.prepare_data(features_df, classes_df, edgelist_df)
 
@@ -66,6 +66,8 @@ def main():
     parser.add_argument("--data-dir", default="Dataset", help="Path to Dataset root directory")
     parser.add_argument("--sample", type=int, default=15000, help="Row sample size for training")
     parser.add_argument("--port", type=int, default=8080, help="HTTP REST Server port (default: 8080)")
+    parser.add_argument("--allow-synthetic", action="store_true", help="Allow fallback to synthetic data if dataset CSVs are missing")
+    parser.add_argument("--force-overwrite", action="store_true", help="Allow overwriting existing production model artifacts in exported_models/")
 
     args = parser.parse_args()
 
@@ -79,8 +81,13 @@ def main():
     if not args.export_only and not args.serve:
         args.serve = True
 
-    if args.export_only or not os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")):
-        export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample)
+    if args.export_only:
+        if os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")) and not args.force_overwrite:
+            print(f"[serve_models] Refusing to overwrite existing production model artifacts in {EXPORT_DIR}/. Pass --force-overwrite to bypass.", file=sys.stderr)
+            sys.exit(1)
+        export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample, allow_synthetic=args.allow_synthetic)
+    elif not os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")):
+        export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample, allow_synthetic=args.allow_synthetic)
 
     if args.serve:
         httpd = run_serving_server(port=args.port)

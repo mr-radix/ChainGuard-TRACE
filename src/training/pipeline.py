@@ -36,8 +36,19 @@ from src.training.evaluate import (
 )
 
 PROTOCOL_PATH = "docs/EVAL_PROTOCOL_engine_w.md"
-PROTOCOL_COMMITS = ["18bab73", "961f7c1", "bb81056"]
 EXPORTED_MODELS_DIR = "exported_models"
+
+
+def get_protocol_commits() -> List[str]:
+    """Derives protocol commit hashes dynamically from git log."""
+    try:
+        proc = subprocess.run(
+            ["git", "log", "--format=%h", "--", PROTOCOL_PATH],
+            capture_output=True, text=True, check=True
+        )
+        return [l.strip() for l in proc.stdout.splitlines() if l.strip()]
+    except Exception:
+        return []
 
 
 class NumpyEncoder(json.JSONEncoder):
@@ -246,7 +257,7 @@ def run_pipeline(
             "git_commit": git_commit,
             "git_dirty": is_dirty,
             "protocol_sha256": protocol_sha256,
-            "protocol_commits": PROTOCOL_COMMITS,
+            "protocol_commits": get_protocol_commits(),
             "dataset_path": resolved_data_path,
             "dataset_sha256": dataset_sha256,
             "environment": env_info,
@@ -306,8 +317,10 @@ def run_pipeline(
             t_train = time.time() - t_start
 
             # Predictions
+            t0 = time.time()
             p_val = model.predict_proba(X_val)[:, 1]
             p_test = model.predict_proba(X_test)[:, 1]
+            t_pred = time.time() - t0
 
             # Threshold selection on 2015 validation set ONLY (A1.1)
             thresh_info = find_optimal_thresholds(y_val, p_val)
@@ -323,6 +336,7 @@ def run_pipeline(
             test_metrics_oracle = compute_metrics(y_test, p_test, threshold=oracle_thresh_info["tau_star"])
 
             # Address Cluster Bootstrap (A1.4)
+            t0 = time.time()
             boot_res = address_cluster_bootstrap(
                 y_true=y_test,
                 y_prob=p_test,
@@ -331,6 +345,8 @@ def run_pipeline(
                 n_bootstraps=bootstrap_samples,
                 seed=seed
             )
+            t_boot = time.time() - t0
+            t_total = time.time() - t_start
 
             # Per-year test evaluations (2016 vs 2017)
             idx_2016 = temp_splits["test_2016_indices"]
@@ -375,6 +391,12 @@ def run_pipeline(
 
             model_record = {
                 "training_time_sec": float(t_train),
+                "timings": {
+                    "fit_sec": round(float(t_train), 3),
+                    "pred_sec": round(float(t_pred), 3),
+                    "boot_sec": round(float(t_boot), 3),
+                    "total_sec": round(float(t_total), 3),
+                },
                 "threshold_selection": {
                     "tau_star": tau_star,
                     "tau_80": tau_80,
@@ -430,6 +452,7 @@ def run_pipeline(
                 continue
 
             print(f"\n  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Evaluating {model_name}...")
+            t_start_cv = time.time()
             oof_probs = np.zeros(len(df_raw), dtype=float)
             fold_summaries = []
 
@@ -442,6 +465,8 @@ def run_pipeline(
                 oof_probs[val_idx] = m.predict_proba(X_va)[:, 1]
                 fold_summaries.append(stats)
 
+            t_cv_fit_pred = time.time() - t_start_cv
+
             # Pooled OOF threshold-free metrics (Primary specification A1.1)
             pooled_metrics = compute_metrics(y_target, oof_probs, threshold=0.5)
 
@@ -451,6 +476,7 @@ def run_pipeline(
             pooled_metrics_tau_star = compute_metrics(y_target, oof_probs, threshold=tau_star)
 
             # Address Cluster Bootstrap
+            t0 = time.time()
             boot_res = address_cluster_bootstrap(
                 y_true=y_target,
                 y_prob=oof_probs,
@@ -459,8 +485,15 @@ def run_pipeline(
                 n_bootstraps=bootstrap_samples,
                 seed=seed
             )
+            t_cv_boot = time.time() - t0
+            t_cv_total = time.time() - t_start_cv
 
             cv_record = {
+                "timings": {
+                    "5fold_fit_pred_sec": round(float(t_cv_fit_pred), 3),
+                    "boot_sec": round(float(t_cv_boot), 3),
+                    "total_sec": round(float(t_cv_total), 3),
+                },
                 "threshold_free_pooled_metrics": pooled_metrics,
                 "optimistic_tau_star_metrics": {
                     "note": "Threshold chosen on the same out-of-fold predictions; optimistic estimate per EVAL_PROTOCOL §A1.1",
@@ -513,10 +546,21 @@ def run_pipeline(
                     fam_model_records[m_name] = cached_unit
                     continue
 
+                t_start_lfo = time.time()
                 m = get_models(seed=seed, y_train=y_tr)[m_name]
                 m.fit(X_tr, y_tr)
+                t_lfo_fit = time.time() - t_start_lfo
+
+                t0 = time.time()
                 p_te = m.predict_proba(X_te)[:, 1]
+                t_lfo_pred = time.time() - t0
+
                 m_eval = compute_metrics(y_te, p_te, threshold=0.5)
+                m_eval["timings"] = {
+                    "fit_sec": round(float(t_lfo_fit), 3),
+                    "pred_sec": round(float(t_lfo_pred), 3),
+                    "total_sec": round(float(t_lfo_fit + t_lfo_pred), 3),
+                }
 
                 save_checkpoint(checkpoints_dir, unit_id, m_eval)
                 fam_model_records[m_name] = m_eval

@@ -121,7 +121,7 @@ def main():
             "boot_1000_sec": t_boot,
             "total_sec": total_m,
         }
-        print(f"  {m_name:22s}: fit={t_fit:6.2f}s | pred={t_pred:5.2f}s | boot1000={t_boot:5.2f}s | total={total_m:6.2f}s | PR-AUC={m_test['pr_auc']:.4f}")
+        print(f"  {m_name:22s}: fit={t_fit:6.2f}s | pred={t_pred:5.2f}s | boot1000={t_boot:5.2f}s | total={total_m:6.2f}s")
 
     # =========================================================================
     # GROUP K-FOLD TIMINGS (Sample of 3 key models to benchmark scaling)

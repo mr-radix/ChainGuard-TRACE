@@ -71,10 +71,12 @@ def generate_synthetic_elliptic(n_samples: int = 500) -> Tuple[pd.DataFrame, pd.
 def load_bitcoinheist(
     path_or_dir: Optional[str] = None,
     sample_size: Optional[int] = None,
-    random_state: int = 42
+    random_state: int = 42,
+    allow_synthetic: bool = False
 ) -> pd.DataFrame:
     """
-    Loads the BitcoinHeist Ransomware dataset. Falls back to synthetic dataset if files missing.
+    Loads the BitcoinHeist Ransomware dataset.
+    Raises FileNotFoundError if dataset is missing and allow_synthetic=False.
     """
     resolved_path = None
     if path_or_dir and os.path.isfile(path_or_dir):
@@ -88,14 +90,19 @@ def load_bitcoinheist(
             if os.path.exists(candidate2):
                 resolved_path = candidate2
 
-    if not resolved_path:
+    if not resolved_path and not path_or_dir:
         for default_p in BITCOIN_HEIST_DEFAULT_PATHS:
             if os.path.exists(default_p):
                 resolved_path = default_p
                 break
 
     if not resolved_path:
-        print("[data_loading] Notice: BitcoinHeist dataset CSV not found. Generating synthetic dataset for initialization...")
+        if not allow_synthetic:
+            raise FileNotFoundError(
+                "BitcoinHeist dataset CSV not found in search paths and allow_synthetic=False. "
+                "Synthetic data fallback is prohibited in production/evaluation pipelines."
+            )
+        print("[data_loading] Notice: BitcoinHeist dataset CSV not found. Generating synthetic dataset (allow_synthetic=True)...")
         return generate_synthetic_bitcoinheist(n_samples=sample_size or 2000)
 
     print(f"[data_loading] Loading BitcoinHeist dataset from {resolved_path}...")
@@ -122,10 +129,12 @@ def load_bitcoinheist(
 def load_elliptic(
     data_dir: Optional[str] = None,
     sample_size: Optional[int] = None,
-    random_state: int = 42
+    random_state: int = 42,
+    allow_synthetic: bool = False
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
-    Loads Elliptic dataset components. Falls back to synthetic dataset if files missing.
+    Loads Elliptic dataset components.
+    Raises FileNotFoundError if dataset is missing and allow_synthetic=False.
     """
     resolved_dir = None
     if data_dir and os.path.isdir(data_dir):
@@ -135,14 +144,19 @@ def load_elliptic(
             if os.path.exists(os.path.join(sub, "elliptic_txs_classes.csv")):
                 resolved_dir = sub
 
-    if not resolved_dir:
+    if not resolved_dir and not data_dir:
         for default_d in ELLIPTIC_DEFAULT_DIRS:
             if os.path.exists(os.path.join(default_d, "elliptic_txs_classes.csv")):
                 resolved_dir = default_d
                 break
 
     if not resolved_dir:
-        print("[data_loading] Notice: Elliptic dataset CSVs not found. Generating synthetic dataset for initialization...")
+        if not allow_synthetic:
+            raise FileNotFoundError(
+                "Elliptic dataset directory not found in search paths and allow_synthetic=False. "
+                "Synthetic data fallback is prohibited in production/evaluation pipelines."
+            )
+        print("[data_loading] Notice: Elliptic dataset CSVs not found. Generating synthetic dataset (allow_synthetic=True)...")
         return generate_synthetic_elliptic(n_samples=sample_size or 500)
 
     classes_path = os.path.join(resolved_dir, "elliptic_txs_classes.csv")

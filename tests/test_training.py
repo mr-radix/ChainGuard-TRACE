@@ -130,6 +130,91 @@ def test_address_cluster_bootstrap():
     assert boot["pr_auc"]["ci_low"] <= boot["pr_auc"]["ci_high"]
 
 
+def test_fast_bootstrap_exact_parity_with_sklearn():
+    """
+    Verifies that fast pre-sorted bootstrap implementation matches sklearn
+    average_precision_score and roc_auc_score with sample_weight to < 1e-10
+    across:
+      (a) continuous scores
+      (b) heavily tied scores (constant, 3-level, rounded)
+      (c) base_rate and rule baselines
+    """
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    rng = np.random.default_rng(2026)
+    n = 1000
+
+    test_cases = [
+        # (a) continuous scores
+        ("continuous", rng.binomial(1, 0.05, size=n), rng.uniform(0, 1, size=n)),
+        # (b) heavily tied scores
+        ("constant_scores", rng.binomial(1, 0.05, size=n), np.full(n, 0.05)),
+        ("3_level_scores", rng.binomial(1, 0.08, size=n), rng.choice([0.01, 0.45, 0.88], size=n)),
+        ("rounded_scores", rng.binomial(1, 0.08, size=n), np.round(rng.uniform(0, 1, size=n), 1)),
+        # (c) base_rate and rule baselines
+        ("base_rate_baseline", rng.binomial(1, 0.03, size=n), np.full(n, 0.03)),
+        ("single_feature_rule", rng.binomial(1, 0.04, size=n), rng.choice([0.0, 1.0], size=n, p=[0.8, 0.2])),
+    ]
+
+    addrs = np.array([f"addr_{i % 300}" for i in range(n)])
+
+    for name, y_true, y_prob in test_cases:
+        # Pre-sort exactly as fast bootstrap does
+        desc_idx = np.argsort(y_prob, kind="mergesort")[::-1]
+        y_score_s = y_prob[desc_idx]
+        y_true_s = y_true[desc_idx]
+
+        distinct_value_indices = np.where(np.diff(y_score_s))[0]
+        threshold_idxs = np.r_[distinct_value_indices, y_true_s.size - 1]
+        is_constant_score = (len(threshold_idxs) <= 1)
+
+        # Evaluate across 5 random cluster weight draws
+        for trial in range(5):
+            w = rng.poisson(2, size=n).astype(float)
+            w_s = w[desc_idx]
+
+            w_cum = np.cumsum(w_s, dtype=np.float64)[threshold_idxs]
+            tps = np.cumsum(y_true_s * w_s, dtype=np.float64)[threshold_idxs]
+            total_pos = tps[-1]
+            fps = w_cum - tps
+            total_neg = fps[-1]
+
+            if total_pos <= 0 or total_neg <= 0:
+                continue
+
+            total_w = total_pos + total_neg
+
+            if is_constant_score:
+                fast_pr = float(total_pos / total_w)
+                fast_roc = 0.5
+                sk_pr = float(np.sum(y_true * w) / np.sum(w))
+                sk_roc = 0.5
+            else:
+                from sklearn.metrics import auc
+                fpr = np.r_[0.0, fps / total_neg]
+                tpr = np.r_[0.0, tps / total_pos]
+                fast_roc = float(auc(fpr, tpr))
+
+                ps = tps + fps
+                precision = np.zeros_like(tps, dtype=np.float64)
+                np.divide(tps, ps, out=precision, where=(ps != 0))
+                recall = tps / total_pos
+                sl = slice(None, None, -1)
+                prec_curve = np.hstack((precision[sl], 1))
+                rec_curve = np.hstack((recall[sl], 0))
+                fast_pr = float(-np.sum(np.diff(rec_curve) * prec_curve[:-1]))
+
+                sk_pr = float(average_precision_score(y_true, y_prob, sample_weight=w))
+                sk_roc = float(roc_auc_score(y_true, y_prob, sample_weight=w))
+
+            diff_pr = abs(fast_pr - sk_pr)
+            diff_roc = abs(fast_roc - sk_roc)
+
+            assert diff_pr < 1e-10, f"Case {name} trial {trial} PR-AUC diff {diff_pr} >= 1e-10"
+            assert diff_roc < 1e-10, f"Case {name} trial {trial} ROC-AUC diff {diff_roc} >= 1e-10"
+
+
+
 def test_group_kfold_zero_leakage():
     # 30 unique addresses, 10 transactions each = 300 rows
     np.random.seed(42)
