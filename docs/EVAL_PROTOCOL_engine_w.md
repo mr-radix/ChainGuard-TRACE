@@ -318,3 +318,37 @@ Each candidate model uses exactly one pre-registered imbalance handling method:
 - **Estimated Wall-Clock Runtime**: 10,064.5 seconds (~167.7 min / 2.80 hours) base, or 12,077.4 seconds (3.35 hours) with +20% safety margin.
 - **Automated Stop Threshold**: In accordance with the pre-run protocol gate, if the running wall-clock time exceeds 2x the base estimate (20,128.9 seconds / 5.59 hours), execution must be safely halted, checkpoints preserved, and the run audited rather than left running indefinitely.
 
+---
+
+## AMENDMENT 4 (Adopted 2026-10-13)
+
+> **Pre-Evaluation Declaration**: No machine learning model has been evaluated yet under this protocol. These amendments are formally adopted prior to any full training or evaluation run. Amendment 4 changes no hyperparameter, split, feature, metric, or success criterion; it records strictly operational facts: the termination of an aborted run due to a single-threaded performance defect, the implementation of a vectorized index mapping and fold cache, the revised empirical runtime estimate, and the recomputed automated stop threshold.
+
+### A4.1 Aborted Run Documentation (`artifacts/eval_full_aborted_perf`)
+- The evaluation run initiated in `artifacts/eval_full_final` (PID 84231) on 2026-10-13 at 01:19:27 EDT was stopped after 0 of 81 units completed in more than 12 minutes due to a performance defect: `list.index` in a loop over a 739,449-row list in `src/training/pipeline.py` lines 431–433.
+- Zero model results or checkpoints were computed or observed.
+- The directory was preserved as `artifacts/eval_full_aborted_perf` and will not be used for results.
+- Previously stated speculative figures ("about 1.25 hours per year" and "22.5 hours") are formally retracted as they were extrapolated from comparison counts and not measured.
+- The true cost of the unoptimized code was measured empirically on real index prefixes ($N=10\text{k}, M=5\text{k}: 0.315\text{s}$; $N=20\text{k}, M=10\text{k}: 1.242\text{s}$; $N=40\text{k}, M=20\text{k}: 4.983\text{s}$; scaling constant $k = 6.23 \times 10^{-9}\text{ s/op}$), yielding an empirical quadratic estimate of 28.61 minutes for 2016, 28.14 minutes for 2017, 56.76 minutes per model, and 8.51 hours across the 9 temporal models.
+
+### A4.2 Vectorized Index Mapping & Proof of Equivalence
+- The $O(M \times N)$ linear search was replaced with a vectorized index mapper using `pd.Index(test_indices).get_indexer(subset_indices)` via `map_subset_positions()` in `src/training/pipeline.py`.
+- Measured wall-clock duration on the full 739,449-element test partition: 0.027 seconds (speedup: $>100,000\times$).
+- Unit tests (`test_vectorized_index_mapping_parity` and `test_vectorized_index_mapping_scaling`) added to `tests/test_training.py` confirm exact position parity on 50k elements and execution in $< 0.1\text{s}$ at 750k elements.
+- Bit-for-bit equivalence was verified across all 56 checkpoint and manifest JSON files between `artifacts/proof_old` and `artifacts/proof_new` on a fixed 30k smoke configuration (0 differences found, ignoring run IDs and timing fields).
+
+### A4.3 Grouped CV Fold Precomputation Optimization
+- Scikit-learn's generic `StratifiedGroupKFold._find_best_fold` was profiled at full scale (2,916,697 rows, 2,636,413 groups) and measured at 660.6 seconds (11.01 minutes) due to $1.31 \times 10^7$ iterations of pure-Python greedy fold allocation.
+- In `src/training/pipeline.py`, the 5-fold split indices are now precomputed once lazily outside the candidate model loop and reused across all 9 models. This avoids 8 redundant executions of the greedy split search, saving ~1.46 hours of wall-clock time without altering outputs.
+
+### A4.4 Leave-Family-Out Partition Sizing
+- Full-scale profiling confirmed that holding out 20% of unique white addresses yields ~584,000 held-out test rows per family (rather than 6,000).
+- Empirical 1,000 address cluster bootstrap draws on ~584k rows measured at 28.37 seconds per unit. Across 36 evaluations (6 families $\times$ 6 models), total LFO time is 20.23 minutes.
+
+### A4.5 Revised Runtime Bounds and 2x Stop Threshold
+- **Base Estimated Runtime**: 4,585.0 seconds (76.42 min / **1.27 hours**).
+- **With +20% Safety Margin**: 5,502.0 seconds (91.70 min / **1.53 hours**).
+- **Automated 2x Stop Rule Threshold**: 9,170.1 seconds (152.83 min / **2.55 hours**).
+- If total execution time exceeds 2.55 hours, execution must be halted, checkpoints inspected, and findings reported.
+
+
