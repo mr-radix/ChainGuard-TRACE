@@ -351,4 +351,56 @@ Each candidate model uses exactly one pre-registered imbalance handling method:
 - **Automated 2x Stop Rule Threshold**: 9,170.1 seconds (152.83 min / **2.55 hours**).
 - If total execution time exceeds 2.55 hours, execution must be halted, checkpoints inspected, and findings reported.
 
+---
+
+## AMENDMENT 5 (Adopted 2026-10-13)
+
+> **Pre-Evaluation Declaration**: No machine learning model metrics or evaluation results have been read, inspected, or evaluated under this protocol. The 8 checkpoint files created in `artifacts/eval_full_clean` prior to host termination remain strictly unread. These amendments are formally adopted prior to any completed evaluation. Amendment 5 alters no model architecture, hyperparameter, training feature, data split definition, or threshold-selection rule; it establishes the Phase 1 / Phase 2 operational decomposition necessitated by measured deep MLP compute costs, records the host reboot diagnosis, documents the stochastic seed loop optimization and equivalence proof, and sets formal runtime bounds and stop thresholds.
+
+### A5.1 Host Reboot Diagnosis & Unread Run State
+- On 2026-10-13 between 05:34:51 and 11:14:10 EDT, the host system rebooted (`last -x` shows `crash` on tty2 local session; `journalctl -b -1` shows abrupt logging cessation at 05:34:51 EDT without systemd shutdown sequence; zero OOM killer events and zero sleep/suspend/hibernate entries found in journal logs; cause is **undetermined**).
+- The evaluation process running in `artifacts/eval_full_clean` last wrote to `run.log` at 04:20:08 EDT.
+- The 8 temporal checkpoint files generated in `artifacts/eval_full_clean` are preserved intact and remain strictly unread to maintain protocol blindness. A fresh execution will be launched in a new directory (`artifacts/eval_full_phase1`).
+
+### A5.2 Redundant Work Elimination in Stochastic Evaluation Loop
+- Investigation revealed that lines 457–465 of `src/training/pipeline.py` previously re-fitted stochastic models (`random_forest`, `xgboost`, `deep_mlp`) for all three seeds `[42, 43, 44]`, needlessly repeating the seed 42 fit that had just been completed for the main temporal result.
+- Because `random_state` is fixed and deterministic, re-fitting with seed 42 yields bit-for-bit identical predictions and PR-AUC. The pipeline was updated to reuse the primary seed 42 metric (`test_metrics_tau_star["pr_auc"]`) when `s == seed`, eliminating one redundant fit per stochastic model.
+- **Equivalence Proof**: A fixed 30k smoke evaluation was run to generate `artifacts/proof_old` (pre-fix) and `artifacts/proof_new` (post-fix). `scripts/diff_proofs.py` compared all 56 checkpoint and manifest JSON files: exactly 0 differences were found (100% bit-for-bit identical outputs, excluding run timestamps/durations). A unit test (`test_stochastic_seed_loop_reuse_parity`) was added to `tests/test_training.py`.
+
+### A5.3 Isolated Empirical Measurement of Deep MLP Training Cost
+- The 45.0 s MLP fit value cited in Amendment 4's preliminary estimate was an unmeasured placeholder (an error in estimation, not a protocol change).
+- The speculative deduction that "2 fits took 116.5 minutes" was an erroneous interval interpretation: the 116.5-minute gap between 02:23:36 and 04:20:08 in `run.log` represented a single fitting interval, not two.
+- The true training cost of `BalancedMLPClassifier` with protocol hyperparameters (hidden layers 128-64-32, batch size 200, `max_iter=250`, 10:1 negative subsample of 204,512 rows) was measured in isolation on a quiet machine via `scripts/measure_mlp_cost.py`:
+  - **Wall-clock fit time**: 2,864.47 seconds (**47.74 minutes**).
+  - **Epochs run**: 250 iterations (reached `ConvergenceWarning: Maximum iterations (250) reached`).
+  - **Cost per epoch**: 11.458 seconds/epoch (1,023 mini-batch gradient updates per epoch = 255,750 backprop passes per fit).
+  - **Thread behavior**: Active compute utilized 6 threads at ~588% CPU under default OpenMP/BLAS (12 threads configured). Limiting to 4 threads via `threadpoolctl` yielded ~11.5–12.0 s/epoch (~48 minutes total).
+  - **Grouped CV projection**: A single CV training fold (365,000 rows, 1.8x temporal train) requires ~86 minutes per fold, or > 7.2 hours across 5 folds.
+
+### A5.4 Operational Decomposition: Phase 1 and Phase 2 Execution
+Because the measured temporal fit (47.74 min) exceeds 15 minutes and the projected CV fold fit (86 min) exceeds 25 minutes, the evaluation is decomposed into two phases:
+1. **Phase 1 (Primary Benchmark Suite)**:
+   - Evaluates all 8 models (`base_rate`, `rule_looped`, `rule_count`, `rule_income`, `logistic_regression`, `decision_tree`, `random_forest`, `xgboost`) across all three splits:
+     - **Forward Temporal Holdout**: 8 models; multi-seed (42, 43, 44) on RF and XGBoost with seed 42 reused; 1,000 address cluster bootstrap draws on seed 42.
+     - **5-Fold Stratified Group K-Fold**: 8 models; seed 42 only; 1,000 bootstrap draws on pooled OOF per model; 5-fold partitions precomputed once.
+     - **Leave-Family-Out**: 6 models across 6 eligible families (36 evaluations); seed 42 only; 1,000 bootstrap draws per unit.
+   - Generates the primary evaluation report and resolves all Amendment 2 comparative hypotheses across the 8 models.
+2. **Phase 2 (Deep MLP Supplemental Benchmark)**:
+   - Evaluates `deep_mlp` with exact legacy hyperparameters on the **Forward Temporal Holdout** using **seed 42 only**.
+   - `deep_mlp` is explicitly excluded from Grouped CV and Leave-Family-Out due to computational infeasibility (>7 hours for CV).
+   - Under Amendment 2 §A2.6, because `deep_mlp` is evaluated on temporal split only and not on Grouped CV, it **cannot be declared "better overall"** than baselines, regardless of its temporal PR-AUC. It will be reported strictly as "temporal holdout only; not evaluated on CV due to compute cost".
+
+### A5.5 Phase Runtime Bounds and Automated Stop Thresholds
+- **Phase 1 Runtime Bounds**:
+  - Base Estimated Runtime: **4,138.1 seconds** (68.97 min / **1.15 hours**).
+  - With +20% Safety Margin: **4,965.8 seconds** (82.76 min / **1.38 hours**).
+  - Automated 2x Stop Rule Threshold: **8,276.3 seconds** (137.94 min / **2.30 hours**).
+  - If Phase 1 runtime exceeds 2.30 hours, execution must be halted immediately and reported.
+- **Phase 2 Runtime Bounds**:
+  - Base Estimated Runtime: **2,934.8 seconds** (48.91 min / **0.82 hours**).
+  - With +20% Safety Margin: **3,521.8 seconds** (58.70 min / **0.98 hours**).
+  - Automated 2x Stop Rule Threshold: **5,869.6 seconds** (97.83 min / **1.63 hours**).
+- Both base estimates are well within the 3.5-hour operational ceiling.
+
+
 

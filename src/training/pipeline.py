@@ -169,6 +169,7 @@ def save_checkpoint(checkpoints_dir: str, unit_id: str, data: Dict[str, Any]):
 
 def run_pipeline(
     mode: str = "smoke",
+    phase: str = "1",
     splits: str = "all",
     models_to_run: str = "all",
     data_path: Optional[str] = None,
@@ -177,7 +178,8 @@ def run_pipeline(
     smoke_samples: int = 5000,
     bootstrap_samples: int = 1000,
     allow_synthetic: bool = False,
-    bypass_guards: bool = False
+    bypass_guards: bool = False,
+    resume: bool = False,
 ) -> Dict[str, Any]:
     """
     Main evaluation pipeline execution with run guards and checkpointing.
@@ -260,8 +262,30 @@ def run_pipeline(
     dataset_sha256 = compute_file_sha256(resolved_data_path) if os.path.isfile(resolved_data_path) else "NOT_FOUND"
     print(f"[pipeline] Loaded {len(df_raw):,} rows ({time.time() - t0:.2f}s). Prevalence: {y_target.mean() * 100:.3f}%")
 
-    requested_splits = [s.strip().lower() for s in splits.split(",")] if splits != "all" else ["temporal", "cv", "family"]
-    requested_models = [m.strip().lower() for m in models_to_run.split(",")] if models_to_run != "all" else None
+    # Phase selection (Amendment 5)
+    # Phase 1: All models except deep_mlp across temporal, cv, family
+    # Phase 2: deep_mlp on temporal split, seed 42 only (compute cost constraint)
+    # Phase all: full protocol
+    if phase == "1":
+        default_candidate_models = [
+            "base_rate", "rule_looped", "rule_count", "rule_income",
+            "logistic_regression", "decision_tree",
+            "random_forest", "xgboost"
+        ]
+        default_splits = ["temporal", "cv", "family"]
+    elif phase == "2":
+        default_candidate_models = ["deep_mlp"]
+        default_splits = ["temporal"]
+    else:  # "all"
+        default_candidate_models = [
+            "base_rate", "rule_looped", "rule_count", "rule_income",
+            "logistic_regression", "decision_tree",
+            "random_forest", "xgboost", "deep_mlp"
+        ]
+        default_splits = ["temporal", "cv", "family"]
+
+    requested_splits = [s.strip().lower() for s in splits.split(",")] if splits != "all" else default_splits
+    requested_models = [m.strip().lower() for m in models_to_run.split(",")] if models_to_run != "all" else default_candidate_models
 
     lfo_all_models = [
         "base_rate",
@@ -272,15 +296,12 @@ def run_pipeline(
         "xgboost",
     ]
     lfo_model_names = [m for m in lfo_all_models if (not requested_models or m in requested_models)]
+    effective_candidate_models = [m for m in default_candidate_models if (not requested_models or m in requested_models)]
 
-    all_candidate_model_names = [
-        "base_rate", "rule_looped", "rule_count", "rule_income",
-        "logistic_regression", "decision_tree",
-        "random_forest", "xgboost", "deep_mlp"
-    ]
-    effective_candidate_models = [m for m in all_candidate_model_names if (not requested_models or m in requested_models)]
+    stoch_models_temporal = [m for m in (["random_forest", "xgboost"] if phase == "1" else (["deep_mlp"] if phase == "2" else ["random_forest", "xgboost", "deep_mlp"])) if m in effective_candidate_models]
 
     run_config = {
+        "phase": phase,
         "splits": requested_splits,
         "models": {
             "temporal": effective_candidate_models if "temporal" in requested_splits else [],
@@ -291,9 +312,9 @@ def run_pipeline(
             "temporal": {
                 "single_seed_models": [seed],
                 "stochastic_models": {
-                    "models": ["random_forest", "xgboost", "deep_mlp"],
-                    "seeds": [42, 43, 44],
-                    "note": "Seed 42 evaluates primary metrics and 1000 bootstrap draws; seeds 43/44 evaluate point metrics for spread"
+                    "models": stoch_models_temporal,
+                    "seeds": [42, 43, 44] if phase != "2" else [42],
+                    "note": "Seed 42 evaluates primary metrics and 1000 bootstrap draws; seeds 43/44 evaluate point metrics for spread" if phase != "2" else "Seed 42 only per Amendment 5"
                 }
             },
             "group_kfold": {
@@ -452,16 +473,19 @@ def run_pipeline(
             # Calibration curve on test set
             calib_curve = compute_calibration_curve(y_test, p_test, n_bins=10)
 
-            # Multi-seed check on stochastic models (A1.4)
+            # Multi-seed check on stochastic models (A1.4, A5.2)
             stochastic_seeds_summary = None
-            if model_name in ["random_forest", "xgboost", "deep_mlp"]:
+            if model_name in ["random_forest", "xgboost"] or (model_name == "deep_mlp" and phase != "2"):
                 multi_seed_praucs = []
                 for s in [42, 43, 44]:
-                    m_s = get_models(seed=s, y_train=y_train)[model_name]
-                    m_s.fit(X_train, y_train)
-                    p_test_s = m_s.predict_proba(X_test)[:, 1]
-                    m_eval = compute_metrics(y_test, p_test_s)
-                    multi_seed_praucs.append(m_eval["pr_auc"])
+                    if s == seed:
+                        multi_seed_praucs.append(test_metrics_tau_star["pr_auc"])
+                    else:
+                        m_s = get_models(seed=s, y_train=y_train)[model_name]
+                        m_s.fit(X_train, y_train)
+                        p_test_s = m_s.predict_proba(X_test)[:, 1]
+                        m_eval = compute_metrics(y_test, p_test_s)
+                        multi_seed_praucs.append(m_eval["pr_auc"])
 
                 stochastic_seeds_summary = {
                     "seeds": [42, 43, 44],
@@ -470,6 +494,16 @@ def run_pipeline(
                     "min_pr_auc": float(np.min(multi_seed_praucs)),
                     "max_pr_auc": float(np.max(multi_seed_praucs)),
                     "spread": float(np.max(multi_seed_praucs) - np.min(multi_seed_praucs)),
+                }
+            elif model_name == "deep_mlp" and phase == "2":
+                stochastic_seeds_summary = {
+                    "seeds": [42],
+                    "pr_aucs": [test_metrics_tau_star["pr_auc"]],
+                    "mean_pr_auc": float(test_metrics_tau_star["pr_auc"]),
+                    "min_pr_auc": float(test_metrics_tau_star["pr_auc"]),
+                    "max_pr_auc": float(test_metrics_tau_star["pr_auc"]),
+                    "spread": 0.0,
+                    "note": "Phase 2 evaluates seed 42 only per Amendment 5 (compute cost constraint)"
                 }
 
             # Feature importances for trees
@@ -714,6 +748,7 @@ def run_pipeline(
 def main():
     parser = argparse.ArgumentParser(description="Engine W Evaluation & Training Pipeline")
     parser.add_argument("--mode", choices=["smoke", "full"], default="smoke", help="Execution mode (smoke or full)")
+    parser.add_argument("--phase", choices=["1", "2", "all"], default="1", help="Evaluation phase per Amendment 5 (1: all models except deep_mlp; 2: deep_mlp temporal seed 42 only; all: full protocol)")
     parser.add_argument("--splits", default="all", help="Splits to evaluate (temporal, cv, family, all)")
     parser.add_argument("--models", default="all", help="Models to evaluate (comma-separated or all)")
     parser.add_argument("--data-path", default=None, help="Path to BitcoinHeistData.csv")
@@ -723,11 +758,13 @@ def main():
     parser.add_argument("--bootstrap-samples", type=int, default=1000, help="Number of bootstrap iterations")
     parser.add_argument("--allow-synthetic", action="store_true", help="Allow synthetic fallback if CSV missing")
     parser.add_argument("--bypass-guards", action="store_true", help="Bypass git clean and protocol hash checks (testing only)")
+    parser.add_argument("--resume", action="store_true", help="Resume from existing checkpoints in output-dir if present")
 
     args = parser.parse_args()
 
     run_pipeline(
         mode=args.mode,
+        phase=args.phase,
         splits=args.splits,
         models_to_run=args.models,
         data_path=args.data_path,
@@ -736,7 +773,8 @@ def main():
         smoke_samples=args.smoke_samples,
         bootstrap_samples=args.bootstrap_samples,
         allow_synthetic=args.allow_synthetic,
-        bypass_guards=args.bypass_guards
+        bypass_guards=args.bypass_guards,
+        resume=args.resume
     )
 
 

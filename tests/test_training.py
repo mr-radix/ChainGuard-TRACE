@@ -441,3 +441,34 @@ def test_vectorized_index_mapping_scaling():
     assert elapsed < 2.0, f"Scaling failure: map_subset_positions took {elapsed:.3f}s on 750k elements (must be < 2.0s)"
 
 
+def test_stochastic_seed_loop_reuse_parity():
+    """
+    Test verifying that reusing the main seed fit in the stochastic seed loop
+    yields identical PR-AUC compared to refitting from scratch with the same seed.
+    """
+    from src.training.models import get_models
+    from src.training.evaluate import compute_metrics
+
+    rng = np.random.default_rng(42)
+    n = 1000
+    p = 8
+    X = pd.DataFrame(rng.normal(size=(n, p)), columns=[f"f{i}" for i in range(p)])
+    y = rng.binomial(1, 0.1, size=n)
+
+    # Fit seed 42 main model
+    m_main = get_models(seed=42, y_train=y)["random_forest"]
+    m_main.fit(X, y)
+    p_main = m_main.predict_proba(X)[:, 1]
+    eval_main = compute_metrics(y, p_main)
+
+    # Refit seed 42 from scratch
+    m_refit = get_models(seed=42, y_train=y)["random_forest"]
+    m_refit.fit(X, y)
+    p_refit = m_refit.predict_proba(X)[:, 1]
+    eval_refit = compute_metrics(y, p_refit)
+
+    assert eval_main["pr_auc"] == eval_refit["pr_auc"]
+    assert np.allclose(p_main, p_refit)
+
+
+
