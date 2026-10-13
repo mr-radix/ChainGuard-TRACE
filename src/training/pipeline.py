@@ -36,7 +36,7 @@ from src.training.evaluate import (
 )
 
 PROTOCOL_PATH = "docs/EVAL_PROTOCOL_engine_w.md"
-PROTOCOL_COMMITS = ["18bab73", "961f7c1"]
+PROTOCOL_COMMITS = ["18bab73", "961f7c1", "bb81056"]
 EXPORTED_MODELS_DIR = "exported_models"
 
 
@@ -89,13 +89,56 @@ def verify_exported_models_unchanged(initial_hashes: Dict[str, str]):
             raise RuntimeError(f"FATAL: New file {fname} created in {EXPORTED_MODELS_DIR}!")
 
 
-def get_git_commit_hash() -> str:
-    """Gets current HEAD commit hash."""
+def check_git_status() -> Tuple[str, bool]:
+    """Returns (commit_hash, is_dirty). Ignores untracked/ignored artifacts."""
     try:
-        res = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
-        return res.stdout.strip()
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        status_proc = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True)
+        lines = [line.strip() for line in status_proc.stdout.splitlines() if line.strip()]
+        dirty_lines = [l for l in lines if not ("artifacts/" in l or l.endswith("artifacts"))]
+        return commit, len(dirty_lines) > 0
     except Exception:
-        return "UNKNOWN"
+        return "UNKNOWN", True
+
+
+def verify_protocol_integrity() -> str:
+    """Verifies that docs/EVAL_PROTOCOL_engine_w.md on disk matches HEAD git commit."""
+    disk_hash = compute_file_sha256(PROTOCOL_PATH)
+    try:
+        res = subprocess.run(["git", "show", f"HEAD:{PROTOCOL_PATH}"], capture_output=True, check=True)
+        head_hash = hashlib.sha256(res.stdout).hexdigest()
+    except Exception as e:
+        raise RuntimeError(f"Failed to inspect git object for {PROTOCOL_PATH}: {e}")
+
+    if disk_hash != head_hash:
+        raise RuntimeError(
+            f"Run Guard Violation: {PROTOCOL_PATH} on disk (SHA-256: {disk_hash}) "
+            f"differs from HEAD commit (SHA-256: {head_hash})! "
+            f"Protocol modifications must be committed before running evaluation."
+        )
+    return disk_hash
+
+
+# --- Checkpoint helpers ---
+def get_checkpoint_path(checkpoints_dir: str, unit_id: str) -> str:
+    return os.path.join(checkpoints_dir, f"{unit_id}.json")
+
+
+def load_checkpoint(checkpoints_dir: str, unit_id: str) -> Optional[Dict[str, Any]]:
+    path = get_checkpoint_path(checkpoints_dir, unit_id)
+    if os.path.isfile(path):
+        with open(path, "r") as f:
+            return json.load(f)
+    return None
+
+
+def save_checkpoint(checkpoints_dir: str, unit_id: str, data: Dict[str, Any]):
+    os.makedirs(checkpoints_dir, exist_ok=True)
+    path = get_checkpoint_path(checkpoints_dir, unit_id)
+    tmp_path = path + f".tmp_{os.getpid()}"
+    with open(tmp_path, "w") as f:
+        json.dump(data, f, indent=2, cls=NumpyEncoder)
+    os.replace(tmp_path, path)
 
 
 def run_pipeline(
@@ -107,10 +150,11 @@ def run_pipeline(
     seed: int = 42,
     smoke_samples: int = 5000,
     bootstrap_samples: int = 1000,
-    allow_synthetic: bool = False
+    allow_synthetic: bool = False,
+    bypass_guards: bool = False
 ) -> Dict[str, Any]:
     """
-    Main evaluation pipeline execution.
+    Main evaluation pipeline execution with run guards and checkpointing.
     """
     print("\n" + "=" * 70)
     print(" ENGINE W REPRODUCIBLE EVALUATION PIPELINE (docs/EVAL_PROTOCOL_engine_w.md) ")
@@ -122,11 +166,19 @@ def run_pipeline(
     for k, v in env_info.items():
         print(f"  - {k}: {v}")
 
-    protocol_sha256 = compute_file_sha256(PROTOCOL_PATH)
-    git_commit = get_git_commit_hash()
+    git_commit, is_dirty = check_git_status()
+    protocol_sha256 = verify_protocol_integrity()
     print(f"[pipeline] Protocol SHA-256: {protocol_sha256}")
     print(f"[pipeline] Protocol Commits: {PROTOCOL_COMMITS}")
-    print(f"[pipeline] Current Git Commit: {git_commit}")
+    print(f"[pipeline] Current Git Commit: {git_commit} (dirty: {is_dirty})")
+
+    # Run guards (A2.5)
+    if mode == "full" and not bypass_guards:
+        if is_dirty:
+            raise RuntimeError(
+                "Run Guard Violation: Working tree has uncommitted changes! "
+                "Final full evaluation requires a clean git tree per EVAL_PROTOCOL_engine_w.md §A2.5."
+            )
 
     # Snapshot exported_models to verify immutability
     initial_exported_hashes = snapshot_exported_models()
@@ -136,23 +188,51 @@ def run_pipeline(
     if not output_dir:
         output_dir = os.path.join("artifacts", run_id)
     os.makedirs(output_dir, exist_ok=True)
+    checkpoints_dir = os.path.join(output_dir, "checkpoints")
+    os.makedirs(checkpoints_dir, exist_ok=True)
     print(f"[pipeline] Output directory: {output_dir}")
+
+    # Checkpoint meta check / resume validation
+    checkpoint_meta_path = os.path.join(checkpoints_dir, "meta.json")
+    if os.path.isfile(checkpoint_meta_path):
+        with open(checkpoint_meta_path, "r") as f:
+            prev_meta = json.load(f)
+        if prev_meta.get("protocol_sha256") != protocol_sha256:
+            raise RuntimeError(
+                f"Checkpoint Error: Previous checkpoint has protocol_sha256={prev_meta.get('protocol_sha256')} "
+                f"which differs from current {protocol_sha256}. Cannot resume across differing protocols."
+            )
+        if prev_meta.get("git_commit") != git_commit and not bypass_guards:
+            raise RuntimeError(
+                f"Checkpoint Error: Previous checkpoint has git_commit={prev_meta.get('git_commit')} "
+                f"which differs from current {git_commit}. Cannot resume across differing commits."
+            )
+        print(f"[pipeline] Resuming from existing checkpoints in {checkpoints_dir}")
+    else:
+        with open(checkpoint_meta_path, "w") as f:
+            json.dump({
+                "run_id": run_id,
+                "protocol_sha256": protocol_sha256,
+                "git_commit": git_commit,
+                "created_at": datetime.now().isoformat()
+            }, f, indent=2)
 
     # 2. Data Loading
     sample_size = smoke_samples if mode == "smoke" else None
-    print(f"[pipeline] Loading dataset (mode={mode}, sample_size={sample_size})...")
+    resolved_data_path = data_path or "Dataset/Bitcoin Heist Ransomware Address/BitcoinHeistData.csv"
+    print(f"[pipeline] Loading dataset (mode={mode}, sample_size={sample_size}, path={resolved_data_path})...")
     t0 = time.time()
     df_raw, X_features = load_data(
-        path_or_dir=data_path,
+        path_or_dir=resolved_data_path,
         sample_size=sample_size,
         random_state=seed,
         allow_synthetic=allow_synthetic
     )
     y_target = df_raw['is_ransomware'].values
     addresses = df_raw['address'].values
+    dataset_sha256 = compute_file_sha256(resolved_data_path) if os.path.isfile(resolved_data_path) else "NOT_FOUND"
     print(f"[pipeline] Loaded {len(df_raw):,} rows ({time.time() - t0:.2f}s). Prevalence: {y_target.mean() * 100:.3f}%")
 
-    # Select splits
     requested_splits = [s.strip().lower() for s in splits.split(",")] if splits != "all" else ["temporal", "cv", "family"]
     requested_models = [m.strip().lower() for m in models_to_run.split(",")] if models_to_run != "all" else None
 
@@ -161,25 +241,30 @@ def run_pipeline(
             "run_id": run_id,
             "timestamp": datetime.now().isoformat(),
             "mode": mode,
+            "command_line": sys.argv,
             "seed": seed,
             "git_commit": git_commit,
+            "git_dirty": is_dirty,
             "protocol_sha256": protocol_sha256,
             "protocol_commits": PROTOCOL_COMMITS,
+            "dataset_path": resolved_data_path,
+            "dataset_sha256": dataset_sha256,
             "environment": env_info,
             "total_rows": len(df_raw),
             "unique_addresses": int(df_raw['address'].nunique()),
             "total_positives": int(y_target.sum()),
             "base_rate": float(y_target.mean()),
+            "initial_exported_hashes": initial_exported_hashes,
         },
         "splits": {}
     }
 
     # =========================================================================
-    # SPLIT 1: FORWARD TEMPORAL HOLDOUT (Protocol §3.2 & A1.1)
+    # SPLIT 1: FORWARD TEMPORAL HOLDOUT (Protocol §3.2, §A1.1, §A2.1-A2.4)
     # =========================================================================
     if "temporal" in requested_splits:
         print("\n" + "-" * 70)
-        print(" RUNNING SPLIT: FORWARD TEMPORAL HOLDOUT (2011-2014 Train, 2015 Val, 2016-2017 Test)")
+        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] RUNNING SPLIT: FORWARD TEMPORAL HOLDOUT")
         print("-" * 70)
         temp_splits = get_temporal_splits(df_raw)
 
@@ -187,7 +272,7 @@ def run_pipeline(
         val_idx = temp_splits["val_indices"]
         test_idx = temp_splits["test_indices"]
 
-        print(f"  Train (2011-2014): {len(train_idx):,} rows, {temp_splits['train_stats']['pos_rows']:,} pos addrs")
+        print(f"  Train (2011-2014): {len(train_idx):,} rows, {temp_splits['train_stats']['pos_rows']:,} pos rows ({temp_splits['train_stats']['pos_addresses']} pos addrs)")
         print(f"  Val 2015 (pre-purge): {temp_splits['val_stats_pre']['total_rows']:,} rows -> (post-purge): {len(val_idx):,} rows ({temp_splits['val_purged_addrs_count']} purged)")
         print(f"  Test 2016-2017 (pre-purge): {temp_splits['test_stats_pre']['total_rows']:,} rows -> (post-purge): {len(test_idx):,} rows ({temp_splits['test_purged_addrs_count']} purged)")
 
@@ -208,7 +293,14 @@ def run_pipeline(
             candidate_models = {k: v for k, v in candidate_models.items() if k in requested_models}
 
         for model_name, model in candidate_models.items():
-            print(f"\n  [Temporal] Training {model_name}...")
+            unit_id = f"temporal_{model_name}_seed{seed}"
+            cached_unit = load_checkpoint(checkpoints_dir, unit_id)
+            if cached_unit is not None:
+                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [Temporal] Resuming/skipping completed unit: {unit_id}")
+                temporal_results["models"][model_name] = cached_unit
+                continue
+
+            print(f"\n  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [Temporal] Training {model_name}...")
             t_start = time.time()
             model.fit(X_train, y_train)
             t_train = time.time() - t_start
@@ -226,6 +318,10 @@ def run_pipeline(
             test_metrics_tau_star = compute_metrics(y_test, p_test, threshold=tau_star)
             test_metrics_tau_80 = compute_metrics(y_test, p_test, threshold=tau_80)
 
+            # Oracle threshold diagnostic (A2.3)
+            oracle_thresh_info = find_optimal_thresholds(y_test, p_test)
+            test_metrics_oracle = compute_metrics(y_test, p_test, threshold=oracle_thresh_info["tau_star"])
+
             # Address Cluster Bootstrap (A1.4)
             boot_res = address_cluster_bootstrap(
                 y_true=y_test,
@@ -239,8 +335,6 @@ def run_pipeline(
             # Per-year test evaluations (2016 vs 2017)
             idx_2016 = temp_splits["test_2016_indices"]
             idx_2017 = temp_splits["test_2017_indices"]
-
-            # Locate relative positions in test_idx
             test_idx_list = list(test_idx)
             pos_2016 = [test_idx_list.index(i) for i in idx_2016 if i in test_idx_list]
             pos_2017 = [test_idx_list.index(i) for i in idx_2017 if i in test_idx_list]
@@ -289,6 +383,11 @@ def run_pipeline(
                 },
                 "test_metrics_tau_star": test_metrics_tau_star,
                 "test_metrics_tau_80": test_metrics_tau_80,
+                "oracle_threshold_diagnostic": {
+                    "note": "oracle threshold, optimistic upper bound, diagnostic only per EVAL_PROTOCOL §A2.3",
+                    "tau_oracle": oracle_thresh_info["tau_star"],
+                    "metrics": test_metrics_oracle,
+                },
                 "address_cluster_bootstrap": boot_res,
                 "metrics_2016": metrics_2016,
                 "metrics_2017": metrics_2017,
@@ -296,6 +395,8 @@ def run_pipeline(
                 "stochastic_seeds_summary": stochastic_seeds_summary,
                 "feature_importance_diagnostic": feat_imp,
             }
+
+            save_checkpoint(checkpoints_dir, unit_id, model_record)
             temporal_results["models"][model_name] = model_record
 
             print(f"    Test PR-AUC: {test_metrics_tau_star['pr_auc']:.4f} "
@@ -309,7 +410,7 @@ def run_pipeline(
     # =========================================================================
     if "cv" in requested_splits:
         print("\n" + "-" * 70)
-        print(" RUNNING SPLIT: 5-FOLD STRATIFIED GROUP K-FOLD (Grouped by Address)")
+        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] RUNNING SPLIT: 5-FOLD STRATIFIED GROUP K-FOLD")
         print("-" * 70)
 
         cv_results: Dict[str, Any] = {
@@ -321,7 +422,14 @@ def run_pipeline(
             candidate_models = {k: v for k, v in candidate_models.items() if k in requested_models}
 
         for model_name in candidate_models:
-            print(f"\n  [GroupKFold] Evaluating {model_name}...")
+            unit_id = f"cv_{model_name}_seed{seed}"
+            cached_unit = load_checkpoint(checkpoints_dir, unit_id)
+            if cached_unit is not None:
+                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Resuming/skipping completed unit: {unit_id}")
+                cv_results["models"][model_name] = cached_unit
+                continue
+
+            print(f"\n  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Evaluating {model_name}...")
             oof_probs = np.zeros(len(df_raw), dtype=float)
             fold_summaries = []
 
@@ -352,7 +460,7 @@ def run_pipeline(
                 seed=seed
             )
 
-            cv_results["models"][model_name] = {
+            cv_record = {
                 "threshold_free_pooled_metrics": pooled_metrics,
                 "optimistic_tau_star_metrics": {
                     "note": "Threshold chosen on the same out-of-fold predictions; optimistic estimate per EVAL_PROTOCOL §A1.1",
@@ -362,6 +470,9 @@ def run_pipeline(
                 "address_cluster_bootstrap": boot_res,
                 "folds": fold_summaries,
             }
+
+            save_checkpoint(checkpoints_dir, unit_id, cv_record)
+            cv_results["models"][model_name] = cv_record
 
             print(f"    Pooled OOF PR-AUC: {pooled_metrics['pr_auc']:.4f} "
                   f"(95% CI: [{boot_res['pr_auc']['ci_low']:.4f}, {boot_res['pr_auc']['ci_high']:.4f}]) "
@@ -374,7 +485,7 @@ def run_pipeline(
     # =========================================================================
     if "family" in requested_splits:
         print("\n" + "-" * 70)
-        print(" RUNNING SPLIT: LEAVE-FAMILY-OUT (Top 6 Families >= 100 positive addresses)")
+        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] RUNNING SPLIT: LEAVE-FAMILY-OUT")
         print("-" * 70)
 
         family_results: Dict[str, Any] = {
@@ -382,25 +493,32 @@ def run_pipeline(
             "families": {}
         }
 
-        # For Leave-Family-Out, evaluate baselines, linear model, and XGBoost
         lfo_model_names = ["base_rate", "logistic_regression", "xgboost"]
         if requested_models:
             lfo_model_names = [m for m in lfo_model_names if m in requested_models]
 
         for family, tr_idx, te_idx, stats in get_leave_family_out_splits(df_raw, seed=seed):
-            print(f"\n  [Leave-Family-Out] Family: {family}")
+            print(f"\n  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [Leave-Family-Out] Family: {family}")
             print(f"    Test: {stats['test']['total_rows']:,} rows ({stats['test']['pos_addresses']:,} pos addrs, prevalence {stats['test']['base_rate']*100:.3f}%)")
-            print(f"    Note: Test base rate is an artifact of the experimental design (EVAL_PROTOCOL §A1.5)")
 
             X_tr, y_tr = X_features.loc[tr_idx], y_target[tr_idx]
             X_te, y_te = X_features.loc[te_idx], y_target[te_idx]
 
             fam_model_records = {}
             for m_name in lfo_model_names:
+                unit_id = f"lfo_{family}_{m_name}_seed{seed}"
+                cached_unit = load_checkpoint(checkpoints_dir, unit_id)
+                if cached_unit is not None:
+                    print(f"      [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Resuming/skipping {unit_id}")
+                    fam_model_records[m_name] = cached_unit
+                    continue
+
                 m = get_models(seed=seed, y_train=y_tr)[m_name]
                 m.fit(X_tr, y_tr)
                 p_te = m.predict_proba(X_te)[:, 1]
                 m_eval = compute_metrics(y_te, p_te, threshold=0.5)
+
+                save_checkpoint(checkpoints_dir, unit_id, m_eval)
                 fam_model_records[m_name] = m_eval
                 print(f"      {m_name}: PR-AUC = {m_eval['pr_auc']:.4f} | ROC-AUC = {m_eval['roc_auc']:.4f}")
 
@@ -439,6 +557,7 @@ def main():
     parser.add_argument("--smoke-samples", type=int, default=5000, help="Number of rows for smoke mode")
     parser.add_argument("--bootstrap-samples", type=int, default=1000, help="Number of bootstrap iterations")
     parser.add_argument("--allow-synthetic", action="store_true", help="Allow synthetic fallback if CSV missing")
+    parser.add_argument("--bypass-guards", action="store_true", help="Bypass git clean and protocol hash checks (testing only)")
 
     args = parser.parse_args()
 
@@ -451,7 +570,8 @@ def main():
         seed=args.seed,
         smoke_samples=args.smoke_samples,
         bootstrap_samples=args.bootstrap_samples,
-        allow_synthetic=args.allow_synthetic
+        allow_synthetic=args.allow_synthetic,
+        bypass_guards=args.bypass_guards
     )
 
 

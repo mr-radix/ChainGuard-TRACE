@@ -156,22 +156,96 @@ def create_xgboost(
     )
 
 
-def create_deep_mlp(seed: int = 42) -> Pipeline:
+class BalancedMLPClassifier(BaseEstimator, ClassifierMixin):
     """
-    Deep MLP: hidden_layer_sizes=(128, 64, 32), activation='relu', solver='adam',
-    alpha=0.0001, max_iter=250. StandardScaler included in pipeline.
+    MLP Classifier with deterministic 10:1 negative subsampling and prior-shift correction.
+    Required because scikit-learn 1.5.2 MLPClassifier lacks sample_weight/class_weight.
+    Protocol specification: EVAL_PROTOCOL_engine_w.md §A1.2 & §A2.1.
     """
-    return Pipeline([
-        ('scaler', StandardScaler()),
-        ('clf', MLPClassifier(
-            hidden_layer_sizes=(128, 64, 32),
-            activation='relu',
-            solver='adam',
-            alpha=0.0001,
-            max_iter=250,
-            random_state=seed
-        ))
-    ])
+    def __init__(self, random_state: int = 42, neg_pos_ratio: int = 10):
+        self.random_state = random_state
+        self.neg_pos_ratio = neg_pos_ratio
+        self.classes_ = np.array([0, 1])
+        self.pipeline_ = None
+        self.pi_train_ = 0.0
+        self.pi_subsample_ = 0.0
+
+    def fit(self, X, y):
+        X_arr = X.values if isinstance(X, pd.DataFrame) else np.asarray(X)
+        y_arr = np.asarray(y).astype(int)
+
+        n_total = len(y_arr)
+        pos_indices = np.where(y_arr == 1)[0]
+        neg_indices = np.where(y_arr == 0)[0]
+        n_pos = len(pos_indices)
+        n_neg = len(neg_indices)
+
+        self.pi_train_ = float(n_pos / max(1, n_total))
+
+        if n_pos == 0 or n_neg == 0:
+            self.pi_subsample_ = self.pi_train_
+            self.pipeline_ = Pipeline([
+                ('scaler', StandardScaler()),
+                ('clf', MLPClassifier(
+                    hidden_layer_sizes=(128, 64, 32),
+                    activation='relu',
+                    solver='adam',
+                    alpha=0.0001,
+                    max_iter=250,
+                    random_state=self.random_state
+                ))
+            ])
+            self.pipeline_.fit(X_arr, y_arr)
+            return self
+
+        n_neg_sample = min(n_neg, n_pos * self.neg_pos_ratio)
+        rng = np.random.default_rng(self.random_state)
+        sampled_neg = rng.choice(neg_indices, size=n_neg_sample, replace=False)
+
+        sub_indices = np.sort(np.concatenate([pos_indices, sampled_neg]))
+        X_sub = X_arr[sub_indices]
+        y_sub = y_arr[sub_indices]
+
+        self.pi_subsample_ = float(n_pos / len(sub_indices))
+
+        self.pipeline_ = Pipeline([
+            ('scaler', StandardScaler()),
+            ('clf', MLPClassifier(
+                hidden_layer_sizes=(128, 64, 32),
+                activation='relu',
+                solver='adam',
+                alpha=0.0001,
+                max_iter=250,
+                random_state=self.random_state
+            ))
+        ])
+        self.pipeline_.fit(X_sub, y_sub)
+        return self
+
+    def predict_proba(self, X):
+        X_arr = X.values if isinstance(X, pd.DataFrame) else np.asarray(X)
+        raw_probs = self.pipeline_.predict_proba(X_arr)[:, 1]
+        raw_probs = np.clip(raw_probs, 1e-7, 1.0 - 1e-7)
+
+        # Prior-shift correction:
+        log_odds_raw = np.log(raw_probs / (1.0 - raw_probs))
+        logit_sub = np.log(self.pi_subsample_ / (1.0 - self.pi_subsample_))
+        logit_train = np.log(self.pi_train_ / (1.0 - self.pi_train_))
+
+        adjusted_log_odds = log_odds_raw - logit_sub + logit_train
+        p_corrected = 1.0 / (1.0 + np.exp(-adjusted_log_odds))
+
+        return np.column_stack([1.0 - p_corrected, p_corrected])
+
+    def predict(self, X):
+        return (self.predict_proba(X)[:, 1] >= 0.5).astype(int)
+
+
+def create_deep_mlp(seed: int = 42) -> BalancedMLPClassifier:
+    """
+    Deep MLP candidate with 10:1 negative subsampling and prior-shift correction.
+    """
+    return BalancedMLPClassifier(random_state=seed, neg_pos_ratio=10)
 
 
 def get_models(
@@ -199,3 +273,4 @@ def get_models(
         "xgboost": create_xgboost(seed=seed, scale_pos_weight=spw),
         "deep_mlp": create_deep_mlp(seed=seed),
     }
+

@@ -64,6 +64,7 @@ def main():
     parser.add_argument("--sample", type=int, default=15000, help="Row sample size for training")
     parser.add_argument("--port", type=int, default=8080, help="HTTP REST Server port (default: 8080)")
     parser.add_argument("--allow-synthetic", action="store_true", help="Allow fallback to synthetic data if dataset CSVs are missing")
+    parser.add_argument("--force-overwrite", action="store_true", help="Allow overwriting existing production model artifacts in exported_models/")
 
     args = parser.parse_args()
 
@@ -77,7 +78,12 @@ def main():
     if not args.export_only and not args.serve:
         args.serve = True
 
-    if args.export_only or not os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")):
+    if args.export_only:
+        if os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")) and not args.force_overwrite:
+            print(f"[serve_models] Refusing to overwrite existing production model artifacts in {EXPORT_DIR}/. Pass --force-overwrite to bypass.", file=sys.stderr)
+            sys.exit(1)
+        export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample, allow_synthetic=args.allow_synthetic)
+    elif not os.path.exists(os.path.join(EXPORT_DIR, "model_registry.json")):
         export_small_to_big_models(data_dir=args.data_dir, sample_size=args.sample, allow_synthetic=args.allow_synthetic)
 
     if args.serve:

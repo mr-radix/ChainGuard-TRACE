@@ -4,6 +4,7 @@ Protocol specification: docs/EVAL_PROTOCOL_engine_w.md
 """
 
 import os
+import json
 import shutil
 import tempfile
 import pytest
@@ -197,3 +198,109 @@ def test_exported_models_immutability():
 
     # Verification function passes
     verify_exported_models_unchanged(initial_hashes)
+
+
+def test_checkpoint_and_resume(tmp_path):
+    output_dir = str(tmp_path / "checkpoint_test_run")
+    # Run smoke on tiny sample
+    res1 = run_pipeline(
+        mode="smoke",
+        splits="temporal",
+        models_to_run="base_rate,rule_looped",
+        output_dir=output_dir,
+        smoke_samples=200,
+        bootstrap_samples=10,
+        bypass_guards=True
+    )
+    checkpoints_dir = os.path.join(output_dir, "checkpoints")
+    assert os.path.isdir(checkpoints_dir)
+    assert os.path.isfile(os.path.join(checkpoints_dir, "meta.json"))
+    assert os.path.isfile(os.path.join(checkpoints_dir, "temporal_base_rate_seed42.json"))
+    assert os.path.isfile(os.path.join(checkpoints_dir, "temporal_rule_looped_seed42.json"))
+
+    # Modify checkpoint file content slightly to test resume loading
+    unit_file = os.path.join(checkpoints_dir, "temporal_base_rate_seed42.json")
+    with open(unit_file, "r") as f:
+        data = json.load(f)
+    data["test_metrics_tau_star"]["pr_auc"] = 0.9999
+    with open(unit_file, "w") as f:
+        json.dump(data, f)
+
+    # Resume run into same output_dir
+    res2 = run_pipeline(
+        mode="smoke",
+        splits="temporal",
+        models_to_run="base_rate,rule_looped",
+        output_dir=output_dir,
+        smoke_samples=200,
+        bootstrap_samples=10,
+        bypass_guards=True
+    )
+
+    # Base rate should have loaded the cached 0.9999 value
+    assert res2["splits"]["temporal"]["models"]["base_rate"]["test_metrics_tau_star"]["pr_auc"] == 0.9999
+
+
+def test_run_guard_refuses_dirty_tree(monkeypatch):
+    from src.training import pipeline as pipe_module
+    monkeypatch.setattr(pipe_module, "check_git_status", lambda: ("fake_commit", True))
+    monkeypatch.setattr(pipe_module, "verify_protocol_integrity", lambda: "fake_hash")
+
+    with pytest.raises(RuntimeError, match="Run Guard Violation: Working tree has uncommitted changes"):
+        pipe_module.run_pipeline(mode="full", bypass_guards=False)
+
+
+def test_run_guard_refuses_modified_protocol(monkeypatch):
+    from src.training import pipeline as pipe_module
+    def fail_protocol():
+        raise RuntimeError("Run Guard Violation: docs/EVAL_PROTOCOL_engine_w.md on disk differs from HEAD commit")
+    monkeypatch.setattr(pipe_module, "verify_protocol_integrity", fail_protocol)
+
+    with pytest.raises(RuntimeError, match="Run Guard Violation: docs/EVAL_PROTOCOL_engine_w.md on disk differs from HEAD commit"):
+        pipe_module.run_pipeline(mode="full", bypass_guards=False)
+
+
+def test_same_seed_reproducibility():
+    X = np.random.RandomState(42).randn(100, 15)
+    y = np.random.RandomState(42).binomial(1, 0.2, size=100)
+
+    models1 = get_models(seed=42, y_train=y)
+    models2 = get_models(seed=42, y_train=y)
+
+    for name in ["logistic_regression", "decision_tree", "random_forest", "xgboost"]:
+        m1 = models1[name]
+        m2 = models2[name]
+        m1.fit(X, y)
+        m2.fit(X, y)
+        p1 = m1.predict_proba(X)[:, 1]
+        p2 = m2.predict_proba(X)[:, 1]
+        assert np.allclose(p1, p2), f"Model {name} failed same-seed reproducibility!"
+
+
+def test_threshold_selection_never_touches_test_data():
+    y_val = np.array([0, 0, 0, 1, 1])
+    p_val = np.array([0.1, 0.2, 0.3, 0.8, 0.9])
+    y_test = np.array([0, 1, 0, 1, 0])
+    p_test = np.array([0.9, 0.1, 0.8, 0.2, 0.7])  # Inverted predictions on test
+
+    # Threshold chosen on validation
+    thresh_info = find_optimal_thresholds(y_val, p_val)
+    tau_star = thresh_info["tau_star"]
+    assert tau_star > 0.3
+
+    # Test evaluated with fixed tau_star from validation
+    m_test = compute_metrics(y_test, p_test, threshold=tau_star)
+    assert m_test["threshold"] == tau_star
+    # Verify that test labels were NOT used to choose tau_star
+    assert thresh_info["val_metrics_at_tau_star"]["precision"] == 1.0
+    assert m_test["precision"] < 1.0
+
+
+def test_bootstrap_weights_properties():
+    C = 100
+    rng = np.random.default_rng(42)
+    weights = rng.multinomial(C, np.ones(C) / C)
+    assert len(weights) == C
+    assert weights.sum() == C
+    assert (weights >= 0).all()
+

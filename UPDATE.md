@@ -297,7 +297,7 @@ Severity is the auditor's judgement of impact **if the system were operated as a
 
 | ID | Sev | Finding | Evidence & Current Code Location | Status vs Tree |
 |---|---|---|---|---|
-| V-23 | High | Root and `deployment/model/` contain **divergent duplicate** copies of `src/`, `tests/`, `serve_models.py`, `exported_models/` | `src/` vs `deployment/model/src/` | **CONFIRMED / CODE PARITY ENFORCED** (Code in `src/` and `tests/` synchronized to 0 diff; audit in P0-03 confirmed 5 base tabular models + scaler share identical SHA-256 hashes across trees, while root carries unneeded legacy alias files and divergent GNN weights; consolidation scheduled for P0-08) |
+| V-23 | High | Root and `deployment/model/` contain **divergent duplicate** copies of `src/`, `tests/`, `serve_models.py`, `exported_models/` | `src/` vs `deployment/model/src/` | **CONFIRMED / CODE PARITY ENFORCED** (Code in `src/` and `tests/` synchronized to 0 diff in P0-03; in P0-04, research evaluation pipeline `src/training/` and synthetic fallback guards in `src/data_loading.py` and `serve_models.py` were added strictly to the root tree per instruction, leaving `deployment/model/` frozen pending complete removal in P0-08) |
 | V-24 | Medium | `render.yaml` builds with repo-root context (root unpinned `requirements.txt`, root artifacts); Compose builds with `deployment/model` context (pinned requirements, different artifacts) | `render.yaml`, `docker-compose.yml`, `deployment/docker-compose.yml` | **CONFIRMED** |
 | V-25 | Medium | Three-way version split: `deployment/README.md:39–50` documents high pins (`scikit-learn==1.9.0`, `numpy==2.5.2`, `xgboost==3.4.1`, `torch==2.13.0`) matching the host environment where legacy artifacts were serialized; but `deployment/model/requirements.txt` and `deployment/model/Dockerfile` pin `scikit-learn==1.5.2`, `numpy==2.1.3`, `xgboost==2.1.3`, `torch==2.5.1` (matching `.venv` Python 3.12). This discrepancy created the cross-version unpickling warnings and `AttributeError` on `LogisticRegression`. P0-04 training and serving standardize on the container pins (`.venv` Python 3.12 / sklearn 1.5.2) | `deployment/README.md:39–50` vs `deployment/model/requirements.txt` vs `.venv` | **CONFIRMED / DOCUMENTED** |
 | V-26 | High | No CI; no linting, typing, dependency, or secret scanning | No `.github/` directory exists | **CONFIRMED** |
@@ -1376,6 +1376,7 @@ Goal: honest, stable, tested baseline; durable scanning and persistence; authent
 - **Security:** strict input validation; no silent coercion.
 
 ### P0-04 Reproducible training and honest evaluation — **Large**
+- **Status:** **IN PROGRESS (PRE-RUN ACCEPTED)** (Evaluation Protocol v1.0.0, Amendment 1, and Amendment 2 committed; 500-sample cap removed; synthetic data fallback prohibited in production; reproducible pipeline in root `src/training/` implemented with checkpointing, run guards, and 16 passing unit tests; tree divergence exception documented in V-23; awaiting user approval for final 2.9M run).
 - **Priority:** P0 (V-08, V-09, V-10, V-28)
 - **Business value:** Any accuracy claim becomes defensible; enables calibration.
 - **Depends on:** P0-01 (dataset terms), P0-03.
