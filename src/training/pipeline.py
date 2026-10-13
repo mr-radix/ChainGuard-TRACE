@@ -364,7 +364,7 @@ def run_pipeline(
 
             # Multi-seed check on stochastic models (A1.4)
             stochastic_seeds_summary = None
-            if model_name in ["random_forest", "xgboost", "deep_mlp"] and mode != "smoke":
+            if model_name in ["random_forest", "xgboost", "deep_mlp"]:
                 multi_seed_praucs = []
                 for s in [42, 43, 44]:
                     m_s = get_models(seed=s, y_train=y_train)[model_name]
