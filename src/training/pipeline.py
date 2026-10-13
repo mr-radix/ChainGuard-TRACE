@@ -308,7 +308,7 @@ def run_pipeline(
             unit_id = f"temporal_{model_name}_seed{seed}"
             cached_unit = load_checkpoint(checkpoints_dir, unit_id)
             if cached_unit is not None:
-                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [Temporal] Resuming/skipping completed unit: {unit_id}")
+                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [Temporal] Resuming/skipping already-evaluated unit: {unit_id}")
                 temporal_results["models"][model_name] = cached_unit
                 continue
 
@@ -448,7 +448,7 @@ def run_pipeline(
             unit_id = f"cv_{model_name}_seed{seed}"
             cached_unit = load_checkpoint(checkpoints_dir, unit_id)
             if cached_unit is not None:
-                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Resuming/skipping completed unit: {unit_id}")
+                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Resuming/skipping already-evaluated unit: {unit_id}")
                 cv_results["models"][model_name] = cached_unit
                 continue
 
@@ -543,7 +543,7 @@ def run_pipeline(
                 unit_id = f"lfo_{family}_{m_name}_seed{seed}"
                 cached_unit = load_checkpoint(checkpoints_dir, unit_id)
                 if cached_unit is not None:
-                    print(f"      [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Resuming/skipping {unit_id}")
+                    print(f"      [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [Leave-Family-Out] Resuming/skipping already-evaluated unit: {unit_id}")
                     fam_model_records[m_name] = cached_unit
                     continue
 
