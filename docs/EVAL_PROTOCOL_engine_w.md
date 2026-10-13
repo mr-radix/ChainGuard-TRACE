@@ -277,3 +277,44 @@ Each candidate model uses exactly one pre-registered imbalance handling method:
 - **Methodological Deviations**: Any adjustment to models, features, thresholds, or code motivated by observing evaluation results must be recorded as a dated protocol deviation; results from both the original and modified runs must be reported.
 - **Run Tracking**: Every run, whether successful or failed, is logged with its complete manifest and configuration metadata.
 
+## AMENDMENT 3 (Adopted 2026-10-13)
+
+> **Pre-Evaluation Declaration**: No machine learning model has been evaluated yet under this protocol. These amendments are formally adopted prior to any full training or evaluation run. Amendment 3 changes no hyperparameter, split, feature, metric, or success criterion; it records strictly run-configuration clarifications and computational bounds.
+
+### A3.1 Seeds Allocation Per Split
+- **Forward Temporal Holdout**: Multi-seed evaluation (`seeds = [42, 43, 44]`) applies strictly to stochastic models (`random_forest`, `xgboost`, `deep_mlp`) on the temporal holdout split per §A1.4. Seed 42 provides the primary point metrics and full bootstrap interval; seeds 43 and 44 provide point metrics to measure random initialization/subsample spread. Deterministic models use seed 42.
+- **5-Fold Stratified Group K-Fold**: Evaluated with seed 42 only across all models. Folds capture sample variance across addresses; multiple seeds are not run on Group CV.
+- **Leave-Family-Out**: Evaluated with seed 42 only across all models and eligible families.
+
+### A3.2 Address-Cluster Bootstrap Coverage
+- 1,000 address-cluster bootstrap draws are computed for the primary seed-42 result of every model on every split:
+  1. Forward Temporal Holdout: 1,000 resamples on the post-purge test set (739,449 rows).
+  2. 5-Fold Stratified Group K-Fold: 1,000 resamples on the pooled out-of-fold predictions (2,916,697 rows).
+  3. Leave-Family-Out: 1,000 resamples on the held-out test partition for each evaluated family.
+- Seeds 43 and 44 on the temporal split evaluate point ranking metrics (PR-AUC, ROC-AUC) to report initialization spread without redundant bootstrap re-sampling.
+
+### A3.3 Leave-Family-Out Models & Families
+- **Eligible Families**: The 6 families with at least 100 positive addresses (§A1.5):
+  1. `princetonCerber`
+  2. `princetonLocky`
+  3. `paduaCryptoWall`
+  4. `montrealCryptoLocker`
+  5. `montrealCryptXXX`
+  6. `montrealDMALockerv3`
+- **Model Evaluation Set**: To ensure every held-out family evaluation includes baseline benchmarks, the following 6 models are evaluated on all eligible families:
+  1. `base_rate`
+  2. `rule_looped`
+  3. `rule_count`
+  4. `rule_income`
+  5. `logistic_regression`
+  6. `xgboost`
+
+### A3.4 Brier Score & Reliability Interpretation Under Class Weighting
+- For models trained with `class_weight="balanced"`, `scale_pos_weight`, or negative subsampling (`deep_mlp`), raw model output probabilities are uncalibrated and reflect shifted prior distributions.
+- Consequently, Brier scores and reliability curves for these models describe uncalibrated scores and **must not be directly compared** against the base-rate Brier score or across differing weighting schemes.
+- Primary comparison and success criteria across models rely strictly on threshold-free ranking metrics: PR-AUC (primary) and ROC-AUC (secondary).
+
+### A3.5 Runtime Bounds and Automated 2x Stop Rule
+- **Estimated Wall-Clock Runtime**: 10,064.5 seconds (~167.7 min / 2.80 hours) base, or 12,077.4 seconds (3.35 hours) with +20% safety margin.
+- **Automated Stop Threshold**: In accordance with the pre-run protocol gate, if the running wall-clock time exceeds 2x the base estimate (20,128.9 seconds / 5.59 hours), execution must be safely halted, checkpoints preserved, and the run audited rather than left running indefinitely.
+
