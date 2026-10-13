@@ -180,7 +180,8 @@ def run_pipeline(
     git_commit, is_dirty = check_git_status()
     protocol_sha256 = verify_protocol_integrity()
     print(f"[pipeline] Protocol SHA-256: {protocol_sha256}")
-    print(f"[pipeline] Protocol Commits: {PROTOCOL_COMMITS}")
+    protocol_commits = get_protocol_commits()
+    print(f"[pipeline] Protocol Commits: {protocol_commits}")
     print(f"[pipeline] Current Git Commit: {git_commit} (dirty: {is_dirty})")
 
     # Run guards (A2.5)
