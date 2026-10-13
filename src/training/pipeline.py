@@ -248,6 +248,81 @@ def run_pipeline(
     requested_splits = [s.strip().lower() for s in splits.split(",")] if splits != "all" else ["temporal", "cv", "family"]
     requested_models = [m.strip().lower() for m in models_to_run.split(",")] if models_to_run != "all" else None
 
+    lfo_all_models = [
+        "base_rate",
+        "rule_looped",
+        "rule_count",
+        "rule_income",
+        "logistic_regression",
+        "xgboost",
+    ]
+    lfo_model_names = [m for m in lfo_all_models if (not requested_models or m in requested_models)]
+
+    all_candidate_model_names = [
+        "base_rate", "rule_looped", "rule_count", "rule_income",
+        "logistic_regression", "decision_tree",
+        "random_forest", "xgboost", "deep_mlp"
+    ]
+    effective_candidate_models = [m for m in all_candidate_model_names if (not requested_models or m in requested_models)]
+
+    run_config = {
+        "splits": requested_splits,
+        "models": {
+            "temporal": effective_candidate_models if "temporal" in requested_splits else [],
+            "group_kfold": effective_candidate_models if "cv" in requested_splits else [],
+            "leave_family_out": lfo_model_names if "family" in requested_splits else [],
+        },
+        "seeds_per_split": {
+            "temporal": {
+                "single_seed_models": [seed],
+                "stochastic_models": {
+                    "models": ["random_forest", "xgboost", "deep_mlp"],
+                    "seeds": [42, 43, 44],
+                    "note": "Seed 42 evaluates primary metrics and 1000 bootstrap draws; seeds 43/44 evaluate point metrics for spread"
+                }
+            },
+            "group_kfold": {
+                "models": effective_candidate_models,
+                "seeds": [seed],
+                "note": "Seed 42 only per Amendment 3; 1000 bootstrap draws on pooled OOF per model"
+            },
+            "leave_family_out": {
+                "models": lfo_model_names,
+                "seeds": [seed],
+                "note": "Seed 42 only across 6 eligible families; 1000 bootstrap draws per model"
+            }
+        },
+        "bootstrap_draws": bootstrap_samples,
+        "leave_family_out": {
+            "eligible_families": ELIGIBLE_FAMILIES,
+            "models": lfo_model_names,
+        },
+        "thresholds_rule": {
+            "temporal": "Val 2015 only: tau_star (max F1) and tau_80 (recall >= 0.80), frozen to test 2016-2017; test oracle diagnostic reported separately",
+            "group_kfold": "Primary ranking at threshold-free / tau=0.5; optimistic tau_star on pooled OOF reported for diagnostic",
+            "leave_family_out": "tau=0.5 threshold-free / baseline comparison",
+        },
+        "n_jobs": {
+            "random_forest": -1,
+            "xgboost": -1,
+            "logistic_regression": 1,
+            "decision_tree": 1,
+            "deep_mlp": 1,
+            "fast_bootstrap": "vectorized numpy cumulative operations"
+        }
+    }
+
+    print("\n[pipeline] Effective Run Configuration:")
+    print(f"  - Splits: {run_config['splits']}")
+    print(f"  - Temporal Models: {run_config['models']['temporal']}")
+    print(f"  - Group CV Models: {run_config['models']['group_kfold']}")
+    print(f"  - Leave-Family-Out Families: {run_config['leave_family_out']['eligible_families']}")
+    print(f"  - Leave-Family-Out Models: {run_config['models']['leave_family_out']}")
+    print(f"  - Seeds: Temporal stochastic [42, 43, 44]; Group CV [{seed}]; LFO [{seed}]")
+    print(f"  - Bootstrap draws: {bootstrap_samples}")
+    print(f"  - Thresholds rule: Val 2015 tau_star & tau_80 frozen to test (temporal); tau=0.5 (CV/LFO)")
+    print(f"  - n_jobs: RF=-1, XGB=-1, fast_bootstrap=vectorized\n")
+
     results: Dict[str, Any] = {
         "metadata": {
             "run_id": run_id,
@@ -267,6 +342,7 @@ def run_pipeline(
             "total_positives": int(y_target.sum()),
             "base_rate": float(y_target.mean()),
             "initial_exported_hashes": initial_exported_hashes,
+            "run_configuration": run_config,
         },
         "splits": {}
     }
@@ -527,7 +603,14 @@ def run_pipeline(
             "families": {}
         }
 
-        lfo_model_names = ["base_rate", "logistic_regression", "xgboost"]
+        lfo_model_names = [
+            "base_rate",
+            "rule_looped",
+            "rule_count",
+            "rule_income",
+            "logistic_regression",
+            "xgboost"
+        ]
         if requested_models:
             lfo_model_names = [m for m in lfo_model_names if m in requested_models]
 
@@ -537,6 +620,7 @@ def run_pipeline(
 
             X_tr, y_tr = X_features.loc[tr_idx], y_target[tr_idx]
             X_te, y_te = X_features.loc[te_idx], y_target[te_idx]
+            test_addrs = addresses[te_idx]
 
             fam_model_records = {}
             for m_name in lfo_model_names:
@@ -556,16 +640,30 @@ def run_pipeline(
                 p_te = m.predict_proba(X_te)[:, 1]
                 t_lfo_pred = time.time() - t0
 
+                # 1000 address cluster bootstrap draws per Amendment 3
+                t0 = time.time()
+                boot_res = address_cluster_bootstrap(
+                    y_true=y_te,
+                    y_prob=p_te,
+                    addresses=test_addrs,
+                    tau_star=0.5,
+                    n_bootstraps=bootstrap_samples,
+                    seed=seed
+                )
+                t_lfo_boot = time.time() - t0
+
                 m_eval = compute_metrics(y_te, p_te, threshold=0.5)
+                m_eval["address_cluster_bootstrap"] = boot_res
                 m_eval["timings"] = {
                     "fit_sec": round(float(t_lfo_fit), 3),
                     "pred_sec": round(float(t_lfo_pred), 3),
-                    "total_sec": round(float(t_lfo_fit + t_lfo_pred), 3),
+                    "boot_sec": round(float(t_lfo_boot), 3),
+                    "total_sec": round(float(t_lfo_fit + t_lfo_pred + t_lfo_boot), 3),
                 }
 
                 save_checkpoint(checkpoints_dir, unit_id, m_eval)
                 fam_model_records[m_name] = m_eval
-                print(f"      {m_name}: PR-AUC = {m_eval['pr_auc']:.4f} | ROC-AUC = {m_eval['roc_auc']:.4f}")
+                print(f"      {m_name}: PR-AUC = {m_eval['pr_auc']:.4f} (95% CI: [{boot_res['pr_auc']['ci_low']:.4f}, {boot_res['pr_auc']['ci_high']:.4f}]) | ROC-AUC = {m_eval['roc_auc']:.4f}")
 
             family_results["families"][family] = {
                 "split_stats": stats,
