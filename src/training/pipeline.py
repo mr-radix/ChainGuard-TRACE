@@ -100,6 +100,21 @@ def verify_exported_models_unchanged(initial_hashes: Dict[str, str]):
             raise RuntimeError(f"FATAL: New file {fname} created in {EXPORTED_MODELS_DIR}!")
 
 
+def map_subset_positions(test_indices: np.ndarray, subset_indices: np.ndarray) -> np.ndarray:
+    """
+    Vectorized mapping of subset original row indices to their corresponding positions
+    within the test_indices partition.
+
+    Output matches identically:
+        test_list = list(test_indices)
+        [test_list.index(i) for i in subset_indices if i in test_list]
+    """
+    if len(test_indices) == 0 or len(subset_indices) == 0:
+        return np.array([], dtype=int)
+    idxr = pd.Index(test_indices).get_indexer(subset_indices)
+    return idxr[idxr >= 0]
+
+
 def check_git_status() -> Tuple[str, bool]:
     """Returns (commit_hash, is_dirty). Ignores untracked/ignored artifacts."""
     try:
@@ -428,12 +443,11 @@ def run_pipeline(
             # Per-year test evaluations (2016 vs 2017)
             idx_2016 = temp_splits["test_2016_indices"]
             idx_2017 = temp_splits["test_2017_indices"]
-            test_idx_list = list(test_idx)
-            pos_2016 = [test_idx_list.index(i) for i in idx_2016 if i in test_idx_list]
-            pos_2017 = [test_idx_list.index(i) for i in idx_2017 if i in test_idx_list]
+            pos_2016 = map_subset_positions(test_idx, idx_2016)
+            pos_2017 = map_subset_positions(test_idx, idx_2017)
 
-            metrics_2016 = compute_metrics(y_test[pos_2016], p_test[pos_2016], threshold=tau_star) if pos_2016 else {}
-            metrics_2017 = compute_metrics(y_test[pos_2017], p_test[pos_2017], threshold=tau_star) if pos_2017 else {}
+            metrics_2016 = compute_metrics(y_test[pos_2016], p_test[pos_2016], threshold=tau_star) if len(pos_2016) > 0 else {}
+            metrics_2017 = compute_metrics(y_test[pos_2017], p_test[pos_2017], threshold=tau_star) if len(pos_2017) > 0 else {}
 
             # Calibration curve on test set
             calib_curve = compute_calibration_curve(y_test, p_test, n_bins=10)
@@ -520,6 +534,8 @@ def run_pipeline(
         if requested_models:
             candidate_models = {k: v for k, v in candidate_models.items() if k in requested_models}
 
+        cached_cv_folds = None
+
         for model_name in candidate_models:
             unit_id = f"cv_{model_name}_seed{seed}"
             cached_unit = load_checkpoint(checkpoints_dir, unit_id)
@@ -528,12 +544,18 @@ def run_pipeline(
                 cv_results["models"][model_name] = cached_unit
                 continue
 
+            if cached_cv_folds is None:
+                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Preparing 5-fold splits once...")
+                t0_folds = time.time()
+                cached_cv_folds = list(get_group_kfold_splits(df_raw, n_splits=5, seed=seed))
+                print(f"  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] 5-fold splits prepared in {time.time() - t0_folds:.1f}s")
+
             print(f"\n  [{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [GroupKFold] Evaluating {model_name}...")
             t_start_cv = time.time()
             oof_probs = np.zeros(len(df_raw), dtype=float)
             fold_summaries = []
 
-            for train_idx, val_idx, stats in get_group_kfold_splits(df_raw, n_splits=5, seed=seed):
+            for train_idx, val_idx, stats in cached_cv_folds:
                 X_tr, y_tr = X_features.iloc[train_idx], y_target[train_idx]
                 X_va = X_features.iloc[val_idx]
 

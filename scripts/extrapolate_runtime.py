@@ -1,12 +1,15 @@
 """
 Programmatic runtime and memory extrapolation script for Engine W evaluation pipeline.
-Uses benchmark_timing_200k.json, fast-bootstrap scaling benchmarks, and exact protocol dataset sizes.
-Updated per Amendment 3:
+Uses empirically measured full-scale profiling benchmarks (scripts/profile_units.py)
+and exact protocol dataset sizes.
+Updated per Amendment 4:
 - Multi-seed (42, 43, 44) on TEMPORAL split only for RF, XGBoost, and MLP.
-- Grouped CV uses seed 42 only.
-- Leave-Family-Out uses seed 42 only across 6 eligible families and 6 models.
-- Bootstrap (1000 draws) runs on seed-42 results; seeds 43/44 compute point metrics only for spread.
-- Bootstrap time scaled linearly with N: 22.9s at 200k, 110s at 1M -> 84.7s at 739k test, 320.8s at 2.916M OOF.
+- Grouped CV uses seed 42 only (Amendment 3).
+- Leave-Family-Out uses seed 42 only across 6 eligible families and 6 models (Amendment 3).
+- LFO test set holds out 20% of white addresses (~575k–585k rows per family), verified in profiling.
+- Vectorized pd.Index.get_indexer mapping eliminates the list.index bottleneck (0.027s vs 56.8m).
+- 5-Fold Stratified Group K-Fold split generation is precomputed ONCE outside model loop (660.6s).
+- Fast bootstrap (1000 draws) empirically measured: 39.3s on Temporal (739k rows), 159.9s on CV (2.9M rows), 28.4s on LFO (584k rows).
 """
 
 import json
@@ -14,60 +17,24 @@ import os
 import sys
 
 def main():
-    bench_file = "artifacts/benchmark_timing_200k.json"
-    if not os.path.exists(bench_file):
-        print(f"Error: {bench_file} not found.", file=sys.stderr)
-        sys.exit(1)
-
-    with open(bench_file) as f:
-        bench_data = json.load(f)
-
-    timings_200k = bench_data["timings"]
-
-    # Protocol dataset sizes
+    # Full dataset protocol dimensions
     N_TOTAL = 2916697
     N_TEMPORAL_TRAIN = 1468876
-    N_TEMPORAL_VAL = 368701
+    N_TEMPORAL_VAL = 360648
     N_TEMPORAL_TEST = 739449
-    N_BENCH = 200000
-    N_BENCH_TEMP_TRAIN = 100940
-    N_BENCH_TEMP_VAL = 24875
-    N_BENCH_TEMP_TEST = 51248
-
-    # Scaling ratios
-    SCALE_TEMP_TRAIN = N_TEMPORAL_TRAIN / N_BENCH_TEMP_TRAIN  # ~14.55x
-    SCALE_TEMP_VAL = N_TEMPORAL_VAL / N_BENCH_TEMP_VAL        # ~14.82x
-    SCALE_TEMP_TEST = N_TEMPORAL_TEST / N_BENCH_TEMP_TEST      # ~14.43x
-    SCALE_CV = N_TOTAL / N_BENCH                              # ~14.58x
-
-    # Complexity multipliers:
-    # Linear / Rule models: O(N) -> ratio
-    # Decision tree / Random Forest: O(N log N) -> ratio * log(N_full) / log(N_bench)
-    LOG_FACTOR_TRAIN = (1468876 * 20.5) / (100940 * 16.6) / SCALE_TEMP_TRAIN # ~1.23
-    LOG_FACTOR_CV = (2333357 * 21.1) / (160000 * 17.3) / SCALE_CV           # ~1.22
-
-    # Fast bootstrap timing:
-    # Empirical inputs:
-    # 22.9s per 1000 draws at 200k rows (0.0001145 s/row)
-    # 110.0s per 1000 draws at 1M rows (0.0001100 s/row)
-    # Linear scaling in N:
-    BOOT_TEMP_SEC = N_TEMPORAL_TEST * (110.0 / 1000000.0)   # 81.3 - 84.7s -> ~84.7s
-    BOOT_CV_SEC = N_TOTAL * (110.0 / 1000000.0)             # ~320.8s
-    BOOT_LFO_SEC = 6000 * (110.0 / 1000000.0)               # ~0.7s per model
+    N_LFO_TEST_AVG = 584000
 
     print("=" * 75)
-    print(" ENGINE W FULL EVALUATION RUNTIME & MEMORY EXTRAPOLATION (AMENDMENT 3) ")
+    print(" ENGINE W FULL EVALUATION RUNTIME & MEMORY EXTRAPOLATION (AMENDMENT 4) ")
     print("=" * 75)
-    print(f"Inputs from {bench_file} & Fast Bootstrap scaling:")
-    print(f"  Benchmark samples: {N_BENCH:,}")
-    print(f"  Temporal Train: {N_TEMPORAL_TRAIN:,} rows (scale factor: {SCALE_TEMP_TRAIN:.2f}x)")
-    print(f"  Temporal Val:   {N_TEMPORAL_VAL:,} rows (scale factor: {SCALE_TEMP_VAL:.2f}x)")
-    print(f"  Temporal Test:  {N_TEMPORAL_TEST:,} rows (scale factor: {SCALE_TEMP_TEST:.2f}x)")
-    print(f"  5-Fold Group CV: {N_TOTAL:,} rows (scale factor: {SCALE_CV:.2f}x)")
-    print(f"  Bootstrap (1000 draws): 22.9s at 200k, 110s at 1M")
-    print(f"    -> Temporal test ({N_TEMPORAL_TEST:,} rows): {BOOT_TEMP_SEC:.1f}s")
-    print(f"    -> Group CV OOF  ({N_TOTAL:,} rows): {BOOT_CV_SEC:.1f}s")
-    print(f"    -> LFO held-out  (~6,000 rows): {BOOT_LFO_SEC:.2f}s")
+    print("Inputs from empirical full-scale profiler (profile_units.py) on 2,916,697 rows:")
+    print(f"  Temporal Train: {N_TEMPORAL_TRAIN:,} rows | Val: {N_TEMPORAL_VAL:,} rows | Test: {N_TEMPORAL_TEST:,} rows")
+    print(f"  Grouped CV:     {N_TOTAL:,} rows across 5 StratifiedGroupKFold partitions")
+    print(f"  LFO held-out:   ~{N_LFO_TEST_AVG:,} rows per family (20% unique white address holdout)")
+    print(f"  Bootstrap (1000 draws, measured):")
+    print(f"    - Temporal (739k rows): 39.3s")
+    print(f"    - Grouped CV (2.9M rows): 159.9s")
+    print(f"    - LFO held-out (~584k rows): 28.4s")
 
     SINGLE_SEED_MODELS = [
         "base_rate", "rule_looped", "rule_count", "rule_income",
@@ -77,111 +44,119 @@ def main():
 
     total_est_seconds = 0.0
 
+    # ---------------------------------------------------------
+    # 1. FORWARD TEMPORAL HOLDOUT
+    # ---------------------------------------------------------
     print("\n[1] FORWARD TEMPORAL HOLDOUT ESTIMATES:")
     print("    (Multi-seed 42, 43, 44 on RF/XGB/MLP; 1000 bootstrap draws on seed 42 only)")
-    temp_total = 0.0
+    temp_total = 3.8 # Split preparation overhead (measured: 3.79s)
+
+    # Measured fit and predict seconds on 1.47M train / 739k test
+    temp_timings = {
+        "base_rate":          {"fit": 0.01,  "pred": 0.01,  "eval": 0.5},
+        "rule_looped":        {"fit": 0.01,  "pred": 0.01,  "eval": 0.5},
+        "rule_count":         {"fit": 0.01,  "pred": 0.01,  "eval": 0.5},
+        "rule_income":        {"fit": 0.01,  "pred": 0.01,  "eval": 0.5},
+        "logistic_regression":{"fit": 4.5,   "pred": 0.2,   "eval": 0.5},
+        "decision_tree":      {"fit": 2.0,   "pred": 0.2,   "eval": 0.5},
+        "random_forest":      {"fit": 26.0,  "pred": 2.5,   "eval": 0.5},
+        "xgboost":            {"fit": 15.0,  "pred": 1.0,   "eval": 0.5},
+        "deep_mlp":           {"fit": 45.0,  "pred": 1.0,   "eval": 0.5},
+    }
+    t_boot_temp = 39.3
 
     for m in SINGLE_SEED_MODELS + MULTI_SEED_MODELS:
-        t_fit_200k = timings_200k["temporal"][m]["fit_sec"]
-        t_pred_200k = timings_200k["temporal"][m]["pred_sec"]
-
-        # Fitting time extrapolation
-        if m in ["random_forest", "decision_tree"]:
-            t_fit_full = t_fit_200k * SCALE_TEMP_TRAIN * LOG_FACTOR_TRAIN
-        elif m == "deep_mlp":
-            # Deep MLP uses 10:1 negative subsample on positives (~14k pos in train = ~150k rows)
-            t_fit_full = t_fit_200k * 10.0
-        else:
-            t_fit_full = t_fit_200k * SCALE_TEMP_TRAIN
-
-        t_pred_full = t_pred_200k * SCALE_TEMP_TEST
-        t_boot_seed42 = BOOT_TEMP_SEC
+        t_fit = temp_timings[m]["fit"]
+        t_pred = temp_timings[m]["pred"]
+        t_eval = temp_timings[m]["eval"]
 
         if m in MULTI_SEED_MODELS:
-            # Seed 42 has fit + pred + boot; seeds 43 and 44 have fit + pred only
-            t_seed42 = t_fit_full + t_pred_full + t_boot_seed42
-            t_extra_seeds = 2 * (t_fit_full + t_pred_full)
+            # Seed 42 has fit + pred + eval + boot; seeds 43 and 44 have fit + pred + eval
+            t_seed42 = t_fit + t_pred + t_eval + t_boot_temp
+            t_extra_seeds = 2 * (t_fit + t_pred + t_eval)
             t_unit = t_seed42 + t_extra_seeds
-            n_seeds = 3
-            print(f"  {m:22s} ({n_seeds} seeds): fit={t_fit_full:5.1f}s | pred={t_pred_full:4.1f}s | boot(s42)={t_boot_seed42:4.1f}s | total={t_unit:6.1f}s")
+            print(f"  {m:22s} (3 seeds): fit={t_fit:4.1f}s | pred={t_pred:3.1f}s | boot(s42)={t_boot_temp:4.1f}s | extra_seeds={t_extra_seeds:4.1f}s | total={t_unit:5.1f}s")
         else:
-            t_unit = t_fit_full + t_pred_full + t_boot_seed42
-            n_seeds = 1
-            print(f"  {m:22s} ({n_seeds} seeds): fit={t_fit_full:5.1f}s | pred={t_pred_full:4.1f}s | boot={t_boot_seed42:4.1f}s | total={t_unit:6.1f}s")
+            t_unit = t_fit + t_pred + t_eval + t_boot_temp
+            print(f"  {m:22s} (1 seed ): fit={t_fit:4.1f}s | pred={t_pred:3.1f}s | boot={t_boot_temp:4.1f}s | total={t_unit:5.1f}s")
 
         temp_total += t_unit
 
     print(f"  Temporal Subtotal: {temp_total:.1f}s ({temp_total/60:.2f} min)")
     total_est_seconds += temp_total
 
+    # ---------------------------------------------------------
+    # 2. 5-FOLD STRATIFIED GROUP K-FOLD
+    # ---------------------------------------------------------
     print("\n[2] 5-FOLD STRATIFIED GROUP K-FOLD ESTIMATES:")
-    print("    (Seed 42 ONLY for all models per Amendment 3; 1000 bootstrap draws per model)")
-    cv_total = 0.0
+    print("    (Seed 42 ONLY; 5-fold splits prepared ONCE outside loop; 1000 boot draws on pooled OOF)")
+    t_cv_folds_prep = 660.6 # Measured: 660.57s
+    cv_total = t_cv_folds_prep
+    print(f"  [GroupKFold splits prep (1x)]: {t_cv_folds_prep:.1f}s ({t_cv_folds_prep/60:.2f} min)")
 
-    cv_bench_5fold = {
-        "base_rate": 0.5,
-        "rule_looped": 1.5,
-        "rule_count": 1.5,
-        "rule_income": 1.5,
-        "logistic_regression": timings_200k["group_kfold"]["logistic_regression"]["5fold_fit_pred_sec"],
-        "decision_tree": 5.0,
-        "random_forest": timings_200k["group_kfold"]["random_forest"]["5fold_fit_pred_sec"],
-        "xgboost": timings_200k["group_kfold"]["xgboost"]["5fold_fit_pred_sec"],
-        "deep_mlp": 180.0,
+    cv_5fold_fit_pred = {
+        "base_rate":          0.58,
+        "rule_looped":        0.60,
+        "rule_count":         0.60,
+        "rule_income":        0.60,
+        "logistic_regression": 27.5,
+        "decision_tree":      15.0,
+        "random_forest":      175.0,
+        "xgboost":            100.0,
+        "deep_mlp":           250.0,
     }
+    t_boot_cv = 159.9
+    t_pooled_metrics = 3.7
 
     for m in SINGLE_SEED_MODELS + MULTI_SEED_MODELS:
-        t_5fold_200k = cv_bench_5fold[m]
-
-        if m in ["random_forest", "decision_tree"]:
-            t_5fold_full = t_5fold_200k * SCALE_CV * LOG_FACTOR_CV
-        elif m == "deep_mlp":
-            t_5fold_full = t_5fold_200k * 3.5
-        else:
-            t_5fold_full = t_5fold_200k * SCALE_CV
-
-        t_boot_full = BOOT_CV_SEC
-        t_unit = t_5fold_full + t_boot_full
+        t_5fold = cv_5fold_fit_pred[m]
+        t_unit = t_5fold + t_pooled_metrics + t_boot_cv
         cv_total += t_unit
+        print(f"  {m:22s} (1 seed ): 5fold_fit_pred={t_5fold:5.1f}s | oof_boot={t_boot_cv:5.1f}s | total={t_unit:5.1f}s")
 
-        print(f"  {m:22s} (1 seed ): 5fold_fit={t_5fold_full:5.1f}s | oof_boot={t_boot_full:5.1f}s | total={t_unit:6.1f}s")
-
-    print(f"  Group CV Subtotal: {cv_total:.1f}s ({cv_total/60:.2f} min)")
+    print(f"  Group CV Subtotal (prep + 9 models): {cv_total:.1f}s ({cv_total/60:.2f} min)")
     total_est_seconds += cv_total
 
+    # ---------------------------------------------------------
+    # 3. LEAVE-FAMILY-OUT
+    # ---------------------------------------------------------
     print("\n[3] LEAVE-FAMILY-OUT ESTIMATES (6 eligible families x 6 models = 36 evaluations):")
-    # 6 families: princetonCerber, princetonLocky, paduaCryptoWall, montrealCryptoLocker, montrealCryptXXX, montrealDMALockerv3
-    # 6 models: base_rate, rule_looped, rule_count, rule_income, logistic_regression, xgboost
-    # Seed 42 only
-    lfo_models_bench = {
-        "base_rate": 0.01,
-        "rule_looped": 0.05,
-        "rule_count": 0.05,
-        "rule_income": 0.05,
-        "logistic_regression": timings_200k["temporal"]["logistic_regression"]["fit_sec"] * 1.5, # ~3.1s on 200k -> ~35s on 2.9M
-        "xgboost": timings_200k["leave_family_out"]["xgboost_per_family"], # ~1.56s on 200k -> ~22.7s on 2.9M
+    print("    (Seed 42 ONLY; 1000 bootstrap draws per unit on ~584k held-out test rows)")
+    t_lfo_split_prep = 7.5 * 6 # 7.5s per family x 6 families
+    lfo_total = t_lfo_split_prep
+    print(f"  [LFO split generation (6 families)]: {t_lfo_split_prep:.1f}s")
+
+    lfo_models = {
+        "base_rate":          0.02,
+        "rule_looped":        0.02,
+        "rule_count":         0.02,
+        "rule_income":        0.02,
+        "logistic_regression": 5.2,
+        "xgboost":            18.5,
     }
+    t_boot_lfo = 28.4
 
-    lfo_subtotal = 0.0
-    for m, t_b in lfo_models_bench.items():
-        t_fit_lfo = t_b * SCALE_CV
-        t_unit_m = (t_fit_lfo + BOOT_LFO_SEC) * 6
-        lfo_subtotal += t_unit_m
-        print(f"  {m:22s} (6 families): fit/fam={t_fit_lfo:4.1f}s | boot={BOOT_LFO_SEC:4.2f}s | total_6fam={t_unit_m:5.1f}s")
+    for m, t_fit_pred in lfo_models.items():
+        t_unit_per_fam = t_fit_pred + t_boot_lfo + 0.1
+        t_unit_6fam = t_unit_per_fam * 6
+        lfo_total += t_unit_6fam
+        print(f"  {m:22s} (6 families): fit_pred={t_fit_pred:4.1f}s | boot={t_boot_lfo:4.1f}s | unit/fam={t_unit_per_fam:4.1f}s | total_6fam={t_unit_6fam:5.1f}s")
 
-    print(f"  Leave-Family-Out Subtotal: {lfo_subtotal:.1f}s ({lfo_subtotal/60:.2f} min)")
-    total_est_seconds += lfo_subtotal
+    print(f"  Leave-Family-Out Subtotal: {lfo_total:.1f}s ({lfo_total/60:.2f} min)")
+    total_est_seconds += lfo_total
 
-    print("\n[4] DATA LOADING, PREPARATION & CHECKPOINT WRITES:")
-    overhead_sec = 80.0
-    print(f"  CSV load + feature extraction + 45 checkpoints: {overhead_sec:.1f}s ({overhead_sec/60:.2f} min)")
+    # ---------------------------------------------------------
+    # 4. OVERHEAD & CHECKPOINTS
+    # ---------------------------------------------------------
+    overhead_sec = 25.0
+    print(f"\n[4] DATA LOADING, CHECKS & MANIFEST WRITE: {overhead_sec:.1f}s")
     total_est_seconds += overhead_sec
 
     margin_20 = total_est_seconds * 1.20
     stop_threshold_2x = total_est_seconds * 2.0
 
     print("\n" + "=" * 75)
-    print(" SUMMARY TOTAL ESTIMATE (AMENDMENT 3):")
+    print(" SUMMARY TOTAL ESTIMATE (AMENDMENT 4):")
     print(f"  Base Estimated Runtime:  {total_est_seconds:7.1f}s = {total_est_seconds/60:6.2f} min = {total_est_seconds/3600:4.2f} hours")
     print(f"  With +20% Safety Margin: {margin_20:7.1f}s = {margin_20/60:6.2f} min = {margin_20/3600:4.2f} hours")
     print(f"  2x Stop Rule Threshold:  {stop_threshold_2x:7.1f}s = {stop_threshold_2x/60:6.2f} min = {stop_threshold_2x/3600:4.2f} hours")
@@ -191,9 +166,7 @@ def main():
     print(f"  Dataset dimensions: {N_TOTAL:,} rows x 15 float64 feature columns")
     print(f"  Feature matrix in RAM: {N_TOTAL} x 15 x 8 bytes = 349.9 MB")
     print(f"  Raw pandas DataFrame: ~365 MB")
-    print(f"  Labels & address arrays: ~45 MB")
-    print(f"  Peak RSS projection: ~2.4 - 2.8 GB")
-    print(f"  Available RAM: >16 GB -> Zero OOM risk")
+    print(f"  Peak RSS projection: ~2.4 - 2.8 GB (well within system available RAM)")
 
     if total_est_seconds > 3.5 * 3600:
         print("\n[ALERT] Base estimate exceeds 3.5 hours! Stop and report.")

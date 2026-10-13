@@ -389,3 +389,55 @@ def test_bootstrap_weights_properties():
     assert weights.sum() == C
     assert (weights >= 0).all()
 
+
+def test_vectorized_index_mapping_parity():
+    """
+    Unit test comparing old list.index implementation against vectorized pd.Index.get_indexer
+    on a medium dataset (50k elements with subsets matching 2016/2017 partitions).
+    Requires identical position arrays.
+    """
+    from src.training.pipeline import map_subset_positions
+    import time
+
+    rng = np.random.default_rng(42)
+    test_idx = rng.choice(200000, size=50000, replace=False)
+    
+    # Subsets matching 2016/2017 splits: some in test_idx, some not
+    subset_a = rng.choice(test_idx, size=25000, replace=False)
+    not_in_test = rng.choice(np.arange(200000, 300000), size=2000, replace=False)
+    query_a = np.concatenate([subset_a, not_in_test])
+    rng.shuffle(query_a)
+
+    # Old list.index implementation
+    test_idx_list = list(test_idx)
+    old_pos = np.array([test_idx_list.index(i) for i in query_a if i in test_idx_list])
+
+    # New vectorized implementation
+    new_pos = map_subset_positions(test_idx, query_a)
+
+    assert isinstance(new_pos, np.ndarray)
+    assert np.array_equal(old_pos, new_pos), "Vectorized position mapping failed parity with old list.index!"
+    assert len(new_pos) == 25000
+
+
+def test_vectorized_index_mapping_scaling():
+    """
+    Scaling test that fails if map_subset_positions takes more than a few seconds at 750k elements.
+    """
+    from src.training.pipeline import map_subset_positions
+    import time
+
+    rng = np.random.default_rng(123)
+    # 750k test elements
+    test_idx = rng.choice(3000000, size=750000, replace=False)
+    # 375k query elements (matching 2016/2017 real sizes)
+    subset_query = rng.choice(test_idx, size=375000, replace=False)
+
+    t0 = time.time()
+    pos = map_subset_positions(test_idx, subset_query)
+    elapsed = time.time() - t0
+
+    assert len(pos) == 375000
+    assert elapsed < 2.0, f"Scaling failure: map_subset_positions took {elapsed:.3f}s on 750k elements (must be < 2.0s)"
+
+
