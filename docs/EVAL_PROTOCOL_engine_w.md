@@ -388,7 +388,8 @@ Because the measured temporal fit (47.74 min) exceeds 15 minutes and the project
 2. **Phase 2 (Deep MLP Supplemental Benchmark)**:
    - Evaluates `deep_mlp` with exact legacy hyperparameters on the **Forward Temporal Holdout** using **seed 42 only**.
    - `deep_mlp` is explicitly excluded from Grouped CV and Leave-Family-Out due to computational infeasibility (>7 hours for CV).
-   - Under Amendment 2 §A2.6, because `deep_mlp` is evaluated on temporal split only and not on Grouped CV, it **cannot be declared "better overall"** than baselines, regardless of its temporal PR-AUC. It will be reported strictly as "temporal holdout only; not evaluated on CV due to compute cost".
+   - Under Amendment 2 §A2.2, because `deep_mlp` is evaluated on temporal split only and not on Grouped CV, it **cannot be declared "better overall"** than baselines, regardless of its temporal PR-AUC. It will be reported strictly as "temporal holdout only; not evaluated on CV due to compute cost".
+   *(Erratum note: The cross-reference to §A2.6 in the original text was a typographical error; the pre-registered success criterion is §A2.2. Corrected post-Phase 1 completion).*
 
 ### A5.5 Phase Runtime Bounds and Automated Stop Thresholds
 - **Phase 1 Runtime Bounds**:
@@ -402,5 +403,59 @@ Because the measured temporal fit (47.74 min) exceeds 15 minutes and the project
   - Automated 2x Stop Rule Threshold: **5,869.6 seconds** (97.83 min / **1.63 hours**).
 - Both base estimates are well within the 3.5-hour operational ceiling.
 
+---
 
+## AMENDMENT 6 (Adopted 2026-10-14)
 
+> **Pre-Evaluation Blindness Declaration**: Phase 1 evaluation completed successfully with all 53 checkpoint units saved, `manifest.json` generated, and the `exported_models` immutability check strictly passed. No Phase 1 or MLP metric has been unblinded, inspected, or read prior to the adoption of Amendment 6. Amendment 6 restores the original MLP evaluation scope for Phase 2 based strictly on measured, quiet-machine multi-threading timing probes.
+
+### A6.1 Measured MLP Timing Probe & Operational Parameter Selection
+Following the completion of Phase 1, an empirical 5-epoch timing probe was conducted on a quiet machine across 6 configurations covering the 10:1 negative subsample for Forward Temporal Holdout (204,512 rows) and 5-Fold Stratified Group K-Fold (361,867 rows) across thread settings:
+
+| Configuration | Rows | Start/End Temp | Fit (5 epochs) | Empirical Rate | Projected 250-Epoch Fit |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Temporal (default threads)** | 204,512 | +92°C -> +95°C | 6.22 s | 1.243 s/epoch | **5.18 min (proj)** |
+| **Temporal (threads=1)** | 204,512 | +70°C -> +92°C | 5.25 s | 1.050 s/epoch | **4.38 min (proj)** |
+| **Temporal (threads=4)** | 204,512 | +70°C -> +93°C | 5.80 s | 1.159 s/epoch | **4.83 min (proj)** |
+| **CV Fold 1 (default threads)** | 361,867 | +69°C -> +97°C | 11.63 s | 2.326 s/epoch | **9.69 min (proj)** |
+| **CV Fold 1 (threads=1)** | 361,867 | +73°C -> +89°C | 10.55 s | 2.109 s/epoch | **8.79 min (proj)** |
+| **CV Fold 1 (threads=4)** | 361,867 | +97°C -> +100°C | 10.81 s | 2.161 s/epoch | **9.01 min (proj)** |
+
+**Decision Rule Assessment**:
+The decision gate pre-registered in the evaluation plan states:
+> If under ONE thread setting the projected temporal fit is at most 15 minutes AND the projected CV-fold fit is at most 25 minutes, restore the original MLP scope from Amendments 1 and 3 as Phase 2 with that thread setting as an operational parameter and a recomputed estimate and 2x active-time stop rule.
+
+Under `threads=1`:
+- Projected temporal fit is **4.38 minutes** ($\le 15$ min: PASS).
+- Projected CV-fold fit is **8.79 minutes** ($\le 25$ min: PASS).
+- Single-threaded execution (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) eliminates OpenMP lock contention, executing faster while producing substantially lower thermal peaks (+89°C vs +100°C under 4 threads).
+- **Operational Parameter Adopted**: Phase 2 shall execute with `threads=1`.
+
+### A6.2 Restored Deep MLP Scope in Phase 2
+Phase 2 restores the original MLP evaluation scope from Amendments 1 and 3:
+1. **Forward Temporal Holdout**:
+   - Evaluated across 3 seeds: `seeds = [42, 43, 44]`.
+   - Seed 42 provides the primary point metrics, validation threshold selection, and 1,000 address cluster bootstrap draws.
+   - Seeds 43 and 44 provide point metrics to measure random initialization and subsampling spread (reusing seed 42 per §A5.2).
+2. **5-Fold Stratified Group K-Fold**:
+   - Evaluated on all 5 folds using seed 42.
+   - Generates pooled out-of-fold metrics and 1,000 address cluster bootstrap draws.
+3. **Leave-Family-Out**:
+   - Excluded from Phase 2 (as pre-registered in Amendment 3 §A3.3, which restricted LFO to 6 models: base_rate, 3 single-feature rules, LR, and XGBoost).
+
+Because Grouped CV is fully evaluated, `deep_mlp` is eligible to be compared against all baseline and ensemble models under the full pre-registered comparative criteria in Amendment 2 §A2.2.
+
+### A6.3 Recomputed Phase 2 Runtime Bounds & Automated Active-Time Stop Rule
+- **Temporal Holdout Runtime**:
+  - Seed 42 fit: ~263s (4.38 min) + eval/pred ~2s + 1,000 bootstrap draws ~35s + calibration/per-year ~2s = ~302s.
+  - Seeds 43 and 44 fits: 2 fits $\times$ 263s + test predictions/eval ~4s = ~530s.
+  - Subtotal Temporal: **832 seconds** (~13.87 min / 0.23 hours).
+- **5-Fold Stratified Group K-Fold Runtime**:
+  - 5 fold fits: 5 $\times$ 527s (8.79 min) = 2,635s (~43.9 min).
+  - Pooled OOF predictions & metrics: ~2s.
+  - 1,000 address cluster bootstrap draws on pooled OOF: ~40s.
+  - Subtotal Group CV: **2,677 seconds** (~44.62 min / 0.74 hours).
+- **Total Phase 2 Base Estimated Runtime**: **3,509 seconds** (58.48 min / **0.97 hours**).
+- **With +20% Safety Margin**: **4,210.8 seconds** (70.18 min / **1.17 hours**).
+- **Automated 2x Active-Time Stop Rule Threshold**: **8,421.6 seconds** (140.36 min / **2.34 hours** of active compute time).
+  - Active compute time counts CPU execution duration across run segments, excluding power-off/sleep duration. If Phase 2 active compute time exceeds 2.34 hours, execution must be halted immediately (SIGTERM) and reported.

@@ -213,6 +213,18 @@ def run_pipeline(
     initial_exported_hashes = snapshot_exported_models()
     print(f"[pipeline] Snapshotted {len(initial_exported_hashes)} files in {EXPORTED_MODELS_DIR} for immutability check.")
 
+    # Phase 2 thread limit (Amendment 6 operational parameter §A6.1)
+    if phase == "2":
+        os.environ["OMP_NUM_THREADS"] = "1"
+        os.environ["OPENBLAS_NUM_THREADS"] = "1"
+        os.environ["MKL_NUM_THREADS"] = "1"
+        try:
+            import threadpoolctl
+            threadpoolctl.threadpool_limits(limits=1)
+            print("[pipeline] Phase 2 operational parameter: threads=1 enforced per Amendment 6 §A6.1")
+        except Exception:
+            pass
+
     run_id = f"eval_{mode}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
     if not output_dir:
         output_dir = os.path.join("artifacts", run_id)
@@ -275,7 +287,7 @@ def run_pipeline(
         default_splits = ["temporal", "cv", "family"]
     elif phase == "2":
         default_candidate_models = ["deep_mlp"]
-        default_splits = ["temporal"]
+        default_splits = ["temporal", "cv"]
     else:  # "all"
         default_candidate_models = [
             "base_rate", "rule_looped", "rule_count", "rule_income",
@@ -313,8 +325,8 @@ def run_pipeline(
                 "single_seed_models": [seed],
                 "stochastic_models": {
                     "models": stoch_models_temporal,
-                    "seeds": [42, 43, 44] if phase != "2" else [42],
-                    "note": "Seed 42 evaluates primary metrics and 1000 bootstrap draws; seeds 43/44 evaluate point metrics for spread" if phase != "2" else "Seed 42 only per Amendment 5"
+                    "seeds": [42, 43, 44],
+                    "note": "Seed 42 evaluates primary metrics and 1000 bootstrap draws; seeds 43/44 evaluate point metrics for spread (A1.4, A6.2)"
                 }
             },
             "group_kfold": {
@@ -473,9 +485,9 @@ def run_pipeline(
             # Calibration curve on test set
             calib_curve = compute_calibration_curve(y_test, p_test, n_bins=10)
 
-            # Multi-seed check on stochastic models (A1.4, A5.2)
+            # Multi-seed check on stochastic models (A1.4, A5.2, A6.2)
             stochastic_seeds_summary = None
-            if model_name in ["random_forest", "xgboost"] or (model_name == "deep_mlp" and phase != "2"):
+            if model_name in ["random_forest", "xgboost", "deep_mlp"]:
                 multi_seed_praucs = []
                 for s in [42, 43, 44]:
                     if s == seed:
@@ -494,16 +506,6 @@ def run_pipeline(
                     "min_pr_auc": float(np.min(multi_seed_praucs)),
                     "max_pr_auc": float(np.max(multi_seed_praucs)),
                     "spread": float(np.max(multi_seed_praucs) - np.min(multi_seed_praucs)),
-                }
-            elif model_name == "deep_mlp" and phase == "2":
-                stochastic_seeds_summary = {
-                    "seeds": [42],
-                    "pr_aucs": [test_metrics_tau_star["pr_auc"]],
-                    "mean_pr_auc": float(test_metrics_tau_star["pr_auc"]),
-                    "min_pr_auc": float(test_metrics_tau_star["pr_auc"]),
-                    "max_pr_auc": float(test_metrics_tau_star["pr_auc"]),
-                    "spread": 0.0,
-                    "note": "Phase 2 evaluates seed 42 only per Amendment 5 (compute cost constraint)"
                 }
 
             # Feature importances for trees
