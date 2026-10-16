@@ -107,17 +107,30 @@ No database, no user model, no authentication or authorization, no tenancy, no j
 
 ---
 
-## 2. Product Direction Decision (D-1)
+## 2. Product Direction Decision (D-1) & Owner Decisions Record (2026-10-16)
 
-Because of R1, the owner must decide scope before engineering begins. This plan is written to work under the recommended default and states which tasks fall away under the alternatives.
+On **2026-10-16**, the repository owner formally recorded the following binding product, licensing, and dataset decisions based on the empirical evaluation evidence from P0-04 (`docs/EVAL_REPORT_engine_w.md`):
 
-| Option | Description | Consequence for this plan |
-|---|---|---|
-| **A (recommended default)** | **One platform, shared SaaS core, two engines.** Engine C (smart-contract analysis) is the primary new product per the request. Engine W (wallet risk) is retained as a smaller "Wallet Risk" module **only after** it is made honest (P0) and scoped to what it can support (Bitcoin ransomware-address scoring). | All sections apply. SaaS core is engine-agnostic (a generic *Scan* with `scan_type`), so either engine can be dropped later without rework. |
-| **B** | Contract security only. Retire Engine W. | Skip P0-03/04/05 (model fixes) and P2-09; keep P0-02 in a minimal form (delete fabricated paths). Reuse nothing from `src/` except possibly the stats/graph utilities. |
-| **C** | Wallet/transaction risk only (matches what the repo is). | Skip Engine C tasks (P1-02, P1-10 contract parts, P2-04/05/06). Sections D1–D5 and I apply to wallet-risk "findings" instead; the product becomes an AML/risk-screening tool with different customers, compliance burden, and data-licensing needs. |
+> **Official Owner Decisions (Recorded Verbatim, 2026-10-16)**:
+> - **D-1**: **Option B**. Contract security analysis (Engine C) is the product. Engine W (wallet risk) stays in the repo as a research benchmark only: not served, not marketed, not part of any commercial offering.
+> - **D-2**: The LICENSE file stays unchanged for now. Resolving commercial licensing is required before any paid launch and is the copyright holder's decision. Do not edit LICENSE.
+> - **D-10**: Engine W and the BitcoinHeist/Elliptic datasets stay research-only and non-commercial until the dataset terms are checked.
+> 
+> *The remaining decisions keep their Appendix B defaults and stay open until their tasks start.*
 
-Everything below assumes **Option A** unless noted.
+### Product Scope Consequence (Option B Applied)
+Under **Option B**:
+1. **Engine C (Smart-Contract Security Analysis SaaS)** is the sole commercial product offering.
+2. **Engine W (Wallet Risk)** is retired from production serving and commercial delivery; it remains in the repository strictly as an offline research benchmark. Research code, data loaders, evaluation code, tests, and documentation are preserved.
+3. **Tasks Dropped or Replaced**:
+   - `P0-05` (Artifact integrity & safe loading for Engine W, Medium / 2 pts): **DROPPED by D-1 Option B**.
+   - `P0-06` (Interim hardening of legacy demo, Medium / 2 pts): **DROPPED by D-1 Option B** and replaced with **"retire the demo"**: take down the deployed demo and the website demo from the deliverable (owner suspends Render service; repo consolidation in P0-08 decommissions demo serving).
+   - `P2-09` (Engine W v2 real signals end-to-end, Extra Large / 8 pts): **DROPPED by D-1 Option B**.
+4. **Immediate Priorities**:
+   - `P0-13`: Documentation truth pass (align README, notes, and architecture docs with Option B and honest findings).
+   - `P0-08`: Repository consolidation (remove duplicate `deployment/model` tree, lock dependencies, merge compose, decommission demo).
+   - `spikes/engine_c`: Feasibility spike for containerized contract analysis worker.
+   - Platform foundation: `P0-07` → `P0-14` (Postgres queue) → `P0-11` → `P0-12`.
 
 ### 2.1 Engine W Strategic Decision Input (D-1 / D-10 Findings from P0-04 Evaluation)
 
@@ -1379,22 +1392,27 @@ TLS ≥ 1.2 with HSTS; secure headers and CSP; private networking for DB/Redis/w
 
 > [!IMPORTANT]
 > **Key Progress Realities**:
-> 1. **P0-01 Remains Fully OPEN**: While Option A is adopted as an engineering planning default, critical decisions **D-1** (product scope), **D-2** (commercial licensing), and **D-10** (dataset licensing) remain unresolved owner decisions.
-> 2. **Effort Skew & Extra Large Tasks**: The raw count of completed tasks (3 of 53 tasks, 8 of 183 points) reflects initial stabilization only. The remaining roadmap contains multiple **Extra Large (8 pts)** systems (`P1-02` Contract Analysis Worker, `P1-09` Frontend App Shell, `P2-05` Dynamic Fuzzing/Fork Engine, `P2-09` Engine W v2, `P3-07` Multi-Chain Engines, `P3-08` Data Governance).
-> 3. **Completed Work Scope**: Work completed to date (`P0-02`, `P0-03`, `P0-04`) successfully eliminated fabricated demo outputs, repaired inference feature contracts, removed the 500-sample training cap, and delivered cryptographic, held-out evaluation evidence for Engine W under Evaluation Protocol v1.0.0.
+> 1. **D-1, D-2, D-10 DECIDED by Owner (2026-10-16)**: Option B selected (Engine C is the product; Engine W is research-only). Remaining decisions (D-3 through D-9) keep Appendix B defaults and remain open until their tasks start.
+> 2. **Tasks Dropped by Option B**:
+>    - `P0-05` (Engine W safe loading, 2 pts): **DROPPED**.
+>    - `P0-06` (Interim demo hardening): **REPLACED with "retire the demo"** (take down deployed Render service and website demo).
+>    - `P2-09` (Engine W v2, 8 pts): **DROPPED**.
+>    - Active roadmap scope: 50 active tasks (3 completed, 47 open), 172 active points (8 completed).
+> 3. **Effort Skew & Extra Large Tasks**: The raw count of completed tasks (3 of 50 active tasks, 8 of 172 active points) reflects initial stabilization only. The remaining roadmap contains multiple **Extra Large (8 pts)** systems (`P1-02` Contract Analysis Worker, `P1-09` Frontend App Shell, `P2-05` Dynamic Fuzzing/Fork Engine, `P3-07` Multi-Chain Engines, `P3-08` Data Governance).
+> 4. **Completed Work Scope**: Work completed to date (`P0-02`, `P0-03`, `P0-04`) successfully eliminated fabricated demo outputs, repaired inference feature contracts, removed the 500-sample training cap, and delivered cryptographic, held-out evaluation evidence for Engine W under Evaluation Protocol v1.0.0.
 
-Dependency notes: `P0-01` gates everything commercial. `P0-02/03/04/05/06` can proceed in parallel with `P0-07+`. Security-critical items (`P0-11/12`, `P1-02`) must be complete and verified before any real customer data is accepted.
+Dependency notes: D-1/D-2/D-10 decided. `P0-13` (truth pass) and `P0-08` (repo consolidation) precede backend platform work. Security-critical items (`P0-11/12`, `P1-02`) must be complete and verified before any real customer data is accepted.
 
 ### Dependency overview
 
 ```
-P0-01 (decisions/license)
- ├─ P0-02 → P0-06 (stop the bleeding on the live demo)
- ├─ P0-03 → P0-04 → P0-05 (Engine W correctness chain)
- ├─ P0-08 → P0-09 → P0-10 (repo/CI/tests)
- └─ P0-07 → P0-14 → P0-11 → P0-12 (platform skeleton → jobs → auth → tenancy)
-          └─────────────────────────────────────▶ P1-*
-P1-01 → P1-02 → P1-03 → P1-04/05 ; P1-06 → P1-07 → P1-08 ; P1-09 integrates UI
+Owner Decisions D-1, D-2, D-10 (Option B: Contract Security Analysis SaaS)
+ ├─ P0-02 → P0-06 (retire demo: suspend Render service & decommission demo serving)
+ ├─ P0-03 → P0-04 (Engine W research benchmark completed; P0-05 & P2-09 dropped)
+ ├─ P0-13 → P0-08 → P0-09 → P0-10 (docs truth pass → repo consolidation → CI/tests)
+ └─ P0-07 → P0-14 → P0-11 → P0-12 (platform skeleton → Postgres queue → auth → tenancy)
+          └─────────────────────────────────────▶ P1-* (Engine C SaaS MVP)
+P1-01 → P1-02 (Engine C Worker) → P1-03 → P1-04/05 ; P1-06 → P1-07 → P1-08 ; P1-09 integrates UI
 P2-* builds on P1-02/03/05/11 ; P3-* on P2 and real customer demand
 ```
 
@@ -1448,21 +1466,17 @@ Goal: honest, stable, tested baseline; durable scanning and persistence; authent
 - **Acceptance:** training run is reproducible from a recorded command + manifest; metrics come from held-out data and are stored with the artifact; production export fails if real datasets are missing; the dashboard/README quote only these metrics.
 - **Security:** dataset provenance and license checks; no customer data used for training without consent.
 
-### P0-05 Artifact integrity and safe model loading — **Medium**
-- **Priority:** P0 (V-18)
-- **Business value:** Eliminates a code-execution path from tampered artifacts.
-- **Depends on:** P0-04.
-- **Steps:** produce a manifest of `name → sha256 → format → model_version`; verify hashes (and signature or pinned manifest hash) **before** deserializing; load only allowlisted names (stop loading "every `*.joblib`"); prefer non-pickle formats (XGBoost native, ONNX/skops, torch `state_dict` with `weights_only`); fetch artifacts from controlled storage at deploy time rather than git for production.
-- **Acceptance:** modified artifact → load refused with an alert; unlisted file ignored; unit test covers both.
-- **Security:** supply-chain integrity; least privilege for the model bucket.
+### P0-05 Artifact integrity and safe model loading — **DROPPED (D-1 Option B)**
+- **Status:** **DROPPED by D-1 Option B** (On 2026-10-16, the repository owner decided Option B: Contract security analysis [Engine C] is the sole product offering. Engine W is retired from production serving and commercial delivery, staying in the repo as a research benchmark only. Artifact integrity manifests and safe model loading for legacy pickle models are no longer needed for commercial delivery; legacy model artifacts in `exported_models/` remain static research files only).
 
-### P0-06 Interim hardening of the currently deployed demo — **Medium**
-- **Priority:** P0 (V-16, V-17, V-19, V-22; H.5)
-- **Business value:** Reduces live exposure while the real backend is built.
-- **Depends on:** P0-02.
-- **Steps:** restrict CORS to the dashboard origin; enforce request-body limit; threaded/ASGI serving or a proxy with timeouts/concurrency limits; wrap handlers with validation and consistent JSON errors (invalid JSON → 400; wrong types → 422); enum-validate `blockchain`; checksum-validate addresses; stop echoing arbitrary strings; replace `innerHTML` with `textContent`; run containers as non-root; add a visible "non-commercial research demo" banner. **If the demo is not needed, take it offline instead.**
-- **Acceptance:** oversize/invalid/odd-type request tests pass; CORS test from a foreign origin fails; XSS payload in `blockchain` is inert.
-- **Security:** direct mitigation of V-16/17/19/22.
+### P0-06 Retire the deployed demo and website demo — **Small / REPLACED (D-1 Option B)**
+- **Status:** **REPLACED WITH RETIRE THE DEMO** (On 2026-10-16, per owner decision D-1 Option B, interim hardening of the legacy demo is dropped. Instead, take down the deployed demo and the website demo from the deliverable: the owner suspends the Render service; repository consolidation in P0-08 decommissions live demo serving while preserving research code, data loaders, evaluation code, tests, and documentation).
+- **Priority:** P0 (Decommissioning deliverable)
+- **Business value:** Eliminates live security exposure and brand confusion from hosting an unhardened research demo.
+- **Depends on:** D-1 Option B.
+- **Steps:** Owner suspends Render service; repo consolidation in P0-08 archives/quarantines demo assets and removes live hosting configurations; docs updated in P0-13 to state Engine W is research-only.
+- **Acceptance:** Deployed Render service suspended; no public unauthenticated endpoint remains live; website demo marked retired.
+- **Security:** direct mitigation of V-16/17/19/22 by retiring public endpoints.
 
 ### P0-07 Backend skeleton and persistence baseline — **Large**
 - **Priority:** P0
@@ -1702,11 +1716,8 @@ Goal: embed in developer workflows, detect change over time, validate findings d
 - **Acceptance:** limitations block remains non-removable; mapping IDs validated against a curated list; golden tests extended.
 - **Security:** share-link policy controls (org-level disable, default expiry).
 
-### P2-09 Engine W v2 (conditional on D-1 option A/C): real signals end to end — **Extra Large**
-- **Priority:** P2 (only if Engine W is retained and licensing resolved) · **Value:** Makes wallet risk a real product instead of a demo. · **Depends:** P0-04/05, data licensing (D-10), an on-chain data source decision **[U]**.
-- **Steps:** BTC transaction ingestion via an indexer or node; build per-address features from real data instead of manual inputs; wire clustering, tracing, peel/fan heuristics (rewritten for scale, V-14) and anomaly scoring against a **stored reference population**; serve the GNN only if validated on real graphs; calibration study and model card update; show evidence as real subgraphs in the UI; expand to other chains **only** with chain-specific models/data.
-- **Acceptance:** every displayed signal traceable to computed data; calibration curve published; no signal appears for chains without a validated model; performance targets set from measurements.
-- **Security:** ingestion hardening; data-license compliance; avoid de-anonymization overclaims — heuristic clustering is labeled as heuristic with known failure modes (e.g., CoinJoin).
+### P2-09 Engine W v2: real signals end to end — **DROPPED (D-1 Option B)**
+- **Status:** **DROPPED by D-1 Option B** (On 2026-10-16, the repository owner decided Option B: Contract security analysis [Engine C] is the product. Engine W stays in the repo as a research benchmark only: not served, not marketed, not part of any commercial offering. Building live Bitcoin node ingestion, peel-chain tracking, and real-time GNN inference pipelines is dropped from the roadmap).
 
 ### P2-10 Public API expansion, CLI, and CI integrations — **Medium**
 - **Priority:** P2 · **Value:** Developer adoption. · **Depends:** P1-11.
@@ -1885,18 +1896,18 @@ The MVP is **not** "done" until the P0 integrity, isolation, and sandbox criteri
 
 ## Appendix B — Decisions required from the owner
 
-| ID | Decision | Needed by | Recommended default |
-|---|---|---|---|
-| D-1 | Product scope: contract analysis + wallet risk (A), contract only (B), wallet only (C) | P0-01 | A |
-| D-2 | License/commercialization path (written permission, relicense, or remain non-commercial) | P0-01 | Resolve before any paid launch; counsel review |
-| D-3 | Backend framework (FastAPI vs Django) | before P0-07 | FastAPI; choose Django if built-in admin/auth outweighs typed-async benefits |
-| D-4 | Hosting for sandboxed workers (must support the chosen isolation runtime) | before P1-02 | Infrastructure that supports user-space-kernel/microVM isolation |
-| D-5 | Billing provider and tax/invoicing model (e.g., merchant-of-record) given the operating entity's jurisdiction | before P1-08 | Hosted checkout with tax handled by provider/MoR |
-| D-6 | AI provider(s) and customer-data policy (no training on customer code; opt-out; BYO-key later) | before P1-10 | Provider-neutral interface; org-level opt-out |
-| D-7 | Auth: first-party vs managed IdP | before P0-11 | First-party + OAuth/TOTP; managed if speed/SSO needs dominate |
-| D-8 | Frontend framework | before P1-09 | Vite + React + TypeScript |
-| D-9 | Offer human-led audits/certification? (separate product, separate liability) | before any badge/"audited" language | No — automated results never carry certification |
-| D-10 | Dataset licensing outcome and whether Engine W models may be commercialized | P0-01/P0-04 | If unclear, keep Engine W non-commercial/research |
+| ID | Decision | Needed by | Recommended default | Status & Owner Decision (2026-10-16) |
+|---|---|---|---|---|
+| **D-1** | Product scope: contract analysis + wallet risk (A), contract only (B), wallet only (C) | P0-01 | A | **DECIDED (2026-10-16)**: **Option B**. Contract security analysis (Engine C) is the product. Engine W (wallet risk) stays in the repo as a research benchmark only: not served, not marketed, not part of any commercial offering. |
+| **D-2** | License/commercialization path (written permission, relicense, or remain non-commercial) | P0-01 | Resolve before any paid launch; counsel review | **DECIDED (2026-10-16)**: The LICENSE file stays unchanged for now. Resolving commercial licensing is required before any paid launch and is the copyright holder's decision. Do not edit LICENSE. |
+| **D-3** | Backend framework (FastAPI vs Django) | before P0-07 | FastAPI; choose Django if built-in admin/auth outweighs typed-async benefits | **OPEN** (Appendix B default: FastAPI) |
+| **D-4** | Hosting for sandboxed workers (must support the chosen isolation runtime) | before P1-02 | Infrastructure that supports user-space-kernel/microVM isolation | **OPEN** (Appendix B default) |
+| **D-5** | Billing provider and tax/invoicing model (e.g., merchant-of-record) given the operating entity's jurisdiction | before P1-08 | Hosted checkout with tax handled by provider/MoR | **OPEN** (Appendix B default) |
+| **D-6** | AI provider(s) and customer-data policy (no training on customer code; opt-out; BYO-key later) | before P1-10 | Provider-neutral interface; org-level opt-out | **OPEN** (Appendix B default) |
+| **D-7** | Auth: first-party vs managed IdP | before P0-11 | First-party + OAuth/TOTP; managed if speed/SSO needs dominate | **OPEN** (Appendix B default) |
+| **D-8** | Frontend framework | before P1-09 | Vite + React + TypeScript | **OPEN** (Appendix B default) |
+| **D-9** | Offer human-led audits/certification? (separate product, separate liability) | before any badge/"audited" language | No — automated results never carry certification | **OPEN** (Appendix B default) |
+| **D-10** | Dataset licensing outcome and whether Engine W models may be commercialized | P0-01/P0-04 | If unclear, keep Engine W non-commercial/research | **DECIDED (2026-10-16)**: Engine W and the BitcoinHeist/Elliptic datasets stay research-only and non-commercial until the dataset terms are checked. |
 
 ## Appendix C — Assumptions, unknowns, and limits
 
