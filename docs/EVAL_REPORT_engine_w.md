@@ -12,11 +12,11 @@ This report presents the complete held-out evaluation results for **Engine W** o
 3. **Leave-Family-Out**: Evaluated across 6 eligible malware families ($\ge 100$ positive addresses) against a shared held-out 20% sample of benign addresses.
 
 ### Primary Scientific Findings
-1. **Temporal Non-Stationarity & Performance Floor**: On the Forward Temporal Holdout split (test prevalence 2.56%), all models exhibit very low absolute PR-AUC. The best-performing model, **XGBoost**, achieves a test PR-AUC of **0.0318** (95% CI: `[0.0311, 0.0325]`, 1.24x lift over base rate), followed by **Random Forest** at **0.0314** (95% CI: `[0.0307, 0.0321]`, 1.22x lift), and `rule_income` at **0.0287** (95% CI: `[0.0282, 0.0291]`, 1.12x lift). Neural Net (`deep_mlp`) achieves **0.0272** (95% CI: `[0.0267, 0.0277]`, 1.06x lift). Over 96% of transactions flagged at operational decision thresholds in 2016–2017 are false positives.
-2. **Grouped CV vs. Temporal Divergence**: In contrast to the temporal split, 5-Fold Stratified Group K-Fold produces PR-AUCs of **0.1221** (Random Forest, 8.60x lift) and **0.1219** (XGBoost, 8.58x lift), roughly 8-9x higher than the base rate (0.0142). Grouped CV pools transactions across all years (2011–2017), allowing models to exploit contemporaneous patterns within known malware campaigns across different addresses. When evaluated forward in time against unobserved future campaigns, this apparent advantage degrades substantially.
-3. **Operational Threshold Transfer Breakdown**: Operational decision thresholds selected on the 2015 validation set ($\tau^*$) fail to transfer reliably to the 2016–2017 test set due to severe distribution shift. For XGBoost, the validation-selected threshold ($\tau^* = 0.74$) collapses test-set recall to just **7.96%** (precision 3.01%, F1 0.0437), which scores **strictly below the trivial 'flag everything' rule ($F_1 = 0.04998$)**. Similarly, Deep MLP at its validated threshold ($\tau^* = 0.03$) collapses recall to 11.55% with $F_1 = 0.0322$, also scoring below flag-everything.
-4. **Linear Baseline Breakdown**: The linear model (**Logistic Regression**) fails completely on temporal holdout, achieving a test PR-AUC of **0.0243** (95% CI: `[0.0238, 0.0248]`, 0.95x lift), performing **strictly worse than the naive base-rate predictor** (PR-AUC 0.0256, 95% CI: `[0.0252, 0.0261]`).
-5. **Pre-Registered Decision Gate Verdict (§A2.2)**: Under the pre-registered mathematical criterion ($\text{CI}_{\text{low}}(\text{candidate}) > \text{CI}_{\text{high}}(\text{best\_baseline})$), **Random Forest** and **XGBoost** are formally designated 'Better overall' because their 95% bootstrap intervals strictly exceed the best baseline on both splits. However, this is strictly a mathematical statement about evaluation sampling uncertainty; the temporal gain is modest (+0.0062 PR-AUC), and nothing here demonstrates generalization to unseen campaigns. **Decision Tree** and **Deep MLP** pass on CV but fail on Temporal Holdout, receiving the verdict: *'Split-specific improvement; fails cross-regime superiority criterion. Generalization not established.'*
+1. **Temporal Non-Stationarity & Performance Floor**: On the Forward Temporal Holdout split (test prevalence 2.56%), all models exhibit very low absolute PR-AUC. The best-performing model, **XGBoost**, achieves a test PR-AUC of **0.0318** (95% CI: `[0.0311, 0.0325]`, 1.24x lift over base rate), followed by **Random Forest** at **0.0314** (95% CI: `[0.0307, 0.0321]`, 1.22x lift), and `rule_income` at **0.0287** (95% CI: `[0.0282, 0.0291]`, 1.12x lift). Neural Net (`deep_mlp`) achieves **0.0272** (95% CI: `[0.0267, 0.0277]`, 1.06x lift). Over 96% of address-day records flagged at operational decision thresholds in 2016–2017 are false alarms.
+2. **Grouped CV vs. Temporal Divergence**: In contrast to the temporal split, 5-Fold Stratified Group K-Fold produces PR-AUCs of **0.1221** (Random Forest, 8.60x lift) and **0.1219** (XGBoost, 8.58x lift), roughly 8-9x higher than the base rate (0.0142). Grouped CV pools address-day records across all years (2011–2017), allowing models to exploit contemporaneous patterns within known malware campaigns across different addresses. When evaluated forward in time against unobserved future campaigns, this apparent advantage degrades substantially.
+3. **Operational Threshold Transfer Breakdown**: Operational decision thresholds selected on the 2015 validation set ($\tau^*$) fail to transfer reliably to the 2016–2017 test set due to severe distribution shift. For XGBoost, the validation-selected threshold ($\tau^* = 0.74$) yields test recall of **7.96%**, precision of **3.01%**, and false-alarm share of **96.99%** ($F_1 = 0.0437$, which scores strictly below the trivial 'flag everything' rule of $F_1 = 0.04998$). Similarly, Deep MLP at its validated threshold ($\tau^* = 0.03$) yields recall of **11.55%**, precision of **1.87%**, and false-alarm share of **98.13%** ($F_1 = 0.0322$).
+4. **Linear Baseline Breakdown**: The linear model (**Logistic Regression**) fails on temporal holdout, achieving a test PR-AUC of **0.0243** (95% CI: `[0.0238, 0.0248]`, 0.95x lift), performing **strictly worse than the naive base-rate predictor** (PR-AUC 0.0256, 95% CI: `[0.0252, 0.0261]`).
+5. **Pre-Registered Decision Gate Verdict (§A2.2)**: Under the pre-registered mathematical criterion ($\text{CI}_{\text{low}}(\text{candidate}) > \text{CI}_{\text{high}}(\text{best\_baseline})$), **Random Forest** and **XGBoost** are formally designated 'Better overall' because their 95% bootstrap intervals strictly exceed the best baseline on both splits. However, this is strictly a mathematical statement about evaluation sampling uncertainty; the temporal gain is modest (+0.0062 PR-AUC over base rate, +0.0031 over single-feature income heuristic), and false-alarm shares remain 96.6%–97.0%. **Decision Tree** and **Deep MLP** pass on CV but fail on Temporal Holdout, receiving the verdict: *'Split-specific improvement; fails cross-regime superiority criterion. Generalization not established.'*
 
 ### Provenance & Audit Metadata
 
@@ -43,10 +43,10 @@ This report presents the complete held-out evaluation results for **Engine W** o
 ### 2.1 Computation of Positive Addresses Across Splits
 To ensure statistical integrity, all address counts in this report are computed strictly as unique address identifiers:
 $$\text{Positive Addresses} = \left| \{ \text{address} \mid y_i = 1 \} \right|$$
-In the overall dataset of 2,916,697 rows, there are **41,413 positive rows** spanning **20,849 unique positive addresses** (averaging ~1.99 transactions per ransomware address).
+In the overall dataset of 2,916,697 rows, there are **41,413 positive rows** spanning **20,849 unique positive addresses** (averaging ~1.99 address-day records per ransomware address).
 
 ### 2.2 Forward Temporal Holdout Split
-In the temporal split, transactions are partitioned chronologically. To prevent temporal lookahead leakage, all addresses observed during the training period (2011–2014) were strictly purged from the 2015 validation set (8,053 addresses purged) and from the 2016–2017 test set (9,668 addresses purged).
+In the temporal split, address-day records are partitioned chronologically. To prevent temporal lookahead leakage, all addresses observed during the training period (2011–2014) were strictly purged from the 2015 validation set (8,053 addresses purged) and from the 2016–2017 test set (9,668 addresses purged).
 
 | Partition | Total Rows | Unique Addresses | Positive Rows | Positive Addresses | Prevalence (Base Rate) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -62,7 +62,7 @@ In the temporal split, transactions are partitioned chronologically. To prevent 
 > The 2015 post-purge validation set contains **489 positive addresses**, which falls strictly below the pre-registered threshold of $N = 500$ required by §A1.3/§A2.4 for fitting post-hoc probability calibrators. Consequently, per protocol rules, no post-hoc calibrators were fitted on the temporal split, and all model scores remain explicitly designated `'Model score (uncalibrated)'`.
 
 ### 2.3 Temporal Positive Family Composition Before and After Purge
-The distribution of positive ransomware families reveals a near-total campaign turnover between training and testing periods:
+The distribution of positive ransomware families reveals near-total campaign turnover between training and testing periods:
 
 | Cohort | Top Malware Families | Total Positive Rows | Total Positive Addrs | Key Observation |
 | :--- | :--- | :--- | :--- | :--- |
@@ -121,39 +121,46 @@ All models were trained on 2011–2014, tuned on 2015 validation to select opera
 | **`xgboost`** | **0.031801** | `[0.031136, 0.032530]` | **1.24x** | 0.614020 | `[0.610685, 0.617330]` | 0.260511 | `[0.260083, 0.261000]` |
 
 #### Effect Size Analysis
-On the temporal split, the baseline prevalence is $\pi = 0.025631$. Single-feature rule `rule_income` provides a **1.12x lift** over base rate. Complex ensemble models provide minimal marginal advantage: `random_forest` achieves **1.22x lift** (+0.0057 PR-AUC) and `xgboost` achieves **1.24x lift** (+0.0062 PR-AUC). Neural Net (`deep_mlp`) achieves **1.06x lift**, falling below simple heuristic `rule_income`. The linear model (`logistic_regression`) experiences complete sign inversion, achieving **0.95x lift** (performing worse than the constant base-rate predictor).
+On the temporal split, baseline prevalence is $\pi = 0.025631$. Single-feature rule `rule_income` provides a **1.12x lift** over base rate. Complex ensemble models provide minimal marginal advantage: `random_forest` achieves **1.22x lift** (+0.0057 PR-AUC over base rate; +0.0027 over `rule_income`) and `xgboost` achieves **1.24x lift** (+0.0062 PR-AUC over base rate; +0.0031 over `rule_income`). Neural Net (`deep_mlp`) achieves **1.06x lift**, falling below heuristic `rule_income`. The linear model (`logistic_regression`) experiences complete sign inversion, achieving **0.95x lift** (performing worse than the constant base-rate predictor).
 
 #### Operational Threshold-Transfer Finding
 Operational decision thresholds $\tau^*$ (maximizing $F_1$) and $\tau_{80}$ (targeting recall $\ge 80\%$) were selected strictly on 2015 validation data and evaluated on 2016–2017 test data. The retrospective test oracle threshold ($\tau_{\text{oracle}}$) is reported as a diagnostic.
 
-| Model | Val $\tau^*$ | Test Precision | Test Recall | Test $F_1$ | Trivial Flag-All $F_1$ | Oracle $\tau^*$ | Oracle Max $F_1$ | Threshold Transfer Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `base_rate` | 0.01 | 0.0256 | 1.0000 | **0.0500** | 0.0500 | 0.01 | **0.0500** | Above Flag-All |
-| `rule_looped` | 0.01 | 0.0256 | 1.0000 | **0.0500** | 0.0500 | 0.01 | **0.0500** | Above Flag-All |
-| `rule_count` | 0.01 | 0.0256 | 1.0000 | **0.0500** | 0.0500 | 0.01 | **0.0500** | Above Flag-All |
-| `rule_income` | 0.32 | 0.0287 | 0.9967 | **0.0557** | 0.0500 | 0.32 | **0.0557** | Above Flag-All |
-| `logistic_regression` | 0.32 | 0.0283 | 0.9643 | **0.0550** | 0.0500 | 0.43 | **0.0560** | Above Flag-All |
-| `decision_tree` | 0.3 | 0.0309 | 0.9858 | **0.0599** | 0.0500 | 0.4 | **0.0609** | Above Flag-All |
-| `deep_mlp` | 0.03 | 0.0187 | 0.1155 | **0.0322** | 0.0500 | 0.01 | **0.0622** | Below Flag-All |
-| `random_forest` | 0.37 | 0.0336 | 0.8222 | **0.0645** | 0.0500 | 0.49 | **0.0684** | Above Flag-All |
-| `xgboost` | 0.74 | 0.0301 | 0.0796 | **0.0437** | 0.0500 | 0.56 | **0.0686** | Below Flag-All |
+| Model | Val $\tau^*$ | Test Precision | Test Recall | False-Alarm Share | Test $F_1$ | Trivial Flag-All $F_1$ | Oracle $\tau^*$ | Oracle Max $F_1$ | Threshold Transfer Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `base_rate` | 0.01 | 0.0256 | 1.0000 | 97.44% | **0.0500** | 0.0500 | 0.01 | **0.0500** | Above Flag-All |
+| `rule_looped` | 0.01 | 0.0256 | 1.0000 | 97.44% | **0.0500** | 0.0500 | 0.01 | **0.0500** | Above Flag-All |
+| `rule_count` | 0.01 | 0.0256 | 1.0000 | 97.44% | **0.0500** | 0.0500 | 0.01 | **0.0500** | Above Flag-All |
+| `rule_income` | 0.32 | 0.0287 | 0.9967 | 97.13% | **0.0557** | 0.0500 | 0.32 | **0.0557** | Above Flag-All |
+| `logistic_regression` | 0.32 | 0.0283 | 0.9643 | 97.17% | **0.0550** | 0.0500 | 0.43 | **0.0560** | Above Flag-All |
+| `decision_tree` | 0.3 | 0.0309 | 0.9858 | 96.91% | **0.0599** | 0.0500 | 0.4 | **0.0609** | Above Flag-All |
+| `deep_mlp` | 0.03 | 0.0187 | 0.1155 | 98.13% | **0.0322** | 0.0500 | 0.01 | **0.0622** | Below Flag-All |
+| `random_forest` | 0.37 | 0.0336 | 0.8222 | 96.64% | **0.0645** | 0.0500 | 0.49 | **0.0684** | Above Flag-All |
+| `xgboost` | 0.74 | 0.0301 | 0.0796 | 96.99% | **0.0437** | 0.0500 | 0.56 | **0.0686** | Below Flag-All |
 
 > [!IMPORTANT]
-> **Threshold Transfer Breakdown**: For **`xgboost`**, the validation-selected threshold ($\tau^* = 0.74$) collapses test-set recall to **7.96%**, yielding a test $F_1$ of **0.0437**, which is **strictly below the trivial 'flag everything' rule ($F_1 = 0.04998$)**. Similarly, for **`deep_mlp`**, the validated threshold ($\tau^* = 0.03$) collapses recall to **11.55%**, yielding a test $F_1$ of **0.0322**, also far below flag-everything. When thresholds are chosen with test oracle knowledge, XGBoost reaches $F_1 = 0.0686$ and Deep MLP reaches $F_1 = 0.0622$, confirming that the ranking signal exists but cannot be operationalized using static historical thresholds.
+> **Threshold Transfer Breakdown**: For **`xgboost`**, the validation-selected threshold ($\tau^* = 0.74$) reduces test-set recall to **7.96%**, Precision to **3.01%**, and False-Alarm Share to **96.99%** (yielding test $F_1 = 0.0437$, strictly below the trivial flag-everything rule $F_1 = 0.04998$). For **`deep_mlp`**, the validated threshold ($\tau^* = 0.03$) reduces recall to **11.55%**, Precision to **1.87%**, and False-Alarm Share to **98.13%** ($F_1 = 0.0322$). When thresholds are selected with test oracle knowledge, XGBoost reaches $F_1 = 0.0686$ (recall 58.03%, precision 3.65%, false-alarm share 96.35%) and Deep MLP reaches $F_1 = 0.0622$ (recall 71.75%, precision 3.25%, false-alarm share 96.75%), confirming that while ranking signal exists, it cannot be operationalized using static historical thresholds.
 
-#### Temporal Breakdown: 2016 vs. 2017 Cohort Degradation
+#### Temporal Breakdown: 2016 vs. 2017 Cohorts (Lift Comparison)
 
-| Model | 2016 PR-AUC | 2016 ROC-AUC | 2016 $F_1$ (at $\tau^*$) | 2017 PR-AUC | 2017 ROC-AUC | 2017 $F_1$ (at $\tau^*$) | Performance Trajectory |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `base_rate` | 0.041520 | 0.500000 | 0.0797 | 0.009477 | 0.500000 | 0.0188 | Severe drop in 2017 (-77.2%) |
-| `rule_looped` | 0.040299 | 0.465351 | 0.0797 | 0.009328 | 0.488621 | 0.0188 | Severe drop in 2017 (-76.9%) |
-| `rule_count` | 0.039897 | 0.477326 | 0.0797 | 0.008882 | 0.458760 | 0.0188 | Severe drop in 2017 (-77.7%) |
-| `rule_income` | 0.046321 | 0.554049 | 0.0886 | 0.010604 | 0.553596 | 0.0210 | Severe drop in 2017 (-77.1%) |
-| `logistic_regression` | 0.039419 | 0.509154 | 0.0873 | 0.009957 | 0.551925 | 0.0211 | Severe drop in 2017 (-74.7%) |
-| `decision_tree` | 0.043910 | 0.536520 | 0.0945 | 0.011474 | 0.583691 | 0.0227 | Severe drop in 2017 (-73.9%) |
-| `deep_mlp` | 0.045163 | 0.572741 | 0.0545 | 0.009883 | 0.563677 | 0.0079 | Severe drop in 2017 (-78.1%) |
-| `random_forest` | 0.050236 | 0.609618 | 0.1016 | 0.011870 | 0.624010 | 0.0247 | Severe drop in 2017 (-76.4%) |
-| `xgboost` | 0.052345 | 0.616570 | 0.0691 | 0.011072 | 0.604520 | 0.0058 | Severe drop in 2017 (-78.8%) |
+Because PR-AUC is unnormalized and mathematically bounded below by the evaluation set's base rate, comparing raw PR-AUC across cohorts with differing prevalence is statistically invalid:
+- **2016 Test Cohort**: 372,784 rows, 15,478 positive rows (14,062 positive addresses), base rate $\pi = 0.041520$ (4.152%)
+- **2017 Test Cohort**: 366,665 rows, 3,475 positive rows (3,328 positive addresses), base rate $\pi = 0.009477$ (0.948%)
+Prevalence in 2017 is 77.2% lower than in 2016. When evaluating model discriminative quality across time, the meaningful metric is **lift over that year's base rate** ($\text{Lift} = \text{PR-AUC} / \pi$):
+
+| Model | 2016 PR-AUC | 2016 Base Rate | 2016 Lift | 2016 ROC-AUC | 2017 PR-AUC | 2017 Base Rate | 2017 Lift | 2017 ROC-AUC |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `base_rate` | 0.041520 | 0.041520 | **1.00x** | 0.500000 | 0.009477 | 0.009477 | **1.00x** | 0.500000 |
+| `rule_looped` | 0.040299 | 0.041520 | **0.97x** | 0.465351 | 0.009328 | 0.009477 | **0.98x** | 0.488621 |
+| `rule_count` | 0.039897 | 0.041520 | **0.96x** | 0.477326 | 0.008882 | 0.009477 | **0.94x** | 0.458760 |
+| `rule_income` | 0.046321 | 0.041520 | **1.12x** | 0.554049 | 0.010604 | 0.009477 | **1.12x** | 0.553596 |
+| `logistic_regression` | 0.039419 | 0.041520 | **0.95x** | 0.509154 | 0.009957 | 0.009477 | **1.05x** | 0.551925 |
+| `decision_tree` | 0.043910 | 0.041520 | **1.06x** | 0.536520 | 0.011474 | 0.009477 | **1.21x** | 0.583691 |
+| `deep_mlp` | 0.045163 | 0.041520 | **1.09x** | 0.572741 | 0.009883 | 0.009477 | **1.04x** | 0.563677 |
+| `random_forest` | 0.050236 | 0.041520 | **1.21x** | 0.609618 | 0.011870 | 0.009477 | **1.25x** | 0.624010 |
+| `xgboost` | 0.052345 | 0.041520 | **1.26x** | 0.616570 | 0.011072 | 0.009477 | **1.17x** | 0.604520 |
+
+When evaluated as lift over each cohort's respective base rate, model discrimination is stable across both years: `rule_income` provides exactly 1.12x lift in both 2016 and 2017; `random_forest` achieves 1.21x lift in 2016 and 1.25x in 2017; `xgboost` achieves 1.26x in 2016 and 1.17x in 2017; and `deep_mlp` achieves 1.09x in 2016 and 1.04x in 2017. The apparent drop in raw PR-AUC between 2016 and 2017 is mathematically driven by the 77.2% reduction in positive class prevalence, rather than algorithmic degradation.
 
 #### Multi-Seed Stability for Stochastic Models (Seeds 42, 43, 44)
 In accordance with §A1.4, stochastic models were evaluated across three training random seeds on the temporal split to measure algorithmic variance:
@@ -183,6 +190,9 @@ Evaluated across 5 folds grouped strictly by address (seed 42). Metrics are comp
 | **`random_forest`** | **0.122071** | `[0.116926, 0.127069]` | **8.60x** | 0.824678 | `[0.814881, 0.832779]` | 0.159344 | 0.80 | *0.1993* |
 | **`xgboost`** | **0.121859** | `[0.116774, 0.126916]` | **8.58x** | 0.831906 | `[0.822776, 0.839553]` | 0.167273 | 0.84 | *0.1989* |
 
+> [!NOTE]
+> **Per-Fold Cross-Validation Metrics Note**: Individual per-fold PR-AUC and ROC-AUC metrics were not stored in the evaluation checkpoints. In accordance with EVAL_PROTOCOL §A1.1 and scikit-learn standard practice for imbalanced group cross-validation, predictions were pooled across all 5 folds to evaluate unified out-of-fold discrimination and compute 1,000 address-cluster bootstrap draws on the full 2,916,697-row partition.
+
 #### Grouped CV Effect Size Analysis
 In Grouped CV, `logistic_regression` achieves **1.53x lift** (PR-AUC 0.0217), `decision_tree` achieves **2.39x lift** (PR-AUC 0.0339), `deep_mlp` achieves **4.98x lift** (PR-AUC 0.0707), and tree ensembles (`random_forest`, `xgboost`) achieve **8.58x–8.60x lift** (PR-AUC ~0.122).
 
@@ -191,7 +201,50 @@ In Grouped CV, `logistic_regression` achieves **1.53x lift** (PR-AUC 0.0217), `d
 ### 3.3 Leave-Family-Out Evaluation
 Evaluated across the 6 eligible malware families ($\ge 100$ positive addresses) paired with the shared 20% held-out white address cohort (522,000+ addresses, 575,000+ rows). Confidence intervals were computed via 1,000 address-cluster bootstrap draws.
 
-#### Family: `princetonCerber` (Test Positives: 9,177 Addrs [9,223 Rows], Base Rate: 1.5786%)
+#### Leave-Family-Out Cross-Family Summary Table
+
+| Malware Family | Base Rate | Pos Addrs | Pos Rows | Model | PR-AUC (Point) | 95% Bootstrap CI | Lift over Base Rate | ROC-AUC |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `princetonCerber` | 1.579% | 9,177 | 9,223 | `base_rate` | 0.015786 | `[0.015456, 0.016089]` | **1.00x** | 0.5000 |
+| `princetonCerber` | 1.579% | 9,177 | 9,223 | `rule_looped` | 0.016283 | `[0.015949, 0.016600]` | **1.03x** | 0.5155 |
+| `princetonCerber` | 1.579% | 9,177 | 9,223 | `rule_count` | 0.015833 | `[0.015498, 0.016148]` | **1.00x** | 0.5015 |
+| `princetonCerber` | 1.579% | 9,177 | 9,223 | `rule_income` | 0.022243 | `[0.021778, 0.022667]` | **1.41x** | 0.6474 |
+| `princetonCerber` | 1.579% | 9,177 | 9,223 | `logistic_regression` | 0.017318 | `[0.016916, 0.017710]` | **1.10x** | 0.5838 |
+| `princetonCerber` | 1.579% | 9,177 | 9,223 | `xgboost` | 0.019574 | `[0.019074, 0.020067]` | **1.24x** | 0.6153 |
+| `princetonLocky` | 1.139% | 6,584 | 6,625 | `base_rate` | 0.011390 | `[0.011117, 0.011667]` | **1.00x** | 0.5000 |
+| `princetonLocky` | 1.139% | 6,584 | 6,625 | `rule_looped` | 0.011652 | `[0.011373, 0.011938]` | **1.02x** | 0.5113 |
+| `princetonLocky` | 1.139% | 6,584 | 6,625 | `rule_count` | 0.011228 | `[0.010961, 0.011507]` | **0.99x** | 0.4927 |
+| `princetonLocky` | 1.139% | 6,584 | 6,625 | `rule_income` | 0.016459 | `[0.016069, 0.016882]` | **1.45x** | 0.6525 |
+| `princetonLocky` | 1.139% | 6,584 | 6,625 | `logistic_regression` | 0.011225 | `[0.010938, 0.011553]` | **0.99x** | 0.5390 |
+| `princetonLocky` | 1.139% | 6,584 | 6,625 | `xgboost` | 0.029971 | `[0.028968, 0.031096]` | **2.63x** | 0.7706 |
+| `paduaCryptoWall` | 2.109% | 1,894 | 12,390 | `base_rate` | 0.021093 | `[0.019250, 0.023020]` | **1.00x** | 0.5000 |
+| `paduaCryptoWall` | 2.109% | 1,894 | 12,390 | `rule_looped` | 0.021243 | `[0.019430, 0.023186]` | **1.01x** | 0.5036 |
+| `paduaCryptoWall` | 2.109% | 1,894 | 12,390 | `rule_count` | 0.021028 | `[0.019202, 0.022949]` | **1.00x** | 0.4984 |
+| `paduaCryptoWall` | 2.109% | 1,894 | 12,390 | `rule_income` | 0.024248 | `[0.022165, 0.026368]` | **1.15x** | 0.5637 |
+| `paduaCryptoWall` | 2.109% | 1,894 | 12,390 | `logistic_regression` | 0.024974 | `[0.021880, 0.030187]` | **1.18x** | 0.5740 |
+| `paduaCryptoWall` | 2.109% | 1,894 | 12,390 | `xgboost` | 0.036617 | `[0.032599, 0.041574]` | **1.74x** | 0.6900 |
+| `montrealCryptoLocker` | 1.594% | 1,509 | 9,315 | `base_rate` | 0.015941 | `[0.013418, 0.019040]` | **1.00x** | 0.5000 |
+| `montrealCryptoLocker` | 1.594% | 1,509 | 9,315 | `rule_looped` | 0.016311 | `[0.013729, 0.019424]` | **1.02x** | 0.5115 |
+| `montrealCryptoLocker` | 1.594% | 1,509 | 9,315 | `rule_count` | 0.017382 | `[0.014676, 0.020604]` | **1.09x** | 0.5411 |
+| `montrealCryptoLocker` | 1.594% | 1,509 | 9,315 | `rule_income` | 0.016651 | `[0.014259, 0.019502]` | **1.04x** | 0.5212 |
+| `montrealCryptoLocker` | 1.594% | 1,509 | 9,315 | `logistic_regression` | 0.021426 | `[0.018383, 0.025384]` | **1.34x** | 0.6039 |
+| `montrealCryptoLocker` | 1.594% | 1,509 | 9,315 | `xgboost` | 0.036298 | `[0.031562, 0.042100]` | **2.28x** | 0.6943 |
+| `montrealCryptXXX` | 0.419% | 1,354 | 2,419 | `base_rate` | 0.004189 | `[0.003923, 0.004451]` | **1.00x** | 0.5000 |
+| `montrealCryptXXX` | 0.419% | 1,354 | 2,419 | `rule_looped` | 0.004323 | `[0.004042, 0.004595]` | **1.03x** | 0.5156 |
+| `montrealCryptXXX` | 0.419% | 1,354 | 2,419 | `rule_count` | 0.004203 | `[0.003933, 0.004461]` | **1.00x** | 0.5017 |
+| `montrealCryptXXX` | 0.419% | 1,354 | 2,419 | `rule_income` | 0.006595 | `[0.006183, 0.006994]` | **1.57x** | 0.6827 |
+| `montrealCryptXXX` | 0.419% | 1,354 | 2,419 | `logistic_regression` | 0.005866 | `[0.005469, 0.006339]` | **1.40x** | 0.6494 |
+| `montrealCryptXXX` | 0.419% | 1,354 | 2,419 | `xgboost` | 0.007923 | `[0.007387, 0.008469]` | **1.89x** | 0.7503 |
+| `montrealDMALockerv3` | 0.062% | 143 | 354 | `base_rate` | 0.000615 | `[0.000386, 0.000925]` | **1.00x** | 0.5000 |
+| `montrealDMALockerv3` | 0.062% | 143 | 354 | `rule_looped` | 0.000628 | `[0.000395, 0.000945]` | **1.02x** | 0.5104 |
+| `montrealDMALockerv3` | 0.062% | 143 | 354 | `rule_count` | 0.000655 | `[0.000425, 0.000959]` | **1.06x** | 0.5296 |
+| `montrealDMALockerv3` | 0.062% | 143 | 354 | `rule_income` | 0.000579 | `[0.000357, 0.000878]` | **0.94x** | 0.4671 |
+| `montrealDMALockerv3` | 0.062% | 143 | 354 | `logistic_regression` | 0.000557 | `[0.000349, 0.000852]` | **0.91x** | 0.4915 |
+| `montrealDMALockerv3` | 0.062% | 143 | 354 | `xgboost` | 0.003577 | `[0.000967, 0.009108]` | **5.81x** | 0.7246 |
+
+#### Detailed Per-Family Breakdown
+
+##### Family: `princetonCerber` (Test Positives: 9,177 Addrs [9,223 Rows], Base Rate: 1.5786%)
 
 | Model | PR-AUC (Point) | PR-AUC 95% Bootstrap CI | Lift over Base Rate | ROC-AUC | Brier Score | Test Recall (at $\tau=0.5$) | Test Precision | Test $F_1$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -202,7 +255,7 @@ Evaluated across the 6 eligible malware families ($\ge 100$ positive addresses) 
 | `logistic_regression` | **0.017318** | `[0.016916, 0.017710]` | **1.10x** | 0.5838 | 0.2314 | 0.5855 | 0.0213 | 0.0410 |
 | `xgboost` | **0.019574** | `[0.019074, 0.020067]` | **1.24x** | 0.6153 | 0.1676 | 0.2805 | 0.0194 | 0.0362 |
 
-#### Family: `princetonLocky` (Test Positives: 6,584 Addrs [6,625 Rows], Base Rate: 1.1390%)
+##### Family: `princetonLocky` (Test Positives: 6,584 Addrs [6,625 Rows], Base Rate: 1.1390%)
 
 | Model | PR-AUC (Point) | PR-AUC 95% Bootstrap CI | Lift over Base Rate | ROC-AUC | Brier Score | Test Recall (at $\tau=0.5$) | Test Precision | Test $F_1$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -213,7 +266,7 @@ Evaluated across the 6 eligible malware families ($\ge 100$ positive addresses) 
 | `logistic_regression` | **0.011225** | `[0.010938, 0.011553]` | **0.99x** | 0.5390 | 0.2310 | 0.4248 | 0.0111 | 0.0217 |
 | `xgboost` | **0.029971** | `[0.028968, 0.031096]` | **2.63x** | 0.7706 | 0.1724 | 0.6392 | 0.0278 | 0.0533 |
 
-#### Family: `paduaCryptoWall` (Test Positives: 1,894 Addrs [12,390 Rows], Base Rate: 2.1093%)
+##### Family: `paduaCryptoWall` (Test Positives: 1,894 Addrs [12,390 Rows], Base Rate: 2.1093%)
 
 | Model | PR-AUC (Point) | PR-AUC 95% Bootstrap CI | Lift over Base Rate | ROC-AUC | Brier Score | Test Recall (at $\tau=0.5$) | Test Precision | Test $F_1$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -224,7 +277,7 @@ Evaluated across the 6 eligible malware families ($\ge 100$ positive addresses) 
 | `logistic_regression` | **0.024974** | `[0.021880, 0.030187]` | **1.18x** | 0.5740 | 0.2329 | 0.5349 | 0.0251 | 0.0480 |
 | `xgboost` | **0.036617** | `[0.032599, 0.041574]` | **1.74x** | 0.6900 | 0.1491 | 0.3329 | 0.0374 | 0.0672 |
 
-#### Family: `montrealCryptoLocker` (Test Positives: 1,509 Addrs [9,315 Rows], Base Rate: 1.5941%)
+##### Family: `montrealCryptoLocker` (Test Positives: 1,509 Addrs [9,315 Rows], Base Rate: 1.5941%)
 
 | Model | PR-AUC (Point) | PR-AUC 95% Bootstrap CI | Lift over Base Rate | ROC-AUC | Brier Score | Test Recall (at $\tau=0.5$) | Test Precision | Test $F_1$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -235,7 +288,7 @@ Evaluated across the 6 eligible malware families ($\ge 100$ positive addresses) 
 | `logistic_regression` | **0.021426** | `[0.018383, 0.025384]` | **1.34x** | 0.6039 | 0.2334 | 0.6432 | 0.0209 | 0.0405 |
 | `xgboost` | **0.036298** | `[0.031562, 0.042100]` | **2.28x** | 0.6943 | 0.1559 | 0.4413 | 0.0354 | 0.0656 |
 
-#### Family: `montrealCryptXXX` (Test Positives: 1,354 Addrs [2,419 Rows], Base Rate: 0.4189%)
+##### Family: `montrealCryptXXX` (Test Positives: 1,354 Addrs [2,419 Rows], Base Rate: 0.4189%)
 
 | Model | PR-AUC (Point) | PR-AUC 95% Bootstrap CI | Lift over Base Rate | ROC-AUC | Brier Score | Test Recall (at $\tau=0.5$) | Test Precision | Test $F_1$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -246,7 +299,7 @@ Evaluated across the 6 eligible malware families ($\ge 100$ positive addresses) 
 | `logistic_regression` | **0.005866** | `[0.005469, 0.006339]` | **1.40x** | 0.6494 | 0.2344 | 0.6875 | 0.0062 | 0.0123 |
 | `xgboost` | **0.007923** | `[0.007387, 0.008469]` | **1.89x** | 0.7503 | 0.1714 | 0.5486 | 0.0097 | 0.0191 |
 
-#### Family: `montrealDMALockerv3` (Test Positives: 143 Addrs [354 Rows], Base Rate: 0.0615%)
+##### Family: `montrealDMALockerv3` (Test Positives: 143 Addrs [354 Rows], Base Rate: 0.0615%)
 
 | Model | PR-AUC (Point) | PR-AUC 95% Bootstrap CI | Lift over Base Rate | ROC-AUC | Brier Score | Test Recall (at $\tau=0.5$) | Test Precision | Test $F_1$ |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -299,11 +352,14 @@ A model is designated **'Better overall'** only if this condition holds on **BOT
 | **`xgboost`** | PASS | PASS | **Better overall (passes both Temporal and Grouped CV)** |
 
 > [!CAUTION]
-> **Honest Scientific Interpretation of Verdicts**:
-> 1. **Confidence Interval Statement Only**: The designation 'Better overall' for Random Forest and XGBoost is strictly a formal mathematical property of non-overlapping 95% bootstrap confidence intervals on test PR-AUC. It does NOT mean the models are 'effective', 'accurate', or capable of reliable ransomware detection.
-> 2. **Small Temporal Margin**: The absolute performance gain on temporal holdout is very small: XGBoost achieves PR-AUC **0.0318 vs. 0.0256 base rate** (+0.0062 absolute margin, 1.24x lift). Over 96% of alerted entities are false positives.
-> 3. **No Generalization to Unseen Campaigns**: Nothing in these measurements demonstrates generalization to future unseen ransomware campaigns. The test set performance degrades catastrophically in 2017 (PR-AUC drops to ~0.011), and operating thresholds collapse.
-> 4. **Sampling Uncertainty Only**: The reported bootstrap confidence intervals reflect evaluation-sampling variability only across address clusters within the test set. They do not capture training sample variance, seed variance, or temporal distribution shift.
+> **Honest Scientific Interpretation & Operational Metrics**:
+> 1. **Confidence Interval Statement Only**: The designation 'Better overall' for Random Forest and XGBoost is strictly a formal mathematical property of non-overlapping 95% bootstrap confidence intervals on test PR-AUC. It does NOT mean the models are 'effective', 'accurate', or capable of reliable autonomous ransomware detection.
+> 2. **Small Temporal Margin**: The absolute performance gain on temporal holdout is very small: XGBoost achieves PR-AUC **0.0318 vs. 0.0256 base rate** (+0.0062 absolute margin above base rate, +0.0031 above single-feature income heuristic).
+> 3. **Operational Threshold Numbers (Validated vs Oracle)**:
+>    - **Random Forest**: At validated $\tau^* = 0.37$: Precision = **3.36%**, Recall = **82.22%**, False-Alarm Share = **96.64%** ($F_1 = 0.0645$). At oracle $\tau_{\text{oracle}} = 0.49$: Precision = **3.61%**, Recall = **64.38%**, False-Alarm Share = **96.39%** ($F_1 = 0.0684$).
+>    - **XGBoost**: At validated $\tau^* = 0.74$: Precision = **3.01%**, Recall = **7.96%**, False-Alarm Share = **96.99%** ($F_1 = 0.0437$, below flag-everything). At oracle $\tau_{\text{oracle}} = 0.56$: Precision = **3.65%**, Recall = **58.03%**, False-Alarm Share = **96.35%** ($F_1 = 0.0686$).
+>    - **Deep MLP**: At validated $\tau^* = 0.03$: Precision = **1.87%**, Recall = **11.55%**, False-Alarm Share = **98.13%** ($F_1 = 0.0322$, below flag-everything). At oracle $\tau_{\text{oracle}} = 0.01$: Precision = **3.25%**, Recall = **71.75%**, False-Alarm Share = **96.75%** ($F_1 = 0.0622$).
+> 4. **Sampling Uncertainty Only**: All reported bootstrap confidence intervals reflect evaluation sampling variability only across address clusters within the test set. They do not capture training sample variance, seed variance, or temporal distribution shift.
 
 ---
 
@@ -321,9 +377,9 @@ When pooled, the 5 constant score levels create a slight inverse ranking across 
 On the temporal split, `rule_looped` achieves ROC-AUC **0.4772** (< 0.50), performing worse than chance.
 
 **Observed Data Relationship (Descriptive Only)**:
-- On 2011–2014 training data: 16.92% of ransomware transactions had `looped > 0` vs. 13.65% of benign transactions. The decision stump learned threshold `looped > 0.5` with positive direction (`>`), assigning higher risk to transactions with loops.
-- On 2016–2017 test data: Only **5.30%** of ransomware transactions had `looped > 0`, whereas **10.09%** of benign transactions had `looped > 0`.
-Benign white transactions in 2016–2017 looped nearly twice as often as ransomware transactions. Because the model learned higher risk for `looped > 0.5`, it systematically assigned higher risk scores to benign transactions in 2016–2017, inverting the discriminator.
+- On 2011–2014 training data: 16.92% of ransomware address-day records had `looped > 0` vs. 13.65% of benign records. The decision stump learned threshold `looped > 0.5` with positive direction (`>`), assigning higher risk to records with loops.
+- On 2016–2017 test data: Only **5.30%** of ransomware address-day records had `looped > 0`, whereas **10.09%** of benign records had `looped > 0`.
+Benign white address-day records in 2016–2017 looped nearly twice as often as ransomware records. Because the model learned higher risk for `looped > 0.5`, it systematically assigned higher risk scores to benign records in 2016–2017, inverting the discriminator.
 
 ### 5.3 Brier Score Comparability Note (§A3.4)
 For models trained with `class_weight='balanced'` or subsampling without post-hoc probability calibration, predicted scores are uncalibrated ranking scores centered near $0.5$ rather than calibrated posterior probabilities matching natural prevalence ($~0.025$). Consequently, uncalibrated models have higher Brier scores (~0.16–0.33) than a constant prevalence predictor ($BS \approx 0.025$). **Brier scores across uncalibrated models cannot be compared with base-rate Brier or across weighting schemes.**
@@ -355,10 +411,10 @@ For models trained with `class_weight='balanced'` or subsampling without post-ho
 
 ## 7. Critical Scientific Analysis: What These Numbers Do Not Show
 
-1. **Minimal Absolute Real-World Utility (The 97% False Positive Reality)**: Although Random Forest and XGBoost statistically outperform `rule_income`, their absolute test PR-AUC is **0.0318 vs. 0.0256 base rate**. Over 96% of transactions flagged at operational decision thresholds are false alarms.
-2. **The Illusion of Cross-Validation Performance**: In Grouped CV, models achieve PR-AUCs exceeding **0.122** and ROC-AUCs exceeding **0.82**. However, cross-validation pools transactions across all years, allowing models to recognize contemporary cashout patterns from the same active malware campaigns across distinct addresses. When forced to generalize to unobserved future campaigns, this apparent advantage collapses to PR-AUC ~0.0318.
+1. **Minimal Absolute Real-World Utility (The 97% False Alarm Reality)**: Although Random Forest and XGBoost statistically outperform `rule_income`, their absolute test PR-AUC is **0.0318 vs. 0.0256 base rate**. Over 96% of address-day records flagged at operational decision thresholds are false alarms.
+2. **The Illusion of Cross-Validation Performance**: In Grouped CV, models achieve PR-AUCs exceeding **0.122** and ROC-AUCs exceeding **0.82**. However, cross-validation pools address-day records across all years, allowing models to recognize contemporary cashout patterns from the same active malware campaigns across distinct addresses. When forced to generalize to unobserved future campaigns, this apparent advantage drops to PR-AUC ~0.0318.
 3. **Institutional Labeling Shifts vs. True Behavioral Signatures**: As documented in §2.3, 2011–2014 training positives derive almost entirely from Padua (`CryptoWall`) and Montreal (`CryptoLocker`), whereas 2016–2017 test positives derive from Princeton (`Cerber`, `Locky`). The models may simply be detecting the idiosyncratic clustering artifacts of the Padua/Montreal scraping pipelines rather than invariant ransomware behavior.
-4. **Severe Temporal Non-Stationarity & Threshold Invalidation**: Setting decision thresholds on 2015 validation data proved catastrophic: XGBoost's $\tau^*$ threshold collapsed test recall to **7.96%** (F1 0.0437, below the trivial flag-everything rule). Static decision thresholds in cryptocurrency environments degrade rapidly.
+4. **Severe Temporal Non-Stationarity & Threshold Invalidation**: Setting decision thresholds on 2015 validation data proved catastrophic: XGBoost's $\tau^*$ threshold reduced test recall to **7.96%** with false-alarm share of **96.99%** (F1 0.0437, below the trivial flag-everything rule of 0.04998). Static decision thresholds in cryptocurrency environments degrade rapidly.
 5. **Absence of True Graph Topology and Peel-Chain Tracking**: The tabular features in BitcoinHeist represent simple 24-hour summary heuristics extracted from an address's immediate transaction tree. They contain **zero temporal graph topology, zero multi-hop peel chain dynamics, and zero address clustering graph representations**.
 
 ---
