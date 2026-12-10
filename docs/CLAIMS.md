@@ -1,5 +1,6 @@
 # ChainGuard-TRACE Claims Register
 
+> **Status:** **LOCKED (`v0.1.0-trace`, 2026-12-10)** — Reconciled against clean-`HEAD` manifests (`experiments/phase*/manifest.json`).
 > **Rule:** No claim enters `README.md`, documentation, dashboard, or API text without a register entry here.
 
 | Claim | Source `file:line` | Status | Evidence |
