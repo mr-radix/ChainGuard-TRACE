@@ -82,6 +82,7 @@ def prepare_elliptic_tabular_splits(
     classes_df: pd.DataFrame,
     split_cfg: EllipticSplitConfig,
     allow_demo_data: bool = False,
+    preserve_nan: bool = False,
 ) -> dict[str, Any]:
     """
     Prepare leakage-safe train/val/test matrices from Elliptic DataFrames.
@@ -112,7 +113,7 @@ def prepare_elliptic_tabular_splits(
 
     # Fit preprocessor strictly on training steps
     preprocessor = LeakageSafePreprocessor().fit(X_all[train_step_mask], steps[train_step_mask])
-    X_scaled = preprocessor.transform(X_all)
+    X_scaled = preprocessor.transform(X_all, preserve_nan=preserve_nan)
 
     known_mask = y_all != -1
     tr_mask = train_step_mask & known_mask

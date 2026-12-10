@@ -33,6 +33,7 @@ from src.chainguard_trace.ingestion.elliptic import (
 from src.chainguard_trace.uncertainty.abstention import (
     AbstentionPolicy,
     FeatureDriftDetector,
+    ScoreDriftDetector,
 )
 from src.data_loading import load_elliptic
 from src.models.elliptic_gnn import EllipticGNNPipeline
@@ -114,20 +115,28 @@ def main() -> None:
         }
 
     # E8: Drift detection & Abstention study
-    print("[E8] Evaluating FeatureDriftDetector & AbstentionPolicy...")
+    print("[E8] Evaluating FeatureDriftDetector, ScoreDriftDetector (PSI), & AbstentionPolicy...")
     drift = FeatureDriftDetector(alert_multiplier=policy_cfg["drift"]["alert_multiplier"]).fit(X_tr, X_va, steps_va)
+    score_drift = ScoreDriftDetector(psi_threshold=0.25).fit(calibrators["platt"].predict(xgb_va))
     per_step_drift: dict[int, dict[str, Any]] = {}
     first_alert_step: int | None = None
+    first_score_alert_step: int | None = None
     for st in sorted(np.unique(steps_te)):
         sm = steps_te == st
         d_score = drift.score_step(X_te[sm])
         d_alert = drift.is_alert(X_te[sm])
+        s_psi = score_drift.psi(cal_te_probs["platt"][sm])
+        s_alert = score_drift.is_alert(cal_te_probs["platt"][sm])
         if d_alert and first_alert_step is None:
             first_alert_step = int(st)
+        if s_alert and first_score_alert_step is None:
+            first_score_alert_step = int(st)
         step_m = compute_full_metrics(y_te[sm], cal_te_probs["platt"][sm])
         per_step_drift[int(st)] = {
             "drift_score": d_score,
             "drift_alert": d_alert,
+            "score_psi": s_psi,
+            "score_drift_alert": s_alert,
             "ap": step_m["average_precision"],
             "f1": step_m["f1"],
         }
@@ -180,6 +189,7 @@ def main() -> None:
     e8_results = {
         "drift_threshold": drift.threshold_,
         "first_alert_step": first_alert_step,
+        "first_score_alert_step": first_score_alert_step,
         "val_false_alarms": int(val_false_alarms),
         "per_step": per_step_drift,
         "confidence_only_abstention": operating_rc,

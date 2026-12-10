@@ -65,12 +65,20 @@ def run_tabular_baselines(
             ),
         }
         for name, clf in builders.items():
-            if name == "xgboost" and has_both_val:
-                clf.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
+            if name == "xgboost":
+                if has_both_val:
+                    clf.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
+                else:
+                    clf.fit(X_train, y_train)
+                val_probs = clf.predict_proba(X_val)[:, 1]
+                test_probs = clf.predict_proba(X_test)[:, 1]
             else:
-                clf.fit(X_train, y_train)
-            val_probs = clf.predict_proba(X_val)[:, 1]
-            test_probs = clf.predict_proba(X_test)[:, 1]
+                X_tr_fin = np.nan_to_num(X_train)
+                X_va_fin = np.nan_to_num(X_val)
+                X_te_fin = np.nan_to_num(X_test)
+                clf.fit(X_tr_fin, y_train)
+                val_probs = clf.predict_proba(X_va_fin)[:, 1]
+                test_probs = clf.predict_proba(X_te_fin)[:, 1]
             if has_both_val and len(y_val) >= 10:
                 cal = PlattCalibrator().fit(val_probs, y_val)
                 val_cal = cal.predict(val_probs)

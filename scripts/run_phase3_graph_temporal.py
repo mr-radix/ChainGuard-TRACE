@@ -227,7 +227,7 @@ def main() -> None:
     print("[E12] Running Elliptic++ transaction evaluation...")
     epp_feat, epp_cls, _ = load_elliptic_pp_transactions(data_dir="Dataset/Elliptic++ Dataset")
     fixed_cfg = load_split_config("configs/splits/elliptic_splits.json")
-    epp_splits = prepare_elliptic_tabular_splits(epp_feat, epp_cls, fixed_cfg)
+    epp_splits = prepare_elliptic_tabular_splits(epp_feat, epp_cls, fixed_cfg, preserve_nan=True)
     e12_res = run_tabular_baselines(
         epp_splits["X_train"],
         epp_splits["y_train"],

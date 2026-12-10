@@ -1,6 +1,6 @@
 # Phase 4 Evaluation Report: Reliability Layer (E7, E8, E9)
 
-**Git commit:** `9b68ebaf5ba594b59bbdb14b02769b87c3ef96e7`
+**Git commit:** `849b901e21bfc370184455e444eefb96509b1719`
 
 ## 1. E7: Calibration Comparison (XGBoost on Elliptic Test `40..49`)
 
@@ -38,7 +38,7 @@
 | `xgboost` (Platt) | 0.6710 | 0.7038 | 0.0265 | 0.0242 |
 | `random_forest` (Platt) | 0.6645 | 0.7151 | 0.0259 | 0.0221 |
 | `graphsage` (Platt) | 0.2323 | 0.2685 | 0.0619 | 0.0618 |
-| `state_aware_fusion` | 0.6619 | 0.7205 | 0.0248 | 0.0171 |
+| `state_aware_fusion` | 0.6628 | 0.7193 | 0.0248 | 0.0174 |
 
 - **Component Conflict Rate (`disagreement > 0.4`):** `0.0883`
 

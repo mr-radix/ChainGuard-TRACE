@@ -1,6 +1,6 @@
 {
   "git": {
-    "git_commit": "9b68ebaf5ba594b59bbdb14b02769b87c3ef96e7",
+    "git_commit": "849b901e21bfc370184455e444eefb96509b1719",
     "dirty": true
   },
   "config_hash": "617f710f3dcaf8d924466ee8c8f90949ca2b7417d57d9fc8158b21f723281a5d",
@@ -71,65 +71,86 @@
   "e8_abstention_drift": {
     "drift_threshold": 0.9935884922742844,
     "first_alert_step": null,
+    "first_score_alert_step": 43,
     "val_false_alarms": 0,
     "per_step": {
       "40": {
         "drift_score": 0.8852396607398987,
         "drift_alert": false,
+        "score_psi": 0.0178456039085234,
+        "score_drift_alert": false,
         "ap": 0.7778238921114454,
         "f1": 0.7473684210526315
       },
       "41": {
         "drift_score": 0.5968015193939209,
         "drift_alert": false,
+        "score_psi": 0.01815001023285983,
+        "score_drift_alert": false,
         "ap": 0.9671573102637662,
         "f1": 0.9688888888888889
       },
       "42": {
         "drift_score": 0.6354756951332092,
         "drift_alert": false,
+        "score_psi": 0.012348993745817837,
+        "score_drift_alert": false,
         "ap": 0.8948454937566268,
         "f1": 0.8755760368663593
       },
       "43": {
         "drift_score": 0.6588758826255798,
         "drift_alert": false,
+        "score_psi": 0.4522444247764263,
+        "score_drift_alert": true,
         "ap": 0.03631571959978879,
         "f1": 0.0
       },
       "44": {
         "drift_score": 0.5454899668693542,
         "drift_alert": false,
+        "score_psi": 0.2720886638688781,
+        "score_drift_alert": true,
         "ap": 0.03598232187233712,
         "f1": 0.04761904761904762
       },
       "45": {
         "drift_score": 0.6536321043968201,
         "drift_alert": false,
+        "score_psi": 0.4528118072459844,
+        "score_drift_alert": true,
         "ap": 0.014159855221908886,
         "f1": 0.0
       },
       "46": {
         "drift_score": 0.8237826228141785,
         "drift_alert": false,
+        "score_psi": 0.2793221054843776,
+        "score_drift_alert": true,
         "ap": 0.07211538461538461,
         "f1": 0.15384615384615385
       },
       "47": {
         "drift_score": 0.6879037618637085,
         "drift_alert": false,
+        "score_psi": 0.48591806824862577,
+        "score_drift_alert": true,
         "ap": 0.04906146697157837,
         "f1": 0.0
       },
       "48": {
         "drift_score": 0.6417513489723206,
         "drift_alert": false,
+        "score_psi": 0.4912437058434164,
+        "score_drift_alert": true,
         "ap": 0.19931609926047222,
         "f1": 0.0
       },
       "49": {
         "drift_score": 0.6414328217506409,
         "drift_alert": false,
+        "score_psi": 0.45031177359455316,
+        "score_drift_alert": true,
         "ap": 0.241060538437593,
         "f1": 0.03333333333333333
       }
@@ -276,18 +297,18 @@
       "excluded_unknown_count": 0,
       "illicit_count": 636,
       "base_rate": 0.05686695278969957,
-      "average_precision": 0.6618575939478906,
-      "roc_auc": 0.8618024699308104,
-      "precision": 0.9462915601023018,
-      "recall": 0.5817610062893082,
-      "f1": 0.7205452775073029,
-      "mcc": 0.7309875342967728,
-      "balanced_accuracy": 0.7898850537703651,
+      "average_precision": 0.6628236057036946,
+      "roc_auc": 0.8634600615813186,
+      "precision": 0.9461538461538461,
+      "recall": 0.5801886792452831,
+      "f1": 0.7192982456140351,
+      "mcc": 0.72990531860357,
+      "balanced_accuracy": 0.7890988902483526,
       "fpr": 0.0019908987485779293,
       "precision_at_top_k": 1.0,
-      "alerts_per_1000": 34.960658082975684,
-      "brier_score": 0.024787994051601897,
-      "ece": 0.017075378522556767,
+      "alerts_per_1000": 34.87124463519313,
+      "brier_score": 0.024750161526350265,
+      "ece": 0.017441378117906622,
       "threshold": 0.5,
       "conflict_rate": 0.0882510729613734
     },
@@ -334,8 +355,8 @@
       "excluded_unknown_count": 0,
       "illicit_count": 636,
       "base_rate": 0.05686695278969957,
-      "average_precision": 0.23227522699983016,
-      "roc_auc": 0.772403722545393,
+      "average_precision": 0.23227561352836812,
+      "roc_auc": 0.7724051386533677,
       "precision": 0.3333333333333333,
       "recall": 0.2248427672955975,
       "f1": 0.26854460093896715,
@@ -344,8 +365,8 @@
       "fpr": 0.027114144861585136,
       "precision_at_top_k": 0.72,
       "alerts_per_1000": 38.358369098712444,
-      "brier_score": 0.06192233616609297,
-      "ece": 0.06181830591872344,
+      "brier_score": 0.061922797155154065,
+      "ece": 0.061819276728081074,
       "threshold": 0.5
     }
   }

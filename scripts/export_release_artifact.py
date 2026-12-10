@@ -19,7 +19,10 @@ from src.chainguard_trace.ingestion.elliptic import (
     load_split_config,
     prepare_elliptic_tabular_splits,
 )
-from src.chainguard_trace.uncertainty.abstention import FeatureDriftDetector
+from src.chainguard_trace.uncertainty.abstention import (
+    FeatureDriftDetector,
+    ScoreDriftDetector,
+)
 from src.data_loading import load_elliptic
 
 
@@ -28,7 +31,7 @@ def _git_info() -> dict[str, Any]:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
         dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
         return {"git_commit": commit, "dirty": dirty}
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return {"git_commit": "unknown", "dirty": True}
 
 
@@ -72,6 +75,7 @@ def export_release(
     )
 
     val_cal = cal.predict(xgb.predict_proba(X_va)[:, 1])
+    score_drift = ScoreDriftDetector(psi_threshold=0.25).fit(val_cal)
     te_cal = cal.predict(xgb.predict_proba(X_te)[:, 1])
 
     xgb_path = out / "champion_xgb.json"
@@ -106,6 +110,11 @@ def export_release(
             "threshold": float(drift.threshold_ or 1.0),
             "train_mean": drift.train_mean_.tolist() if drift.train_mean_ is not None else [],
             "train_std": drift.train_std_.tolist() if drift.train_std_ is not None else [],
+        },
+        "score_drift_detector": {
+            "psi_threshold": float(score_drift.psi_threshold),
+            "bin_edges": score_drift.bin_edges_.tolist() if score_drift.bin_edges_ is not None else [],
+            "ref_dist": score_drift.ref_dist_.tolist() if score_drift.ref_dist_ is not None else [],
         },
         "policy": policy_cfg,
         "metrics": {

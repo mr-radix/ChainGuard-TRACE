@@ -66,6 +66,11 @@ class TraceArtifactRuntime:
         self.drift_mean = np.asarray(drift_cfg["train_mean"], dtype=np.float32)
         self.drift_std = np.asarray(drift_cfg["train_std"], dtype=np.float32)
 
+        sdrift_cfg = self.metadata.get("score_drift_detector", {})
+        self.score_psi_threshold = float(sdrift_cfg.get("psi_threshold", 0.25))
+        self.score_bin_edges = np.asarray(sdrift_cfg.get("bin_edges", []), dtype=float)
+        self.score_ref_dist = np.asarray(sdrift_cfg.get("ref_dist", []), dtype=float)
+
         self.tx_to_idx: dict[int, int] = {}
         self.time_steps: np.ndarray | None = None
         self.X_raw: np.ndarray | None = None
@@ -140,11 +145,20 @@ class TraceArtifactRuntime:
         drift_score = float(np.sqrt(np.mean(np.square(z_diff))))
         drift_alert = drift_score > self.drift_threshold
 
+        score_psi = 0.0
+        score_drift_alert = False
+        if len(self.score_bin_edges) > 1 and len(self.score_ref_dist) > 0:
+            step_probs = self._predict_scaled(X_step_scaled)
+            counts, _ = np.histogram(step_probs, bins=self.score_bin_edges)
+            cur = np.maximum(counts / max(len(step_probs), 1), 1e-4)
+            score_psi = float(np.sum((cur - self.score_ref_dist) * np.log(cur / self.score_ref_dist)))
+            score_drift_alert = score_psi > self.score_psi_threshold
+
         decision_status = self.policy.decide_one(
             calibrated_prob=cal_prob,
             missing_fraction=0.0,
             component_disagreement=0.0,
-            drift_alert=drift_alert,
+            drift_alert=drift_alert or score_drift_alert,
         )
 
         explainer = LocalPerturbationExplainer(self._predict_scaled)
@@ -201,7 +215,9 @@ class TraceArtifactRuntime:
                 "time_step": step,
                 "drift_score": round(drift_score, 4),
                 "drift_alert": drift_alert,
-                "period_reliability": "unreliable" if drift_alert else "nominal",
+                "score_drift_psi": round(score_psi, 4),
+                "score_drift_alert": score_drift_alert,
+                "period_reliability": "unreliable" if (drift_alert or score_drift_alert) else "nominal",
             },
             limitations=["dataset_label_uncertainty", "no_live_chain_ingestion"],
         )
