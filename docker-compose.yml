@@ -3,8 +3,8 @@ services:
   # Model Server & ML REST API Service
   model:
     build:
-      context: ./deployment/model
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: deployment/Dockerfile.model
     container_name: chainguard-model-server
     ports:
       - "8080:8080"

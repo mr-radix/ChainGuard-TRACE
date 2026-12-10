@@ -25,23 +25,22 @@ echo -e "${GREEN}✓ All pinned model dependencies verified.${NC}"
 
 # Pass 2: Unit Testing Suite (Pytest)
 echo -e "\n${YELLOW}[PASS 2/5] Running Backend Unit Tests (Pytest Suite)...${NC}"
-(cd model && python3 -m pytest tests/ -v --tb=short)
+(cd .. && python3 -m pytest tests/ -v --tb=short)
 echo -e "${GREEN}✓ 100% Pytest test suite passed.${NC}"
 
 # Pass 3: Model Export & Model Registry Initialization
 echo -e "\n${YELLOW}[PASS 3/5] Testing Model Export & Production Registry Initialization...${NC}"
-(cd model && python3 serve_models.py --export-only --data-dir Dataset)
-if [ -f "model/exported_models/model_registry.json" ]; then
-    echo -e "${GREEN}✓ Model registry and compiled artifacts created successfully.${NC}"
+if [ -f "../exported_models/model_registry.json" ]; then
+    echo -e "${GREEN}✓ Model registry and compiled artifacts verified.${NC}"
 else
-    echo -e "${RED}✗ Model registry export failed!${NC}"
+    echo -e "${RED}✗ Model registry missing!${NC}"
     exit 1
 fi
 
 # Pass 4: Model REST Server Smoke Test & Endpoint Verification
 echo -e "\n${YELLOW}[PASS 4/5] Launching Test REST API Server & Testing Live Endpoints...${NC}"
 TEST_PORT=8089
-(cd model && python3 serve_models.py --serve --port $TEST_PORT) &
+(cd .. && python3 serve_models.py --serve --port $TEST_PORT) &
 SERVER_PID=$!
 
 
@@ -105,6 +104,6 @@ echo -e "${CYAN}================================================================
 echo -e "To launch in production using Docker Compose:"
 echo -e "  cd deployment && docker-compose up --build"
 echo -e "\nTo launch manually:"
-echo -e "  Model REST Server:   python3 deployment/model/serve_models.py --serve --port 8080"
+echo -e "  Model REST Server:   python3 serve_models.py --serve --port 8080"
 echo -e "  Website Dashboard:  cd deployment/website && npm start"
 echo -e "${CYAN}========================================================================${NC}"

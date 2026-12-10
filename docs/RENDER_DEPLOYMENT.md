@@ -12,7 +12,7 @@ ChainGuard runs on Render using a high-availability, decoupled microservice arch
 
 | Component | Render Service Type | Source Directory | Runtime / Tech | URL Pattern |
 |---|---|---|---|---|
-| **Model REST API Server** | **Web Service** | `deployment/model/` | Docker (`Python 3.12`, `PyTorch`, `Scikit-Learn`) | `https://chainguard-model-server.onrender.com` |
+| **Model REST API Server** | **Web Service** | `.` (`deployment/Dockerfile.model`) | Docker (`Python 3.12`, `PyTorch`, `Scikit-Learn`) | `https://chainguard-model-server.onrender.com` |
 | **Web Dashboard UI** | **Static Site** | `deployment/website/src/` | HTML5, Vanilla CSS Glassmorphism, JS Canvas | `https://chainguard-web-dashboard.onrender.com` |
 
 ---
@@ -53,8 +53,8 @@ If you prefer configuring services manually via the Render UI:
    - **Region**: Oregon (or nearest to your users)
    - **Branch**: `main`
    - **Runtime**: **Docker**
-   - **Docker Command Context**: `./deployment/model`
-   - **Dockerfile Path**: `./deployment/model/Dockerfile`
+   - **Docker Command Context**: `.`
+   - **Dockerfile Path**: `./deployment/Dockerfile.model`
    - **Instance Type**: **Starter** (recommended for PyTorch memory allocation, 512MB–1GB RAM)
 4. Set Environment Variables:
    - `PORT`: `8080`
@@ -144,5 +144,5 @@ self.send_header("Access-Control-Allow-Origin", "https://chainguard-web-dashboar
 
 - **GitHub Repository**: [`https://github.com/mr-radix/ChainGuard`](https://github.com/mr-radix/ChainGuard)
 - **Render Blueprint Spec**: [`render.yaml`](../render.yaml)
-- **Model Dockerfile**: [`deployment/model/Dockerfile`](../deployment/model/Dockerfile)
+- **Model Dockerfile**: [`deployment/Dockerfile.model`](../deployment/Dockerfile.model)
 - **Website Dockerfile**: [`deployment/website/Dockerfile`](../deployment/website/Dockerfile)

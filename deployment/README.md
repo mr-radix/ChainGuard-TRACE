@@ -8,16 +8,8 @@ This directory contains the production-ready **ChainGuard** multi-chain threat d
 
 ```
 deployment/
-├── model/                               # Backend Model Server & ML Engine
-│   ├── src/                             # Multi-chain GNN & Ransomware ML src
-│   ├── tests/                           # Pytest automated test suite
-│   ├── Dataset/                         # BitcoinHeist & Elliptic datasets
-│   ├── checkpoints/                     # Model weight checkpoints
-│   ├── exported_models/                 # Production compiled model artifacts
-│   ├── train.py                         # Model training CLI
-│   ├── serve_models.py                  # Production REST API server
-│   ├── requirements.txt                 # PINNED Model dependency versions
-│   └── Dockerfile                       # Model server container build file
+├── Dockerfile.model                     # Model server container build file (repo root context)
+├── .dockerignore                        # Docker build exclusions
 ├── website/                             # Frontend Web Dashboard Application
 │   ├── src/                             # HTML, CSS, and JS dashboard source
 │   │   ├── index.html                   # Dashboard HTML UI
@@ -66,7 +58,7 @@ bash deployment/deploy.sh
 
 The script automatically executes:
 1. **Pass 1**: Environment dependency check.
-2. **Pass 2**: Full pytest test suite (`pytest model/tests/ -v`).
+2. **Pass 2**: Full pytest test suite (`pytest tests/ -v`).
 3. **Pass 3**: Model export & model registry compilation check.
 4. **Pass 4**: Live test server launch on port 8089 & HTTP API smoke tests (`/health`, `/models`, `/predict/ransomware`, `/predict/risk`).
 5. **Pass 5**: Website dashboard asset integrity validation.
@@ -91,7 +83,6 @@ Access the Model REST API at: `http://localhost:8080`
 
 1. **Launch Model REST API Server**:
    ```bash
-   cd deployment/model
    pip install -r requirements.txt
    python3 serve_models.py --serve --port 8080
    ```

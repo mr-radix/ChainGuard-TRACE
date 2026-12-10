@@ -10,7 +10,7 @@ services:
     name: chainguard-model-server
     env: docker
     dockerContext: .
-    dockerfilePath: ./deployment/model/Dockerfile
+    dockerfilePath: ./deployment/Dockerfile.model
     plan: starter # Starter plan recommended for ML/PyTorch memory footprint (512MB - 1GB RAM)
     region: oregon
     envVars:
