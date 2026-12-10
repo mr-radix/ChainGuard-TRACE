@@ -1,26 +1,33 @@
-# ChainGuard: Multi-Chain Cryptocurrency Threat Detection & Tracing Platform
+# ChainGuard-TRACE: Bitcoin Transaction-Graph Risk Analysis & Tracing Platform
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https.org)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-GNN-ee4c2c.svg)](https://pytorch.org/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-Tabular-green.svg)](https://xgboost.readthedocs.io/)
 [![License](https://img.shields.io/badge/License-Non--Commercial-red.svg)](LICENSE)
 
-**ChainGuard** is an enterprise-grade multi-chain cryptocurrency threat detection, fund-flow tracing, and forensic evidence fusion platform. It addresses the fundamental pseudonymity challenge of public blockchains (Bitcoin, Ethereum, Litecoin) by combining tabular machine learning, graph deep learning, unsupervised anomaly detection, and heuristic fund-flow pattern analysis.
+**ChainGuard-TRACE** is a research-grade Bitcoin transaction-graph risk-analysis and fund-flow tracing platform. Its goal is to produce **calibrated, explainable, evidence-linked risk leads for human investigators**, and to measure honestly when those leads can and cannot be trusted over time.
+
+> **Standing Non-Claims:**
+> 1. Outputs are risk assessments and investigative leads, not findings of fact.
+> 2. Dataset labels are annotations from a data provider, not ground truth about criminal behavior.
+> 3. Clusters and heuristics are probabilistic; they can be wrong, especially with CoinJoin or custodial patterns.
+> 4. Performance on historical benchmarks does not predict performance on future or different data.
+> 5. Only Bitcoin on the listed datasets is validated (other chains: schema normalization only).
 
 ---
 
 ## 🌟 Key Features
 
-1. **Dual-Head Ransomware Classifier (BitcoinHeist):** Class-weighted XGBoost binary detector and 11-family multiclass triage (Locky, Cerber, CryptoLocker, etc.).
-2. **Transaction-Level Illicit GNN (Elliptic):** PyTorch GraphSAGE node-level Graph Neural Network trained using strict temporal splitting (train <= step 34, val 35-39, test >= 40) to eliminate temporal data leakage.
+1. **Research-Only Ransomware Classifier (BitcoinHeist / Engine W):** Class-weighted XGBoost binary detector and 11-family multiclass triage (retired from production serving to research-only; see [docs/EVAL_REPORT_engine_w.md](docs/EVAL_REPORT_engine_w.md)).
+2. **Transaction-Level Illicit GNN (Elliptic):** PyTorch GraphSAGE evaluated on a chronological split (train <= step 34, val 35-39, test >= 40; Elliptic feature scaling leakage is a known open issue to be fixed in Phase 0).
 3. **Graph Intelligence & Fund-Flow Tracing:**
-   - UTXO Common-Input Co-signing Address Clustering (Union-Find).
+   - UTXO Common-Input Co-signing Address Clustering (heuristic; breaks under CoinJoin/PayJoin).
    - Multi-hop BFS/DFS Fund Traversal engine.
-   - Peel-Chain Obfuscation Pattern Detector (linear hops with incremental decay).
-   - Fan-Out Dispersion & Fan-In Consolidation Pattern Detectors.
+   - Peel-Chain Pattern Detector (peel ratio threshold; unvalidated heuristic).
+   - Fan-Out Dispersion & Fan-In Consolidation Pattern Detectors (unvalidated heuristics).
 4. **Unsupervised Anomaly Intelligence:** Isolation Forest model on behavioral features + rolling z-score velocity spike analyzer.
-5. **Composite Risk Scoring & Evidence Fusion:** Fuses all model and graph signals into an explainable Risk Report (MINIMAL, LOW, MEDIUM, HIGH) with supporting evidence lists without making unverified identity claims.
-6. **Multi-Chain Normalization:** Ingests UTXO (BTC, LTC) and Account-based (ETH) transaction feeds into a unified schema.
+5. **Composite Risk Scoring & Evidence Fusion:** Dynamically renormalizes weights over computed signals into an uncalibrated Risk Report (LOW, MEDIUM, HIGH) with supporting evidence lists without making unverified identity claims.
+6. **Multi-Chain Schema Normalization:** Bitcoin validated; other chains (ETH, LTC) are schema normalization only (`src/multichain_pipeline.py`).
 7. **Small-to-Big Model Spectrum:** Benchmarking suite across 5 model tiers (DecisionTree, LogisticRegression, RandomForest, XGBoost, Deep MLP).
 8. **CLI Trainer & REST Serving API:** Command-line model trainer (`train.py`) and model export & REST server (`serve_models.py`).
 
@@ -29,8 +36,8 @@
 ## 🏗️ System Architecture
 
 ```
-                     Raw Multi-Chain Transaction Feeds
-                         (BTC / ETH / LTC data)
+                     Raw Transaction Feeds
+                  (BTC validated; ETH/LTC schema-only)
                                    │
                                    ▼
                 Chain-Agnostic Ingestion & Normalization
@@ -145,35 +152,52 @@ Dataset files are expected in:
 
 ```
 ChainGuard/
-├── LICENSE                           # Official MIT Open Source License
+├── LICENSE                           # Non-Commercial Personal & Educational Use License
 ├── README.md                         # Documentation & Quickstart (this document)
 ├── notes.md                          # 10-Part Master Technical Notes & Knowledge Base
-├── requirements.txt                  # Python dependencies
+├── requirements.txt                  # Loose Python dependency ranges
+├── requirements.lock.txt             # Exact pinned Python dependency versions
+├── pytest.ini                        # Pytest configuration
+├── docker-compose.yml                # Multi-container orchestration
+├── render.yaml                       # Render Blueprint specification
 ├── train.py                          # CLI model training entrypoint
-├── serve_models.py                  # CLI model export & HTTP REST API server
-├── checkpoints/                      # Trained model checkpoints
-│   ├── ransomware_binary.pkl
-│   ├── ransomware_family.pkl
-│   └── elliptic_gnn.pt
-├── exported_models/                  # Production export directory
-│   ├── model_registry.json           # Model registry metadata & spectrum benchmarks
+├── serve_models.py                   # CLI model export & HTTP REST API server
+├── deployment/                       # Dockerfiles, deploy script & web UI
+│   ├── Dockerfile.model              # Model server Dockerfile (repo root context)
+│   └── website/                      # Static dashboard UI
+├── docs/                             # Governance, protocols, reports & assets
+│   ├── CLAIMS.md                     # Claims register & verification status
+│   ├── DECISIONS.md                  # Owner architectural & scope decisions
+│   ├── EVAL_PROTOCOL_engine_w.md     # Frozen Engine W evaluation protocol
+│   ├── EVAL_REPORT_engine_w.md       # Engine W held-out evaluation report
+│   ├── MODEL_CARD_engine_w.md        # Engine W model card
+│   ├── data/MANIFEST.md              # Dataset manifest & hashes
+│   └── assets/                       # Diagrams & launch video assets
+├── exported_models/                  # Legacy/stale export directory (see README.md)
+│   ├── model_registry.json           # Stale 500-row metadata (do not cite)
 │   ├── tabular_scaler.joblib         # StandardScaler artifact
 │   ├── xgboost.joblib                # Exported XGBoost model
 │   ├── elliptic_graphsage.ptc        # TorchScript compiled GNN module
 │   └── ...
 ├── notebooks/
 │   └── crypto_intel_pipeline.ipynb   # End-to-end Jupyter demonstration notebook
-├── tests/                            # Pytest automated test suite
+├── scripts/                          # Analysis, benchmarking & verification scripts
+├── tests/                            # Pytest automated test suite (incl. conftest.py)
 └── src/                              # Core Python package
     ├── data_loading.py               # Dataset loaders
     ├── features.py                   # Feature engineering & address profiles
     ├── graph_analysis.py             # Graph traversal & pattern detectors
     ├── anomaly_detection.py          # Isolation Forest & behavioral drift
     ├── risk_scoring.py               # Composite risk scoring & evidence fusion
-    ├── multichain_pipeline.py        # UTXO & Account multi-chain normalization
+    ├── multichain_pipeline.py        # UTXO & Account schema normalization
     ├── model_serving.py              # Model Registry & REST API engine
     ├── phases/                       # Pipeline phase modules
     │   └── phase_03_eda.py           # Exploratory Data Analysis module
+    ├── training/                     # Reproducible Engine W evaluation pipeline
+    │   ├── data.py                   # Leakage-free temporal/group/LFO splits
+    │   ├── models.py                 # Baselines & model factories
+    │   ├── evaluate.py               # Metrics, val thresholds & cluster bootstrap
+    │   └── pipeline.py               # Checkpointed evaluation runner
     └── models/                       # Machine Learning model definitions
         ├── ransomware_model.py       # XGBoost tabular model & spectrum suite
         └── elliptic_gnn.py           # PyTorch GraphSAGE GNN & TorchScript exporter
@@ -195,7 +219,7 @@ The architecture, machine learning models, graph algorithms, and forensic heuris
    - **Authors:** Mark Weber, Domenic Puzone, Bryan Bo Zhou, Peter Bell, Sergio A. Lopez-Rojas, et al. (IBM Research & MIT-IBM Watson AI Lab)
    - **Publication:** *KDD 2019 Workshop on Anomaly Detection in Finance*
    - **Direct Links:** [arXiv:1908.02591](https://arxiv.org/abs/1908.02591) \| [PDF Direct Download](https://arxiv.org/pdf/1908.02591.pdf)
-   - **ChainGuard Role:** Direct inspiration for transaction-level illicit node prediction on dynamic graphs with strict chronological temporal splitting to eliminate data leakage ([`src/models/elliptic_gnn.py`](src/models/elliptic_gnn.py)).
+   - **ChainGuard Role:** Direct inspiration for transaction-level illicit node prediction on graphs evaluated on a chronological split ([`src/models/elliptic_gnn.py`](src/models/elliptic_gnn.py); Elliptic feature scaling leakage is a known open issue).
 
 3. **Inductive Representation Learning on Large Graphs (GraphSAGE)**
    - **Authors:** William L. Hamilton, Rex Ying, Jure Leskovec (Stanford University)

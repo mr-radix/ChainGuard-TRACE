@@ -1,3 +1,5 @@
+> **Status:** Design document. Only Bitcoin models are validated. Other chains are not supported for detection.
+
 # Multi-Chain Architecture & Cross-Chain Threat Mapping
 
 This document provides a comprehensive technical breakdown of how **ChainGuard** generalizes Machine Learning (ML) models trained on the **BitcoinHeist** and **Elliptic Data Set** to perform real-time threat scanning across multiple cryptocurrencies and token networks (**Bitcoin**, **Tether USDT**, **Ethereum**, **Litecoin**, **Solana**, **Monero**, and **Ripple**).

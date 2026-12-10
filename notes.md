@@ -9,7 +9,7 @@
 - [Part 3: Multi-Chain Ingestion & Data Normalization Engine](#part-3-multi-chain-ingestion--data-normalization-engine)
 - [Part 4: Feature Engineering & Behavioral Address Profiling](#part-4-feature-engineering--behavioral-address-profiling)
 - [Part 5: Dual-Head Tabular Ransomware Classifier & Model Spectrum](#part-5-dual-head-tabular-ransomware-classifier--model-spectrum)
-- [Part 6: Temporal Graph Neural Network for Illicit Node Detection](#part-6-temporal-graph-neural-network-for-illicit-node-detection)
+- [Part 6: GraphSAGE Evaluated on a Chronological Split for Illicit Node Detection](#part-6-graphsage-evaluated-on-a-chronological-split-for-illicit-node-detection)
 - [Part 7: Graph Intelligence & Fund-Flow Traversal Engines](#part-7-graph-intelligence--fund-flow-traversal-engines)
 - [Part 8: Unsupervised Anomaly Intelligence & Behavioral Drift](#part-8-unsupervised-anomaly-intelligence--behavioral-drift)
 - [Part 9: Composite Risk Scoring & Evidence Fusion Engine](#part-9-composite-risk-scoring--evidence-fusion-engine)
@@ -20,7 +20,7 @@
 ## Part 1: Executive Overview & System Architecture
 
 ### 1.1 What is ChainGuard?
-**ChainGuard** is an enterprise-grade multi-chain cryptocurrency threat detection, fund-flow tracing, and forensic evidence fusion platform. It transforms raw, pseudonymous public blockchain transaction streams (**Bitcoin**, **Ethereum**, **Litecoin**) into actionable threat scores, topological graph visualizers, and court-ready forensic evidence trails.
+**ChainGuard-TRACE** is a research-grade cryptocurrency threat detection, fund-flow tracing, and forensic evidence fusion platform (Bitcoin validated; other chains: schema normalization only). It transforms raw, pseudonymous public blockchain transaction streams into uncalibrated investigative risk leads, topological graph visualizers, and structured forensic evidence trails.
 
 ```
                      Raw Multi-Chain Transaction Feeds
@@ -62,7 +62,7 @@
 
 ### 1.2 Core Operational Objectives
 1. **Detect Known Threats**: Identify ransomware payout addresses and classify them into specific threat families (Locky, Cerber, CryptoLocker, etc.).
-2. **Predict Illicit Graph Nodes**: Detect transaction-level illicit nodes on dynamic transaction graphs with zero temporal data leakage.
+2. **Predict Illicit Graph Nodes**: Detect transaction-level illicit nodes on transaction graphs using a chronological split (Elliptic feature scaling leakage is a known open issue).
 3. **Trace Fund Movements**: Perform multi-hop graph traversals and flag obfuscation patterns (peel chains, fan-out dispersion, fan-in consolidation).
 4. **Uncover Zero-Day Anomalies**: Identify unlabelled behavioral anomalies using Isolation Forests and volume velocity spike tracking.
 5. **Produce Explainable Reports**: Fuse all signals into explainable Risk Reports categorized into four distinct risk tiers without making unverified identity claims.
@@ -167,7 +167,7 @@ Benchmarking suite across 5 model tiers:
 
 ---
 
-## Part 6: Temporal Graph Neural Network for Illicit Node Detection
+## Part 6: GraphSAGE Evaluated on a Chronological Split for Illicit Node Detection
 
 **File**: `src/models/elliptic_gnn.py`
 
@@ -215,7 +215,7 @@ Compiles PyTorch GraphSAGE models into `.ptc` TorchScript modules using `torch.j
 **File**: `src/graph_analysis.py`
 
 ### 7.1 UTXO Common-Input Co-signing Address Clustering (`UnionFind`)
-Implements Disjoint Set Union (DSU) with path compression. Addresses co-signing inputs of a single UTXO transaction are proven to be controlled by the same wallet entity.
+Implements Disjoint Set Union (DSU) with path compression. Addresses co-signing inputs of a single UTXO transaction are grouped via a heuristic (breaks under CoinJoin/PayJoin).
 
 $$\text{find}(x): \text{parent}[x] = \text{find}(\text{parent}[x]) \quad \text{if } \text{parent}[x] \neq x$$
 
@@ -265,7 +265,7 @@ Default weight configuration: $w_r = 0.35, w_g = 0.35, w_a = 0.15, w_p = 0.15$.
 
 | Risk Tier | Score Range | Action / Description |
 |---|---|---|
-| **HIGH** | $0.75 - 1.00$ | Critical Threat: Flag for immediate asset freeze / FIU escalation. |
+| **HIGH** | $0.67 - 1.00$ | Elevated Score Band (Uncalibrated): Investigative lead for human review only (not a validated probability or enforcement trigger). |
 | **MEDIUM** | $0.50 - 0.74$ | Elevated Threat: Require Enhanced Due Diligence (EDD). |
 | **LOW** | $0.25 - 0.49$ | Minor Anomaly: Monitor for additional activity hops. |
 | **MINIMAL** | $0.00 - 0.24$ | Baseline: Standard legitimate wallet behavior. |

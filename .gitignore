@@ -24,7 +24,7 @@ wheels/
 *.egg
 
 # Data & Checkpoints
-data/
+/data/
 checkpoints/
 Dataset/
 Dataset/EllipticPlusPlus/
