@@ -1,31 +1,18 @@
 services:
 
-  # Model Server & ML REST API Service
-  model:
+  # ChainGuard-TRACE Secured REST API Service
+  trace-api:
     build:
       context: .
-      dockerfile: deployment/Dockerfile.model
-    container_name: chainguard-model-server
+      dockerfile: deployment/Dockerfile.trace
+    container_name: chainguard-trace-api
     ports:
-      - "8080:8080"
+      - "8090:8090"
     environment:
-      - PORT=8080
       - PYTHONUNBUFFERED=1
-    restart: always
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 10s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
+      interval: 15s
       timeout: 5s
       retries: 3
-
-  # Web Dashboard & UI Interface Service
-  website:
-    build:
-      context: ./deployment/website
-      dockerfile: Dockerfile
-    container_name: chainguard-web-dashboard
-    ports:
-      - "3000:3000"
-    depends_on:
-      - model
-    restart: always

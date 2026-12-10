@@ -46,3 +46,9 @@ class VerifiedArtifactLoader:
         """Load PyTorch checkpoint strictly with weights_only=True after SHA-256 verification."""
         self.verify_file(artifact_name, file_path)
         return torch.load(file_path, map_location="cpu", weights_only=True)
+
+    def load_json_verified(self, artifact_name: str, file_path: str) -> dict[str, Any]:
+        """Load JSON artifact strictly after SHA-256 verification."""
+        self.verify_file(artifact_name, file_path)
+        with open(file_path, "r", encoding="utf-8") as f:
+            return dict(json.load(f))

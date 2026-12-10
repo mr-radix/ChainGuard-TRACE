@@ -97,6 +97,82 @@ def test_api_auth_rbac_cors_and_evidence_flow():
         st, _, rep_res = _req(f"{base}/v1/report", method="POST", data={"case_id": "c-100"}, headers={"Authorization": "Bearer analyst-tok"})
         assert st == 200
         assert rep_res["report"]["verification"]["metrics"]["unsupported_claim_rate"] == 0.0
+
+        # 7. All score-like extra keys rejected with 422
+        for bad_key in ("caller_score", "gnn_score", "tabular_score", "risk_score", "calibrated_risk", "probability", "score"):
+            st, _, err = _req(
+                f"{base}/v1/score",
+                method="POST",
+                data={"subject_id": "tx-100", bad_key: 0.99},
+                headers={"Authorization": "Bearer analyst-tok"},
+            )
+            assert st == 422
+            assert err["error_code"] == "unprovenanced_or_unexpected_field"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_tampered_release_artifact_blocks_startup(tmp_path):
+    from pathlib import Path
+
+    from api.artifact_loader import sha256_file as _sha
+
+    xgb_file = tmp_path / "champion_xgb.json"
+    xgb_file.write_text("{}", encoding="utf-8")
+    meta_file = tmp_path / "champion_metadata.json"
+    meta_file.write_text('{"model_id": "m1"}', encoding="utf-8")
+    allow_file = tmp_path / "allowlist.json"
+    allow_file.write_text(
+        json.dumps(
+            {
+                "sha256_allowlist": {
+                    "champion_xgb": _sha(str(xgb_file)),
+                    "champion_metadata": "0" * 64,  # tampered!
+                },
+                "files": {
+                    "champion_xgb": str(xgb_file),
+                    "champion_metadata": str(meta_file),
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(PermissionError, match="SHA-256 mismatch"):
+        TraceServiceState(allowlist_path=Path(allow_file))
+
+
+def test_live_scoring_with_release_artifact():
+    from pathlib import Path
+
+    allow_path = Path("artifacts/release/allowlist.json")
+    if not allow_path.is_file():
+        pytest.skip("artifacts/release/allowlist.json not built")
+
+    state = TraceServiceState(tokens={"analyst-tok": "analyst"}, allowlist_path=allow_path)
+    srv = create_server(host="127.0.0.1", port=0, state=state)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        st, _, m_res = _req(f"{base}/v1/models", headers={"Authorization": "Bearer analyst-tok"})
+        assert st == 200
+        assert len(m_res["models"]) == 1
+        assert m_res["models"][0]["model_id"] == "elliptic_xgb_platt_champion"
+
+        # Score a real Elliptic transaction ID from the indexed store
+        real_tx = str(next(iter(state.runtime.tx_to_idx.keys())))
+        st, _, s_res = _req(
+            f"{base}/v1/score",
+            method="POST",
+            data={"case_id": "live-1", "subject_id": real_tx},
+            headers={"Authorization": "Bearer analyst-tok"},
+        )
+        assert st == 200
+        ev = s_res["evidence"]
+        assert ev["components"][0]["evaluation_state"] == "evaluated"
+        assert ev["evidence_records"][0]["source_pointers"][0].startswith(f"elliptic:{real_tx}:")
     finally:
         srv.shutdown()
         srv.server_close()

@@ -57,3 +57,20 @@ All splits are defined in `configs/splits/elliptic_splits.json`.
 - **Calibration:** Expected Calibration Error (ECE), Brier Score.
 - **Selective prediction:** Coverage, Selective Risk, Risk-Coverage AUC.
 - **Statistics:** Minimum 5 seeds per stochastic model (`[42, 43, 44, 45, 46]`); 95% confidence intervals via **time-block bootstrap** resampling whole time steps.
+
+---
+
+## 5. Protocol Amendments (2026-12-10, Post-Audit)
+
+Written and frozen prior to Stage 4 experiment reruns. Original results remain archived under `experiments/archive/`.
+
+| ID | Topic | Amendment |
+|---|---|---|
+| **A1** | Reproduction Tolerance | Deterministic models: exact to `1e-4`. Stochastic models: within `±1 std` of the 5-seed mean. Inference latency: within `3×` across hardware (informational). |
+| **A2** | H2 Evaluation | `HybridGatedModel` and static GNNs must be evaluated on the same rolling-origin windows (`w1..w4`) with 5 seeds and time-block bootstrap. H2 is supported only if temporal gain holds on ≥2 windows **and** `hybrid_full` beats `hybrid_static_no_temporal` outside the interval. |
+| **A3** | H4 Evaluation | Compute the full risk-coverage curve over a declared coverage grid (`[0.50, 0.60, 0.70, 0.80, 0.90, 0.95, 0.98]`) with time-block bootstrap 95% CIs. Supported only if selective risk is below always-predict risk with non-overlapping CIs at the declared operating coverage. |
+| **A4** | E10 Sample Size | Evaluate at least `100` flagged cases **per model class** (tabular and graph), plus a small blinded human-usefulness mini-study with a pre-defined rubric. |
+| **A5** | E14 Design | Evaluate at least `30` cases across at least two LLM families (local models acceptable) with archived prompts, settings `S1`/`S2`/`S3`, real dataset `txId` pointers, and a human audit sample. |
+| **A6** | Manifest Requirements | Every reported result must come from a clean-`HEAD` run (`dirty=false`) recording `git_commit`, `dirty`, `config_hash`, `dataset_hashes`, `split_id`, `seeds`, and `environment`. |
+| **A7** | Verifier Acceptance | `verify_report` must reject `100%` of the adversarial probe suite (10 audit probes + extended regression probes) before E14 is run. |
+| **A8** | Drift (`H3` / `H3b`) | `H3` remains **Not Supported** as originally registered. Any improved drift detector is registered as a new hypothesis **H3b**, developed on train/validation and rolling windows excluding `40..49`, and confirmed once on Elliptic++ held-out steps. |

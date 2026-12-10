@@ -9,6 +9,9 @@ COPY api/ ./api/
 COPY configs/ ./configs/
 COPY dashboard/ ./dashboard/
 
+RUN useradd -m -u 10001 appuser && chown -R appuser:appuser /app
+USER appuser
+
 ENV PYTHONPATH=/app
 EXPOSE 8090
 CMD ["python", "-m", "api.server"]

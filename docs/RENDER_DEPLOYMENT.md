@@ -1,6 +1,8 @@
-# 🚀 ChainGuard Deployment Guide: Render.com
+# ChainGuard-TRACE Deployment Guide (Suspended Pending Stage 3)
 
-This guide provides step-by-step instructions for deploying the **ChainGuard Multi-Chain Threat Detection & Forensic Tracing Platform** to **[Render](https://render.com/)**.
+> **DEPLOYMENT SUSPENDED (2026-12-10):** Public deployment is suspended per `docs/DECISIONS.md` (Decision D-14) until Stage 3 serving wiring (`POST /v1/score` real inference, strict schema validation, and SHA-256 artifact verification) is completed. **Only Bitcoin (`BTC`) on validated benchmark datasets is supported; non-BTC chains are rejected with HTTP 422.**
+
+This guide documents the legacy Render blueprint for **ChainGuard-TRACE** (Bitcoin transaction-graph risk analysis).
 
 Official GitHub Repository: [`https://github.com/mr-radix/ChainGuard`](https://github.com/mr-radix/ChainGuard)
 
@@ -101,32 +103,20 @@ If your Model Server URL differs from `https://chainguard-model-server.onrender.
 
 Once deployed, verify the endpoints:
 
-### 1. Model Server Health Endpoint
+### 1. API Health Endpoint
 ```bash
-curl -i https://chainguard-model-server.onrender.com/health
+curl -i http://127.0.0.1:8090/health
 ```
 **Expected Response (`HTTP 200 OK`)**:
 ```json
 {
-  "status": "online",
-  "models_loaded": {
-    "bitcoin_heist_rf": true,
-    "elliptic_gnn": true,
-    "isolation_forest_anomaly": true
-  },
-  "supported_chains": ["BTC", "USDT", "ETH", "LTC", "SOL", "XMR", "XRP"]
+  "status": "ok",
+  "service": "chainguard-trace",
+  "version": "0.1.0"
 }
 ```
 
-### 2. Threat Scan Test Request
-```bash
-curl -X POST https://chainguard-model-server.onrender.com/predict \
-  -H "Content-Type: application/json" \
-  -d '{
-    "chain": "ETH",
-    "features": [0.0, 1500000000000000000.0, 1.0, 1.0, 12.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-  }'
-```
+> **Note:** `POST /v1/score` is a stub returning `insufficient_evidence` until Stage 3 wiring completes. Non-BTC chains return HTTP `422 unsupported_chain`.
 
 ---
 

@@ -126,6 +126,7 @@ def prepare_elliptic_tabular_splits(
         "X_test": X_scaled[te_mask],
         "y_test": y_all[te_mask],
         "steps_test": steps[te_mask],
+        "tx_ids_test": merged["txId"].to_numpy(dtype=np.int64)[te_mask],
         "feature_cols": feat_cols,
         "preprocessor": preprocessor,
         "excluded_unknown_counts": {

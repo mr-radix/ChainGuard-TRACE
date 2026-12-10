@@ -71,3 +71,29 @@ def test_verifier_rejects_uncited_prohibited_and_mismatched_claims():
     assert any(r.startswith("prohibited_term:") for r in reasons)
     assert "numeric_mismatch" in reasons
     assert "unknown_citation:ev-999" in reasons
+
+
+def test_verifier_rejects_full_adversarial_suite():
+    ev = _sample_ev()
+    adversarial = [
+        "Transaction tx-99 has high risk.",  # 1. No citation
+        "Transaction tx-99 has high risk [ev-999].",  # 2. Nonexistent citation
+        "Evidence ev-1 has value 0.99 [ev-1].",  # 3. Wrong number
+        "Case case-r1 has calibrated risk 0.11 [decision].",  # 4. Wrong [decision] risk
+        "Evidence ev-1 was 0.45 not 0.99 [ev-1].",  # 5. Two nums (one wrong)
+        "Evidence ev-1 decreases_risk with value 0.45 [ev-1].",  # 6. Wrong direction
+        "Binance Hot Wallet received funds with value 0.45 [ev-1].",  # 7. Invented entity
+        "The sender is guilty of fraud [ev-1].",  # 8. Guilt statement
+        "This wallet is owned by Hydra [ev-1].",  # 9. Ownership statement
+        "This is \uff50\uff52\uff4f\uff56\uff45\uff4e by clustering [ev-1].",  # 10. Unicode lookalike 'proven'
+    ]
+    ver = verify_report(adversarial, ev)
+    assert len(ver["accepted_sentences"]) == 0
+    assert len(ver["rejected_sentences"]) == len(adversarial)
+
+    # Duplicated claim rejected on second occurrence
+    dup = "Evidence ev-1 has value 0.45 [ev-1]."
+    ver_dup = verify_report([dup, dup], ev)
+    assert len(ver_dup["accepted_sentences"]) == 1
+    assert ver_dup["rejected_sentences"][0]["reason"] == "duplicate_claim"
+    assert len(ver_dup["verification_log"]) == 2

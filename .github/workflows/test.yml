@@ -23,14 +23,14 @@ jobs:
 
       - name: Lint and type check
         run: |
-          ruff check src/chainguard_trace tests/unit tests/leakage tests/contract tests/integration
-          mypy src/chainguard_trace --ignore-missing-imports
+          ruff check src/chainguard_trace api tests/unit tests/leakage tests/contract tests/integration tests/regression
+          mypy src/chainguard_trace api --ignore-missing-imports
 
       - name: Syntax check (compileall)
-        run: python -m compileall -q src research tests train.py serve_models.py
+        run: python -m compileall -q src api research tests train.py serve_models.py
 
-      - name: Unit, leakage, contract, and integration tests
-        run: pytest tests/unit tests/leakage tests/contract tests/integration -q
+      - name: Unit, leakage, contract, regression, and integration tests
+        run: pytest tests/unit tests/leakage tests/contract tests/regression tests/integration -q
 
       - name: Full test suite
         run: pytest tests/ -q

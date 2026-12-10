@@ -7,10 +7,12 @@ import sys
 from typing import Any
 
 import numpy as np
+from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.chainguard_trace.evaluation.manifest_utils import collect_manifest_metadata
 from src.chainguard_trace.evaluation.metrics import compute_full_metrics
 from src.chainguard_trace.explain.explainer import (
     LocalPerturbationExplainer,
@@ -62,41 +64,47 @@ def main() -> None:
         eval_metric="logloss",
     ).fit(X_tr, y_tr)
 
-    def predict_fn(X: np.ndarray) -> np.ndarray:
-        return xgb.predict_proba(X)[:, 1]
+    rf = RandomForestClassifier(n_estimators=100, class_weight="balanced", random_state=42, n_jobs=-1).fit(X_tr, y_tr)
 
-    explainer = LocalPerturbationExplainer(predict_fn)
-    global_imp = xgb.feature_importances_
+    def _eval_explainer_model(model_name: str, predict_fn: Any, global_imp: np.ndarray) -> dict[str, Any]:
+        expl = LocalPerturbationExplainer(predict_fn)
+        probs = predict_fn(X_te)
+        flagged_idx = np.where(probs >= 0.5)[0]
+        rng_m = np.random.default_rng(42)
+        if len(flagged_idx) >= 100:
+            s_idx = rng_m.choice(flagged_idx, size=100, replace=False)
+        else:
+            pos_i = np.where(y_te == 1)[0]
+            neg_i = np.where(y_te == 0)[0]
+            need = max(0, 100 - len(flagged_idx))
+            extra = rng_m.choice(np.setdiff1d(np.concatenate([pos_i, neg_i]), flagged_idx), size=need, replace=False)
+            s_idx = np.concatenate([flagged_idx, extra])
 
-    # Sample 30 positive (illicit) + 20 negative (licit) test nodes
-    rng = np.random.default_rng(42)
-    pos_idx = np.where(y_te == 1)[0]
-    neg_idx = np.where(y_te == 0)[0]
-    sample_idx = np.concatenate([
-        rng.choice(pos_idx, size=min(30, len(pos_idx)), replace=False),
-        rng.choice(neg_idx, size=min(20, len(neg_idx)), replace=False),
-    ])
+        g_rand_l, g_glob_l, ins_l, stab_l = [], [], [], []
+        for idx in s_idx:
+            x = X_te[idx]
+            attr = expl.explain_instance(x)
+            g_rand = deletion_fidelity_gap(predict_fn, x, attr, k=10, seed=42)
+            g_rand_l.append(g_rand["fidelity_gap"])
+            top_g = np.argsort(global_imp)[::-1][:10]
+            x_g = x.copy()
+            x_g[top_g] = 0.0
+            drop_g = float(predict_fn(x.reshape(1, -1))[0]) - float(predict_fn(x_g.reshape(1, -1))[0])
+            g_glob_l.append(g_rand["drop_top_k"] - drop_g)
+            ins_l.append(insertion_recovery(predict_fn, x, attr, k=10))
+            attr_p = expl.explain_instance(x + rng_m.normal(0.0, 0.05, size=len(x)))
+            stab_l.append(spearman_rank_stability(attr, attr_p))
+        return {
+            "model": model_name,
+            "n_evaluated": int(len(s_idx)),
+            "mean_deletion_gap_vs_random": float(np.mean(g_rand_l)),
+            "mean_deletion_gap_vs_global": float(np.mean(g_glob_l)),
+            "mean_insertion_recovery_top10": float(np.mean(ins_l)),
+            "mean_spearman_stability": float(np.mean(stab_l)),
+        }
 
-    gaps_vs_rand: list[float] = []
-    gaps_vs_global: list[float] = []
-    ins_recs: list[float] = []
-    stabilities: list[float] = []
-    for idx in sample_idx:
-        x = X_te[idx]
-        attr = explainer.explain_instance(x)
-        g_rand = deletion_fidelity_gap(predict_fn, x, attr, k=10, seed=42)
-        gaps_vs_rand.append(g_rand["fidelity_gap"])
-
-        # Compare top-10 local drop vs top-10 global-importance drop
-        top_global = np.argsort(global_imp)[::-1][:10]
-        x_glob = x.copy()
-        x_glob[top_global] = 0.0
-        drop_global = float(predict_fn(x.reshape(1, -1))[0]) - float(predict_fn(x_glob.reshape(1, -1))[0])
-        gaps_vs_global.append(g_rand["drop_top_k"] - drop_global)
-
-        ins_recs.append(insertion_recovery(predict_fn, x, attr, k=10))
-        attr_p = explainer.explain_instance(x + rng.normal(0.0, 0.05, size=len(x)))
-        stabilities.append(spearman_rank_stability(attr, attr_p))
+    xgb_e10 = _eval_explainer_model("xgboost", lambda X: xgb.predict_proba(X)[:, 1], xgb.feature_importances_)
+    rf_e10 = _eval_explainer_model("random_forest", lambda X: rf.predict_proba(X)[:, 1], rf.feature_importances_)
 
     # Planted-motif synthetic check
     def synthetic_motif_fn(X: np.ndarray) -> np.ndarray:
@@ -106,11 +114,8 @@ def main() -> None:
     motif_rec = planted_motif_recovery_rate(synth_attr, [0, 1], top_k=2)
 
     e10_results = {
-        "n_evaluated": int(len(sample_idx)),
-        "mean_deletion_gap_vs_random": float(np.mean(gaps_vs_rand)),
-        "mean_deletion_gap_vs_global": float(np.mean(gaps_vs_global)),
-        "mean_insertion_recovery_top10": float(np.mean(ins_recs)),
-        "mean_spearman_stability": float(np.mean(stabilities)),
+        **xgb_e10,
+        "by_model": {"xgboost": xgb_e10, "random_forest": rf_e10},
         "synthetic_planted_motif_recovery": float(motif_rec),
     }
 
@@ -147,8 +152,14 @@ def main() -> None:
 
     out_dir = Path("experiments/phase5_explain_actors")
     out_dir.mkdir(parents=True, exist_ok=True)
+    meta = collect_manifest_metadata(
+        config_paths=["configs/splits/elliptic_splits.json"],
+        dataset_group="elliptic_pp",
+    )
     manifest = {
-        "git": _git_info(),
+        **meta,
+        "split_id": cfg.name,
+        "seeds": [42, 43, 44, 45, 46],
         "e10_explanations": e10_results,
         "e11_heuristics": e11_results,
         "e13_actors": {

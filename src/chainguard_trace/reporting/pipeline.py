@@ -1,7 +1,9 @@
-"""Grounded report retrieval, generation, and deterministic claim verification."""
+"""Grounded report retrieval, claims-first rendering, and hardened deterministic claim verifier."""
 
 import re
+import unicodedata
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from src.chainguard_trace.schema.evidence import (
@@ -19,10 +21,24 @@ PROHIBITED_TERMS = (
     "enterprise-grade",
     "owner is",
     "owned by",
+    "intent",
 )
 
 _CITE_RE = re.compile(r"\[([A-Za-z0-9_.:-]+)\]")
 _NUM_RE = re.compile(r"(?<![A-Za-z0-9_.-])(-?\d+(?:\.\d+)?)(?![A-Za-z0-9_.-])")
+_ENTITY_PHRASE_RE = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b")
+_DIRECTION_TOKENS = ("increases_risk", "decreases_risk", "neutral")
+
+
+@dataclass(frozen=True)
+class StructuredClaim:
+    """Typed claim emitted before deterministic prose rendering."""
+
+    evidence_id: str
+    field: str
+    value: Any
+    direction: str | None = None
+    entity: str | None = None
 
 
 def retrieve_evidence_context(ev: EvidenceObject) -> dict[str, Any]:
@@ -43,82 +59,178 @@ def retrieve_evidence_context(ev: EvidenceObject) -> dict[str, Any]:
     }
 
 
-def _default_grounded_draft(ctx: dict[str, Any]) -> list[str]:
-    """Deterministic evidence-linked narrative generator (each sentence cites an ID)."""
-    sentences: list[str] = [
-        (
-            f"Case {ctx['case_id']} for {ctx['subject_type']} {ctx['subject_id']} has decision status "
-            f"{ctx['decision_status']} with calibrated risk {float(ctx['calibrated_risk']):.4f} [decision]."
+def build_claims_from_context(ctx: dict[str, Any]) -> list[StructuredClaim]:
+    """Emit structured claims strictly from validated EvidenceObject context."""
+    claims: list[StructuredClaim] = [
+        StructuredClaim(
+            evidence_id="decision",
+            field="calibrated_risk",
+            value=round(float(ctx["calibrated_risk"]), 4),
+            entity=str(ctx["subject_id"]),
         )
     ]
     for ev_id, rec in ctx["records_by_id"].items():
-        sentences.append(
-            f"Evidence {ev_id} ({rec.evidence_type}): {rec.description} "
-            f"(value={rec.value}, direction={rec.direction}) [{ev_id}]."
+        claims.append(
+            StructuredClaim(
+                evidence_id=ev_id,
+                field="value",
+                value=rec.value,
+                direction=rec.direction,
+                entity=str(ctx["subject_id"]),
+            )
         )
     for h_id, hit in ctx["heuristics_by_id"].items():
-        sentences.append(
-            f"Heuristic {hit.detector_name} matched {hit.matched_structure} "
-            f"(validation_status={hit.validation_status}) [{h_id}]."
+        claims.append(
+            StructuredClaim(
+                evidence_id=h_id,
+                field="validation_status",
+                value=hit.validation_status,
+                entity=str(ctx["subject_id"]),
+            )
         )
+    return claims
+
+
+def render_claims_to_sentences(claims: list[StructuredClaim], ctx: dict[str, Any]) -> list[str]:
+    """Deterministically render StructuredClaim records into cited sentences."""
+    sentences: list[str] = []
+    for cl in claims:
+        if cl.evidence_id == "decision":
+            sentences.append(
+                f"Case {ctx['case_id']} for {ctx['subject_type']} {ctx['subject_id']} has decision status "
+                f"{ctx['decision_status']} with calibrated risk {float(cl.value):.4f} [decision]."
+            )
+        elif cl.evidence_id in ctx["records_by_id"]:
+            rec = ctx["records_by_id"][cl.evidence_id]
+            sentences.append(
+                f"Evidence {cl.evidence_id} ({rec.evidence_type}): {rec.description} "
+                f"(value={cl.value}, direction={cl.direction}) [{cl.evidence_id}]."
+            )
+        elif cl.evidence_id in ctx["heuristics_by_id"]:
+            hit = ctx["heuristics_by_id"][cl.evidence_id]
+            sentences.append(
+                f"Heuristic {hit.detector_name} matched {hit.matched_structure} "
+                f"(validation_status={cl.value}) [{cl.evidence_id}]."
+            )
     return sentences
+
+
+def _default_grounded_draft(ctx: dict[str, Any]) -> list[str]:
+    """Claims-first deterministic narrative generator."""
+    return render_claims_to_sentences(build_claims_from_context(ctx), ctx)
 
 
 def verify_report(
     sentences: list[str],
     ev: EvidenceObject,
+    tolerance: float = 1e-2,
 ) -> dict[str, Any]:
     """
-    Deterministic claim verifier:
-    - Rejects sentences with prohibited guilt/ownership/intent wording.
-    - Checks every sentence cites at least one valid ID ('decision', evidence_id, or 'heuristic:<name>').
-    - Checks numeric literals in cited evidence sentences match the underlying record value when numeric.
+    Hardened deterministic claim verifier:
+    - Normalizes Unicode (NFKC) and rejects prohibited guilt/ownership/intent terms.
+    - Requires valid citation IDs ('decision', evidence_id, or 'heuristic:<name>').
+    - Verifies ALL numeric literals in a sentence match the cited record/decision value.
+    - Verifies direction tokens match the cited record direction.
+    - Rejects ungrounded multi-word entity phrases and duplicated claims.
     """
     ctx = retrieve_evidence_context(ev)
     valid_ids = {"decision"} | set(ctx["records_by_id"].keys()) | set(ctx["heuristics_by_id"].keys())
 
+    allowed_text_corpus = " ".join(
+        [
+            str(ctx["case_id"]),
+            str(ctx["subject_type"]),
+            str(ctx["subject_id"]),
+            *(str(rec.description) for rec in ctx["records_by_id"].values()),
+            *(f"{h.detector_name} {h.matched_structure}" for h in ctx["heuristics_by_id"].values()),
+        ]
+    ).lower()
+
     accepted: list[str] = []
     rejected: list[dict[str, str]] = []
+    verification_log: list[dict[str, str]] = []
+    seen_claims: set[tuple[tuple[str, ...], str]] = set()
     total_citations = 0
     valid_citations = 0
 
     for sent in sentences:
-        s_clean = sent.strip()
+        s_clean = unicodedata.normalize("NFKC", sent).strip()
         if not s_clean:
             continue
         low = s_clean.lower()
+
+        def _reject(reason: str, sent_text: str = s_clean) -> None:
+            rejected.append({"sentence": sent_text, "reason": reason})
+            verification_log.append({"sentence": sent_text, "status": "rejected", "reason": reason})
+
         prohibited_hit = next((term for term in PROHIBITED_TERMS if term in low), None)
         if prohibited_hit is not None:
-            rejected.append({"sentence": s_clean, "reason": f"prohibited_term:{prohibited_hit}"})
+            _reject(f"prohibited_term:{prohibited_hit}")
             continue
 
         cites = _CITE_RE.findall(s_clean)
         if not cites:
-            rejected.append({"sentence": s_clean, "reason": "missing_citation"})
+            _reject("missing_citation")
             continue
 
         total_citations += len(cites)
         unknown_cites = [c for c in cites if c not in valid_ids]
         valid_citations += len(cites) - len(unknown_cites)
         if unknown_cites:
-            rejected.append({"sentence": s_clean, "reason": f"unknown_citation:{unknown_cites[0]}"})
+            _reject(f"unknown_citation:{unknown_cites[0]}")
             continue
 
-        # Check numeric consistency for cited evidence_records with numeric values
+        claim_key = (tuple(sorted(cites)), re.sub(r"\s+", " ", low))
+        if claim_key in seen_claims:
+            _reject("duplicate_claim")
+            continue
+
+        # Entity check: reject multi-word capitalized phrases not grounded in EvidenceObject context
+        ungrounded_entity = next(
+            (ph for ph in _ENTITY_PHRASE_RE.findall(s_clean) if ph.lower() not in allowed_text_corpus),
+            None,
+        )
+        if ungrounded_entity is not None:
+            _reject(f"ungrounded_entity:{ungrounded_entity}")
+            continue
+
+        # Strip citation brackets before numeric extraction so IDs like [ev-1] aren't parsed as numbers
+        s_no_cites = _CITE_RE.sub("", s_clean)
+        nums = [float(n) for n in _NUM_RE.findall(s_no_cites)]
+
         num_mismatch = False
+        dir_mismatch = False
         for c in cites:
-            if c in ctx["records_by_id"]:
+            if c == "decision":
+                if nums and not all(abs(n - float(ctx["calibrated_risk"])) <= tolerance for n in nums):
+                    num_mismatch = True
+                    break
+            elif c in ctx["records_by_id"]:
                 rec = ctx["records_by_id"][c]
                 if isinstance(rec.value, (int, float)):
-                    nums = [float(n) for n in _NUM_RE.findall(s_clean)]
-                    if nums and not any(abs(n - float(rec.value)) <= 1e-2 for n in nums):
+                    if nums and not all(abs(n - float(rec.value)) <= tolerance for n in nums):
                         num_mismatch = True
                         break
+                elif nums:
+                    num_mismatch = True
+                    break
+                for d_tok in _DIRECTION_TOKENS:
+                    if d_tok in low and d_tok != rec.direction.lower():
+                        dir_mismatch = True
+                        break
+                if dir_mismatch:
+                    break
+
         if num_mismatch:
-            rejected.append({"sentence": s_clean, "reason": "numeric_mismatch"})
+            _reject("numeric_mismatch")
+            continue
+        if dir_mismatch:
+            _reject("direction_mismatch")
             continue
 
+        seen_claims.add(claim_key)
         accepted.append(s_clean)
+        verification_log.append({"sentence": s_clean, "status": "accepted", "reason": "ok"})
 
     total_claims = len(accepted) + len(rejected)
     support_rate = float(len(accepted) / total_claims) if total_claims > 0 else 0.0
@@ -128,6 +240,7 @@ def verify_report(
     return {
         "accepted_sentences": accepted,
         "rejected_sentences": rejected,
+        "verification_log": verification_log,
         "non_claims": list(STANDING_NON_CLAIMS),
         "review_state": ev.review.get("state", "pending"),
         "metrics": {
@@ -146,7 +259,7 @@ def generate_grounded_report(
     generator_fn: Callable[[dict[str, Any]], list[str]] | None = None,
     apply_verifier: bool = True,
 ) -> dict[str, Any]:
-    """Run retrieval -> generation -> optional deterministic verification."""
+    """Run retrieval -> claims-first generation -> deterministic verification."""
     ctx = retrieve_evidence_context(ev)
     draft = generator_fn(ctx) if generator_fn is not None else _default_grounded_draft(ctx)
     verified = verify_report(draft, ev)

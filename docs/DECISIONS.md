@@ -86,3 +86,20 @@ All remaining decisions keep their Appendix B defaults and remain open until the
 ### Decision D-13: Data & Artifact Storage
 - **Raw Data:** Git-ignored under `Dataset/`, verified via `configs/data/dataset_manifest.json`.
 - **Serving Registry:** `exported_models/` holds only validated, reproducible artifacts (currently empty by design after Phase 0).
+
+---
+
+## 2026-12-10: Post-Audit Remediation Decisions (D-14, D-15)
+
+### Decision D-14: Public Deployment Suspension
+- **Date:** 2026-12-10
+- **Decision:** Suspend all public/Render deployments until Stage 3 serving wiring (`/v1/score` real inference, SHA-256 artifact allowlist enforcement, strict input schema) and Stage 6 re-audit (`RELEASE-READY`) complete.
+
+### Decision D-15: Stage 3 Serving Scope, Champion & Framework
+- **Serving Scope:** `/v1/score` scores **dataset-registered identifiers** (Elliptic `txId` / Elliptic++ `address`) from a local indexed feature store (no live-chain feature pipeline exists).
+- **Champion Model:** Calibrated tabular model (`XGBoost` + Platt calibration + `AbstentionPolicy` + `StateAwareFusion`), not GNN (since H1 is negative).
+- **Framework:** FastAPI + Uvicorn + Pydantic (pinned in `requirements.txt` and `requirements.lock.txt`) or hardened typed handler, enforced by contract tests in CI.
+
+### Decision D-16: Structure & Descoped Modules (Stage 5)
+- **Date:** 2026-12-10
+- **Decision:** `src/chainguard_trace/models/anomaly/` and `src/chainguard_trace/training/` are formally descoped from the `chainguard_trace` package (experiment orchestration lives in `scripts/run_phase*.py`; legacy anomaly code remains in `src/anomaly_detection.py` and Engine W in `research/engine_w/`). `dashboard/index.html` is designated a static prototype pending full frontend build.

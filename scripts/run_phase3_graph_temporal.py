@@ -12,6 +12,7 @@ import torch.nn as nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.chainguard_trace.evaluation.manifest_utils import collect_manifest_metadata
 from src.chainguard_trace.evaluation.metrics import compute_full_metrics
 from src.chainguard_trace.ingestion.elliptic import (
     load_split_config,
@@ -173,6 +174,49 @@ def main() -> None:
         e6_results[label] = _summarize_runs(runs)
         print(f"  {label}: AP={e6_results[label]['ap_mean']:.4f}±{e6_results[label]['ap_std']:.4f}, F1={e6_results[label]['f1_mean']:.4f}")
 
+    # E6-Rolling: Rolling-origin windows w1..w4 per Amendment A2
+    print("[E6-Rolling] Evaluating static GNN vs HybridGatedModel on rolling windows w1..w4...")
+    raw_splits_json = json.loads(Path("configs/splits/elliptic_splits.json").read_text(encoding="utf-8"))
+    e6_rolling: dict[str, Any] = {}
+    for w in raw_splits_json.get("rolling_origin_windows", []):
+        wname = w["name"]
+        w_data = pipe.prepare_data(
+            features_df,
+            classes_df,
+            edgelist_df,
+            train_end_step=int(w["train_steps"][1]),
+            val_end_step=int(w["val_steps"][1]),
+        )
+        # Restrict test_mask to window's test_steps
+        t_steps = w_data["time_steps"]
+        y_vec = w_data["y"]
+        w_data["test_mask"] = (t_steps >= int(w["test_steps"][0])) & (t_steps <= int(w["test_steps"][1])) & (y_vec != -1)
+        ei_both_w = prepare_edge_direction(w_data["edge_index"], "both")
+        in_f_w = w_data["x"].shape[1]
+
+        gnn_w = _summarize_runs([
+            _train_torch_model(ConfigurableGNN(in_f_w, 64, 2, "graphsage", 0.2).to(device), w_data, ei_both_w, device, s, epochs=30)
+            for s in seeds
+        ])
+        hyb_full_w = _summarize_runs([
+            _train_torch_model(HybridGatedModel(in_f_w, 64, 0.2, True, True, True, False).to(device), w_data, ei_both_w, device, s, epochs=30, pass_time_steps=True)
+            for s in seeds
+        ])
+        hyb_notemp_w = _summarize_runs([
+            _train_torch_model(HybridGatedModel(in_f_w, 64, 0.2, True, False, True, False).to(device), w_data, ei_both_w, device, s, epochs=30, pass_time_steps=True)
+            for s in seeds
+        ])
+        e6_rolling[wname] = {
+            "graphsage_2layer_both": gnn_w,
+            "hybrid_full": hyb_full_w,
+            "hybrid_static_no_temporal": hyb_notemp_w,
+        }
+        print(
+            f"  {wname}: static_gnn={gnn_w['ap_mean']:.4f}, "
+            f"hybrid_full={hyb_full_w['ap_mean']:.4f}, "
+            f"hybrid_no_temp={hyb_notemp_w['ap_mean']:.4f}"
+        )
+
     # E12: Elliptic++ transaction transfer (182 features vs 165 shared)
     print("[E12] Running Elliptic++ transaction evaluation...")
     epp_feat, epp_cls, _ = load_elliptic_pp_transactions(data_dir="Dataset/Elliptic++ Dataset")
@@ -191,12 +235,18 @@ def main() -> None:
     # Archive manifest
     out_dir = Path("experiments/phase3_graph_temporal")
     out_dir.mkdir(parents=True, exist_ok=True)
+    meta = collect_manifest_metadata(
+        config_paths=["configs/splits/elliptic_splits.json"],
+        dataset_group="elliptic",
+    )
     manifest = {
-        "git": _git_info(),
+        **meta,
+        "split_id": fixed_cfg.name,
         "device": device,
         "seeds": list(seeds),
         "e3_static_gnn": e3_results,
         "e6_hybrid_ablations": e6_results,
+        "e6_rolling_origin": e6_rolling,
         "e12_elliptic_pp_tx": {
             m: {"ap_mean": e12_res[m]["ap_mean"], "ap_std": e12_res[m]["ap_std"], "f1_mean": e12_res[m]["f1_mean"], "f1_std": e12_res[m]["f1_std"]}
             for m in e12_res
@@ -205,11 +255,24 @@ def main() -> None:
     with open(out_dir / "manifest.json", "w") as f:
         json.dump(manifest, f, indent=2)
 
-    # Compare against Phase 2 best tabular (xgboost AP 0.6728)
+    # Compare against Phase 2 best tabular (xgboost AP 0.6728) & Amendment A2
     best_e3_name = max(e3_results, key=lambda k: e3_results[k]["ap_mean"])
     best_e6_name = max(e6_results, key=lambda k: e6_results[k]["ap_mean"])
     h1_outcome = "Supported" if e3_results[best_e3_name]["ap_mean"] > 0.6728 else "Negative / Refuted (tabular XGBoost/RF matches or exceeds static GNNs)"
-    h2_outcome = "Supported" if e6_results["hybrid_full"]["ap_mean"] > e3_results[best_e3_name]["ap_mean"] else "Negative / Not supported on fixed split"
+
+    wins_vs_static = sum(
+        1 for wv in e6_rolling.values()
+        if wv["hybrid_full"]["ap_mean"] > wv["graphsage_2layer_both"]["ap_mean"]
+    )
+    wins_vs_ablation = sum(
+        1 for wv in e6_rolling.values()
+        if wv["hybrid_full"]["ap_mean"] > (wv["hybrid_static_no_temporal"]["ap_mean"] + wv["hybrid_static_no_temporal"]["ap_std"])
+    )
+    h2_outcome = (
+        f"Supported (beats static GNN on {wins_vs_static}/4 windows and ablation on {wins_vs_ablation}/4 windows)"
+        if (wins_vs_static >= 2 and wins_vs_ablation >= 2)
+        else f"Negative / Not Supported under Amendment A2 (beats static GNN on {wins_vs_static}/4 windows; beats no-temporal ablation outside 1-std on {wins_vs_ablation}/4 windows)"
+    )
 
     lines = [
         "# Phase 3 Evaluation Report: Graph & Temporal Models (E3, E6, E12)",

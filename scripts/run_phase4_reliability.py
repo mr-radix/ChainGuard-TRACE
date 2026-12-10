@@ -18,6 +18,7 @@ from src.chainguard_trace.calibration.calibrators import (
     PlattCalibrator,
     TemperatureScaler,
 )
+from src.chainguard_trace.evaluation.manifest_utils import collect_manifest_metadata
 from src.chainguard_trace.evaluation.metrics import (
     brier_score,
     compute_full_metrics,
@@ -142,13 +143,48 @@ def main() -> None:
     full_decisions = policy.decide_batch(platt_te, drift_alerts=drift_alerts_per_sample)
     full_abstain = np.array([d in ("insufficient_evidence", "unreliable_period") for d in full_decisions], dtype=bool)
 
+    # Risk-coverage curve over declared grid with time-block bootstrap 95% CIs (Amendment A3)
+    def _rc_bootstrap(y_t: np.ndarray, y_p: np.ndarray, steps_arr: np.ndarray, abs_m: np.ndarray, n_boot: int = 500) -> dict[str, Any]:
+        unique_s = np.unique(steps_arr)
+        blocks = [np.where(steps_arr == s)[0] for s in unique_s]
+        rng_b = np.random.default_rng(42)
+        sel_vals, alw_vals = [], []
+        for _ in range(n_boot):
+            sampled = rng_b.integers(0, len(blocks), size=len(blocks))
+            idx = np.concatenate([blocks[b] for b in sampled])
+            res_b = selective_risk_coverage(y_t[idx], y_p[idx], abs_m[idx])
+            if res_b["predicted_count"] > 0:
+                sel_vals.append(res_b["selective_risk"])
+            alw_vals.append(res_b["always_predict_risk"])
+        base = selective_risk_coverage(y_t, y_p, abs_m)
+        sel_arr = np.asarray(sel_vals or [base["selective_risk"]], dtype=float)
+        alw_arr = np.asarray(alw_vals, dtype=float)
+        return {
+            **base,
+            "selective_risk_ci95": [float(np.quantile(sel_arr, 0.025)), float(np.quantile(sel_arr, 0.975))],
+            "always_risk_ci95": [float(np.quantile(alw_arr, 0.025)), float(np.quantile(alw_arr, 0.975))],
+        }
+
+    # Confidence ranking by |p - 0.5| over declared coverage grid
+    conf_scores = np.abs(platt_te - 0.5)
+    rc_grid = []
+    for target_cov in (0.50, 0.60, 0.70, 0.80, 0.90, 0.95, 0.98):
+        q_thresh = float(np.quantile(conf_scores, 1.0 - target_cov))
+        abs_mask_g = conf_scores < q_thresh
+        rc_entry = _rc_bootstrap(y_te, platt_te, steps_te, abs_mask_g)
+        rc_entry["target_coverage"] = target_cov
+        rc_grid.append(rc_entry)
+
+    operating_rc = _rc_bootstrap(y_te, platt_te, steps_te, conf_abstain)
+
     e8_results = {
         "drift_threshold": drift.threshold_,
         "first_alert_step": first_alert_step,
         "val_false_alarms": int(val_false_alarms),
         "per_step": per_step_drift,
-        "confidence_only_abstention": selective_risk_coverage(y_te, platt_te, conf_abstain),
-        "full_policy_abstention": selective_risk_coverage(y_te, platt_te, full_abstain),
+        "confidence_only_abstention": operating_rc,
+        "full_policy_abstention": _rc_bootstrap(y_te, platt_te, steps_te, full_abstain),
+        "risk_coverage_curve": rc_grid,
     }
 
     # E9: State-aware Fusion (calibrated XGB + RF + GraphSAGE)
@@ -175,8 +211,14 @@ def main() -> None:
     # Archive manifest & write report
     out_dir = Path("experiments/phase4_reliability")
     out_dir.mkdir(parents=True, exist_ok=True)
+    meta = collect_manifest_metadata(
+        config_paths=["configs/splits/elliptic_splits.json", "configs/reliability/policy.json"],
+        dataset_group="elliptic",
+    )
     manifest = {
-        "git": _git_info(),
+        **meta,
+        "split_id": cfg.name,
+        "seeds": [42],
         "policy": policy_cfg,
         "e7_calibration": e7_results,
         "e8_abstention_drift": e8_results,
@@ -196,10 +238,11 @@ def main() -> None:
         else f"Negative / Lagged (first alert at step {first_alert_step})"
     )
     sr_full = e8_results["full_policy_abstention"]
+    non_overlapping = sr_full["selective_risk_ci95"][1] < sr_full["always_risk_ci95"][0]
     h4_outcome = (
-        "Supported"
-        if sr_full["selective_risk"] < sr_full["always_predict_risk"]
-        else "Negative / Flat"
+        f"Supported (non-overlapping 95% CIs: {sr_full['selective_risk_ci95']} < {sr_full['always_risk_ci95']})"
+        if non_overlapping
+        else f"Inconclusive (overlapping 95% CIs at operating coverage {sr_full['coverage']:.4f}: {sr_full['selective_risk_ci95']} vs {sr_full['always_risk_ci95']})"
     )
 
     lines = [

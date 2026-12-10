@@ -83,8 +83,10 @@ def main() -> None:
     feat_cols = splits["feature_cols"]
 
     ev_objects = []
+    tx_ids_te = splits["tx_ids_test"]
     for i in range(20):
         x = X_te[i]
+        tx_id = int(tx_ids_te[i])
         attr = explainer.explain_instance(x)
         top_idx = np.argsort(np.abs(attr))[::-1][:2]
         recs = [
@@ -96,7 +98,7 @@ def main() -> None:
                 direction="increases_risk" if attr[int(fi)] > 0 else "decreases_risk",
                 magnitude=round(abs(float(attr[int(fi)])), 4),
                 explainer="local_perturbation",
-                source_pointers=[f"elliptic:test_idx_{i}:{feat_cols[int(fi)]}"],
+                source_pointers=[f"elliptic:{tx_id}:{feat_cols[int(fi)]}"],
             )
             for j, fi in enumerate(top_idx)
         ]
@@ -105,7 +107,7 @@ def main() -> None:
             build_evidence_object(
                 case_id=f"e14-case-{i}",
                 subject_type="transaction",
-                subject_id=f"test_tx_{i}",
+                subject_id=str(tx_id),
                 code_version="0.1.0",
                 split_id=cfg.name,
                 decision_status=status,
