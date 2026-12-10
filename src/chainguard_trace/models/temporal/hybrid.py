@@ -70,8 +70,9 @@ class HybridGatedModel(nn.Module):
             branches.append(hg)
 
         if self.use_temporal:
-            t_normed = (time_steps.to(x.dtype) / self.max_time_step).unsqueeze(-1)
-            xt = torch.cat([x, t_normed], dim=-1)
+            # Step-relative context (within-step L2 deviation norm, avoids OOD monotonic time extrapolation)
+            rel_norm = torch.norm(x, dim=-1, keepdim=True) / max(float(x.size(-1)) ** 0.5, 1.0)
+            xt = torch.cat([x, rel_norm], dim=-1)
             ht = F.relu(self.t_fc1(xt))
             ht = self.dropout(ht)
             ht = self.t_norm(F.relu(self.t_fc2(ht)))

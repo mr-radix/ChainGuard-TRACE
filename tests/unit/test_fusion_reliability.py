@@ -12,6 +12,7 @@ from src.chainguard_trace.fusion.stacking import StateAwareFusion
 from src.chainguard_trace.uncertainty.abstention import (
     AbstentionPolicy,
     FeatureDriftDetector,
+    ScoreDriftDetector,
 )
 
 
@@ -67,3 +68,11 @@ def test_drift_and_abstention_policy():
     assert policy.decide_one(0.8) == "flag_for_review"
     assert policy.decide_one(0.1) == "low_risk_no_flag"
     assert policy.decide_one(0.5) == "insufficient_evidence"
+
+
+def test_score_drift_detector_psi():
+    rng = np.random.default_rng(7)
+    val_p = rng.uniform(0.0, 0.2, size=200)
+    sdd = ScoreDriftDetector(psi_threshold=0.25).fit(val_p)
+    assert not sdd.is_alert(rng.uniform(0.0, 0.2, size=100))
+    assert sdd.is_alert(rng.uniform(0.8, 1.0, size=100))

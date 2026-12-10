@@ -176,11 +176,12 @@ class ConfigurableGNN(nn.Module):
             layers.append(layer_cls(in_dim, hidden_dim))
             in_dim = hidden_dim
         self.layers = nn.ModuleList(layers)
+        self.norms = nn.ModuleList([nn.LayerNorm(hidden_dim) for _ in range(num_layers)])
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Linear(hidden_dim, 1)
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
         h = x
-        for layer in self.layers:
-            h = self.dropout(layer(h, edge_index))
+        for layer, norm in zip(self.layers, self.norms):
+            h = self.dropout(norm(layer(h, edge_index)))
         return self.classifier(h).squeeze(-1)

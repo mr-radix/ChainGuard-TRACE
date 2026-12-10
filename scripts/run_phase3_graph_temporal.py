@@ -1,14 +1,14 @@
 """Run Phase 3 Experiments (E3, E6, E12) on Elliptic & Elliptic++ and decide H1/H2."""
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
-import torch.nn as nn
+from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -19,7 +19,10 @@ from src.chainguard_trace.ingestion.elliptic import (
     prepare_elliptic_tabular_splits,
 )
 from src.chainguard_trace.ingestion.elliptic_pp import load_elliptic_pp_transactions
-from src.chainguard_trace.models.graph.gnn import ConfigurableGNN, prepare_edge_direction
+from src.chainguard_trace.models.graph.gnn import (
+    ConfigurableGNN,
+    prepare_edge_direction,
+)
 from src.chainguard_trace.models.tabular.baselines import run_tabular_baselines
 from src.chainguard_trace.models.temporal.hybrid import HybridGatedModel
 from src.data_loading import load_elliptic
@@ -32,7 +35,7 @@ def _git_info() -> dict[str, Any]:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
         dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
         return {"git_commit": commit, "dirty": dirty}
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return {"git_commit": "unknown", "dirty": True}
 
 
@@ -62,6 +65,7 @@ def _train_torch_model(
 
     criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=5)
 
     best_val_ap = -1.0
     best_state = None
@@ -71,6 +75,7 @@ def _train_torch_model(
         logits = model(x, ei, steps) if pass_time_steps else model(x, ei)
         loss = criterion(logits[tr_mask], y[tr_mask])
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         optimizer.step()
 
         model.eval()
@@ -79,6 +84,7 @@ def _train_torch_model(
             v_probs = torch.sigmoid(v_logits[va_mask]).cpu().numpy()
             v_y = y[va_mask].cpu().numpy().astype(int)
             v_ap = compute_full_metrics(v_y, v_probs)["average_precision"]
+            scheduler.step(v_ap)
             if v_ap > best_val_ap:
                 best_val_ap = v_ap
                 best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}

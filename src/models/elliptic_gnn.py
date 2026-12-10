@@ -32,9 +32,6 @@ class GraphSAGELayer(nn.Module):
         N = x.size(0)
         out_self = self.self_linear(x)
 
-        if edge_index.numel() == 0:
-            return F.relu(out_self)
-
         src, dst = edge_index[0], edge_index[1]
         deg = torch.zeros(N, device=x.device, dtype=x.dtype)
         deg.scatter_add_(0, dst, torch.ones_like(dst, dtype=x.dtype))

@@ -68,10 +68,13 @@ class LeakageSafePreprocessor:
         self.fit_max_step_ = int(np.max(train_steps))
         return self
 
-    def transform(self, X: np.ndarray) -> np.ndarray:
+    def transform(self, X: np.ndarray, preserve_nan: bool = False) -> np.ndarray:
         if self.mean_ is None or self.std_ is None:
             raise RuntimeError("LeakageSafePreprocessor must be fitted before transform")
-        return np.nan_to_num((X - self.mean_) / self.std_)
+        scaled = (X - self.mean_) / self.std_
+        if preserve_nan:
+            return np.where(np.isinf(scaled), np.nan, scaled)
+        return np.nan_to_num(scaled)
 
 
 def prepare_elliptic_tabular_splits(

@@ -1,14 +1,14 @@
 """Run Phase 4 Experiments (E7, E8, E9) on Elliptic and decide H3/H4."""
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
 import torch
+from sklearn.ensemble import RandomForestClassifier
 from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -43,7 +43,7 @@ def _git_info() -> dict[str, Any]:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
         dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
         return {"git_commit": commit, "dirty": dirty}
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return {"git_commit": "unknown", "dirty": True}
 
 
@@ -187,13 +187,28 @@ def main() -> None:
         "risk_coverage_curve": rc_grid,
     }
 
-    # E9: State-aware Fusion (calibrated XGB + RF + GraphSAGE)
+    # E9: State-aware Fusion with step-grouped out-of-fold validation calibration (prevents meta-overfitting)
     print("[E9] Evaluating StateAwareFusion...")
+    def _oof_step_calibrate(probs_va: np.ndarray, y_v: np.ndarray, steps_v: np.ndarray) -> np.ndarray:
+        oof = np.zeros_like(probs_va, dtype=float)
+        for st in np.unique(steps_v):
+            hold = steps_v == st
+            fit_m = ~hold
+            if len(np.unique(y_v[fit_m])) > 1:
+                oof[hold] = PlattCalibrator().fit(probs_va[fit_m], y_v[fit_m]).predict(probs_va[hold])
+            else:
+                oof[hold] = probs_va[hold]
+        return oof
+
     xgb_cal = PlattCalibrator().fit(xgb_va, y_va)
     rf_cal = PlattCalibrator().fit(rf_va, y_va)
     gnn_cal = PlattCalibrator().fit(gnn_va, y_va)
 
-    val_comp = {"xgboost": xgb_cal.predict(xgb_va), "random_forest": rf_cal.predict(rf_va), "graphsage": gnn_cal.predict(gnn_va)}
+    val_comp = {
+        "xgboost": _oof_step_calibrate(xgb_va, y_va, steps_va),
+        "random_forest": _oof_step_calibrate(rf_va, y_va, steps_va),
+        "graphsage": _oof_step_calibrate(gnn_va, y_va, steps_va),
+    }
     te_comp = {"xgboost": xgb_cal.predict(xgb_te), "random_forest": rf_cal.predict(rf_te), "graphsage": gnn_cal.predict(gnn_te)}
     prov = {
         "xgboost": {"model_id": "xgboost", "version": "seed-42", "data_source": "elliptic", "evaluation_state": "evaluated"},

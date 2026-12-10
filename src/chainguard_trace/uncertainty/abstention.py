@@ -55,6 +55,37 @@ class FeatureDriftDetector:
         return self.score_step(X_step) > self.threshold_
 
 
+class ScoreDriftDetector:
+    """
+    Detects predicted-probability distribution shift via Population Stability Index (PSI)
+    relative to the validation probability distribution (complements FeatureDriftDetector).
+    """
+
+    def __init__(self, n_bins: int = 10, psi_threshold: float = 0.25) -> None:
+        self.n_bins = n_bins
+        self.psi_threshold = psi_threshold
+        self.bin_edges_: np.ndarray | None = None
+        self.ref_dist_: np.ndarray | None = None
+
+    def fit(self, val_probs: np.ndarray) -> "ScoreDriftDetector":
+        p = np.clip(np.asarray(val_probs, dtype=float), 0.0, 1.0)
+        self.bin_edges_ = np.linspace(0.0, 1.0, self.n_bins + 1)
+        counts, _ = np.histogram(p, bins=self.bin_edges_)
+        self.ref_dist_ = np.maximum(counts / max(len(p), 1), 1e-4)
+        return self
+
+    def psi(self, step_probs: np.ndarray) -> float:
+        if self.bin_edges_ is None or self.ref_dist_ is None:
+            raise RuntimeError("ScoreDriftDetector must be fitted before scoring")
+        p = np.clip(np.asarray(step_probs, dtype=float), 0.0, 1.0)
+        counts, _ = np.histogram(p, bins=self.bin_edges_)
+        cur = np.maximum(counts / max(len(p), 1), 1e-4)
+        return float(np.sum((cur - self.ref_dist_) * np.log(cur / self.ref_dist_)))
+
+    def is_alert(self, step_probs: np.ndarray) -> bool:
+        return self.psi(step_probs) > self.psi_threshold
+
+
 class AbstentionPolicy:
     """
     Decides between flag_for_review, low_risk_no_flag, insufficient_evidence, and unreliable_period.
