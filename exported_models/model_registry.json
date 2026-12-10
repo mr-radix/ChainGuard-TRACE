@@ -1,4 +1,5 @@
 {
+  "status": "STALE: trained on 500-row sample, train==test; do not cite",
   "tabular_benchmarks": [
     {
       "Model": "RandomForest",
