@@ -23,7 +23,7 @@
 - **Hybrid Gated Model:** `hybrid_full` AP `0.5242 ± 0.0528` / F1 `0.5184 ± 0.0432` (**H2 Not Supported / Inconclusive**: 0 rolling-origin windows run and `hybrid_static_no_temporal` `0.5247` beat `hybrid_full`).
 - **Elliptic++ Transfer & Actors:** `xgboost` TX AP `0.6823`; Actor (address-disjoint) AP `0.3358` / F1 `0.4016`.
 - **Calibration & Fusion (E7, E9):** Platt-calibrated XGBoost ECE `0.0242` (vs `0.0479` raw); `state_aware_fusion` F1 `0.7205`, ECE `0.0171`.
-- **Grounded Reporting (E14):** **Template simulation, not an LLM evaluation** (H6 Unverified pending Stage 4 LLM rerun).
+- **Grounded Reporting (E14, Amendment A5):** Across `gemma3:4b` and `qwen3.5:4b` (`n=30`, real `txId`s), unsupported-claim rate drops from `1.0000` (`S1`) and `0.9056` (`S2`) to `0.0000` (`S3` with hardened `verify_report`).
 
 ## 4. Known Failure Modes
 - **Step-43 Distribution Shift (E5, E8):** Pre-shift (`40..42`) XGBoost AP `0.8870` collapses to `0.0387` post-shift (`43..49`). Unsupervised feature-mean drift did not fire before step 43 (**H3 Negative**).

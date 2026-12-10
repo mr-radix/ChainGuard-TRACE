@@ -1,6 +1,6 @@
 # Phase 4 Evaluation Report: Reliability Layer (E7, E8, E9)
 
-**Git commit:** `cfc4c47f5818ad08fd67be91dfb0c5e045d76baf`
+**Git commit:** `9b68ebaf5ba594b59bbdb14b02769b87c3ef96e7`
 
 ## 1. E7: Calibration Comparison (XGBoost on Elliptic Test `40..49`)
 
@@ -45,4 +45,4 @@
 ## 4. Pre-Registered Hypothesis Decisions (PROTOCOL.md)
 
 - **H3 (Drift precedes collapse):** **Negative / Lagged (first alert at step None)**
-- **H4 (Abstention lowers selective risk):** **Supported**
+- **H4 (Abstention lowers selective risk):** **Inconclusive (overlapping 95% CIs at operating coverage 0.9874: [0.015431533916352786, 0.03911316464803856] vs [0.018192603275495094, 0.042223511677824815])**

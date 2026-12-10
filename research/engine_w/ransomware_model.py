@@ -1,5 +1,4 @@
 import os
-import pickle
 import time
 import joblib
 import json
@@ -145,31 +144,40 @@ class RansomwareClassifier:
 
     def save(self, checkpoint_dir: str):
         os.makedirs(checkpoint_dir, exist_ok=True)
-        binary_path = os.path.join(checkpoint_dir, "ransomware_binary.pkl")
-        family_path = os.path.join(checkpoint_dir, "ransomware_family.pkl")
+        binary_path = os.path.join(checkpoint_dir, "ransomware_binary.json")
+        family_path = os.path.join(checkpoint_dir, "ransomware_family.json")
+        meta_path = os.path.join(checkpoint_dir, "ransomware_meta.json")
 
-        with open(binary_path, "wb") as f:
-            pickle.dump({"model": self.binary_model, "feature_cols": self.feature_cols}, f)
+        if self.binary_model is not None:
+            self.binary_model.save_model(binary_path)
 
+        meta: Dict[str, Any] = {"feature_cols": self.feature_cols}
         if self.family_model is not None:
-            with open(family_path, "wb") as f:
-                pickle.dump({"model": self.family_model, "encoder": self.family_encoder}, f)
+            self.family_model.save_model(family_path)
+            meta["family_classes"] = self.family_encoder.classes_.tolist()
+
+        with open(meta_path, "w", encoding="utf-8") as f:
+            json.dump(meta, f, indent=2)
 
     def load(self, checkpoint_dir: str):
-        binary_path = os.path.join(checkpoint_dir, "ransomware_binary.pkl")
-        family_path = os.path.join(checkpoint_dir, "ransomware_family.pkl")
+        binary_path = os.path.join(checkpoint_dir, "ransomware_binary.json")
+        family_path = os.path.join(checkpoint_dir, "ransomware_family.json")
+        meta_path = os.path.join(checkpoint_dir, "ransomware_meta.json")
+
+        if os.path.exists(meta_path):
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            self.feature_cols = meta.get("feature_cols", self.feature_cols)
+            if "family_classes" in meta:
+                self.family_encoder.classes_ = np.asarray(meta["family_classes"])
 
         if os.path.exists(binary_path):
-            with open(binary_path, "rb") as f:
-                data = pickle.load(f)
-                self.binary_model = data["model"]
-                self.feature_cols = data["feature_cols"]
+            self.binary_model = XGBClassifier()
+            self.binary_model.load_model(binary_path)
 
         if os.path.exists(family_path):
-            with open(family_path, "rb") as f:
-                data = pickle.load(f)
-                self.family_model = data["model"]
-                self.family_encoder = data["encoder"]
+            self.family_model = XGBClassifier()
+            self.family_model.load_model(family_path)
 
         self.is_fitted = self.binary_model is not None
 

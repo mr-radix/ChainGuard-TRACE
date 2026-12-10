@@ -1,13 +1,13 @@
 # Phase 5 Evaluation Report: Explanations, Heuristics & Actors (E10, E11, E13)
 
-**Git commit:** `cfc4c47f5818ad08fd67be91dfb0c5e045d76baf`
+**Git commit:** `9b68ebaf5ba594b59bbdb14b02769b87c3ef96e7`
 
 ## 1. E10: Explanation Fidelity & Stability (Elliptic XGBoost, n=50)
 
-- **Mean deletion gap vs random-10:** `0.3966`
-- **Mean deletion gap vs global-10:** `0.0562`
-- **Mean insertion recovery@10:** `0.6723`
-- **Mean Spearman stability (σ=0.05):** `0.4866`
+- **Mean deletion gap vs random-10:** `0.8030`
+- **Mean deletion gap vs global-10:** `0.0988`
+- **Mean insertion recovery@10:** `0.4839`
+- **Mean Spearman stability (σ=0.05):** `0.4601`
 - **Synthetic planted-motif recovery:** `1.0000`
 - **H5 (Local evidence > global/random on deletion fidelity):** **Supported**
 

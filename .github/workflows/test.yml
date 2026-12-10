@@ -27,7 +27,7 @@ jobs:
           mypy src/chainguard_trace api --ignore-missing-imports
 
       - name: Syntax check (compileall)
-        run: python -m compileall -q src api research tests train.py serve_models.py
+        run: python -m compileall -q src api research tests train.py
 
       - name: Unit, leakage, contract, regression, and integration tests
         run: pytest tests/unit tests/leakage tests/contract tests/regression tests/integration -q

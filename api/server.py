@@ -17,6 +17,7 @@ from src.chainguard_trace import __version__ as CODE_VERSION
 from src.chainguard_trace.evidence.builder import build_evidence_object
 from src.chainguard_trace.explain.explainer import LocalPerturbationExplainer
 from src.chainguard_trace.reporting.pipeline import generate_grounded_report
+from src.chainguard_trace.schema.address import validate_crypto_address
 from src.chainguard_trace.schema.evidence import (
     STANDING_NON_CLAIMS,
     ComponentOutput,
@@ -25,7 +26,6 @@ from src.chainguard_trace.schema.evidence import (
     HeuristicHit,
 )
 from src.chainguard_trace.uncertainty.abstention import AbstentionPolicy
-from src.model_serving import validate_crypto_address
 
 ALLOWED_SCORE_KEYS = frozenset({"case_id", "blockchain", "subject_type", "subject_id"})
 

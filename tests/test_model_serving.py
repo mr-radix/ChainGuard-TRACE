@@ -12,18 +12,18 @@ from src.features import bitcoinheist_features
 from src.data_loading import generate_synthetic_bitcoinheist, generate_synthetic_elliptic
 from research.engine_w.ransomware_model import RansomwareModelSuite
 from src.models.elliptic_gnn import EllipticGNNPipeline
-from src.model_serving import (
+from research.legacy_serving.model_serving import (
     ModelRegistry,
     InferenceEngine,
     ServingAPIHandler,
     run_serving_server,
-    validate_crypto_address,
     CANONICAL_MODELS,
     DEFAULT_FEATURE_COLS,
     REQUIRED_BH_FEATURES,
     FEATURE_LIMITS,
     MODEL_REQUIRES_SCALE
 )
+from src.chainguard_trace.schema.address import validate_crypto_address
 
 
 @pytest.fixture(scope="module", autouse=True)
