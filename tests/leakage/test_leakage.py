@@ -4,10 +4,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.chainguard_trace.features.engineering import build_elliptic_engineered_features
 from src.chainguard_trace.ingestion.elliptic import (
     EllipticSplitConfig,
     prepare_elliptic_tabular_splits,
 )
+from src.chainguard_trace.ingestion.elliptic_pp import prepare_elliptic_pp_actor_splits
 from src.data_loading import generate_synthetic_elliptic
 from src.models.elliptic_gnn import EllipticGNNPipeline
 
@@ -96,3 +98,51 @@ def test_no_step_overlap_and_unknowns_excluded():
     assert -1 not in splits["y_val"]
     assert -1 not in splits["y_test"]
     assert splits["preprocessor"].fit_max_step_ == 34
+
+
+def test_elliptic_pp_actor_splits_are_address_disjoint():
+    rows = [
+        {"address": "addr_shared", "time_step": 10, "f1": 1.0},
+        {"address": "addr_train_only", "time_step": 12, "f1": 2.0},
+        {"address": "addr_shared", "time_step": 36, "f1": 3.0},
+        {"address": "addr_val_only", "time_step": 37, "f1": 4.0},
+        {"address": "addr_shared", "time_step": 42, "f1": 5.0},
+        {"address": "addr_val_only", "time_step": 43, "f1": 6.0},
+        {"address": "addr_test_only", "time_step": 44, "f1": 7.0},
+    ]
+    classes = [
+        {"address": "addr_shared", "class_mapped": 1},
+        {"address": "addr_train_only", "class_mapped": 0},
+        {"address": "addr_val_only", "class_mapped": 0},
+        {"address": "addr_test_only", "class_mapped": 1},
+    ]
+    features_df = pd.DataFrame(rows)
+    features_df.attrs["data_source"] = "real_fixture"
+    classes_df = pd.DataFrame(classes)
+    classes_df.attrs["data_source"] = "real_fixture"
+
+    cfg = EllipticSplitConfig("actors", (1, 34), (35, 39), (40, 49))
+    splits = prepare_elliptic_pp_actor_splits(features_df, classes_df, cfg)
+
+    tr_addrs = set(splits["addrs_train"])
+    va_addrs = set(splits["addrs_val"])
+    te_addrs = set(splits["addrs_test"])
+
+    assert tr_addrs.isdisjoint(va_addrs)
+    assert tr_addrs.isdisjoint(te_addrs)
+    assert va_addrs.isdisjoint(te_addrs)
+    assert te_addrs == {"addr_test_only"}
+    assert splits["excluded_overlap_counts"] == {"val": 1, "test": 2}
+
+
+def test_engineered_features_ignore_cross_step_edges():
+    features_df = pd.DataFrame({
+        "txId": [10, 20],
+        "time_step": [5, 45],
+        "feature_1": [1.0, 999.0],
+    })
+    # Cross-step edge from future step 45 -> past step 5 must be ignored
+    edgelist_df = pd.DataFrame({"txId1": [20], "txId2": [10]})
+    eng = build_elliptic_engineered_features(features_df, edgelist_df)
+    assert eng.loc[eng["txId"] == 10, "in_degree"].iloc[0] == 0.0
+    assert eng.loc[eng["txId"] == 10, "pred_mean_f1"].iloc[0] == 0.0

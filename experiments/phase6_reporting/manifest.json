@@ -1,0 +1,24 @@
+{
+  "git": {
+    "git_commit": "cfc4c47f5818ad08fd67be91dfb0c5e045d76baf",
+    "dirty": true
+  },
+  "n_cases": 20,
+  "settings": {
+    "S1_unconstrained": {
+      "claim_support_rate": 0.0,
+      "unsupported_claim_rate": 1.0,
+      "citation_accuracy": 0.0
+    },
+    "S2_retrieved_no_verifier": {
+      "claim_support_rate": 0.75,
+      "unsupported_claim_rate": 0.25,
+      "citation_accuracy": 1.0
+    },
+    "S3_retrieved_plus_verifier": {
+      "claim_support_rate": 1.0,
+      "unsupported_claim_rate": 0.0,
+      "citation_accuracy": 1.0
+    }
+  }
+}

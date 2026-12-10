@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ChainGuard-TRACE Investigator Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; background: #0f172a; color: #e2e8f0; }
+    .banner { background: #1e293b; border-left: 4px solid #f59e0b; padding: 0.75rem 1rem; margin-bottom: 1.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card { background: #1e293b; border-radius: 8px; padding: 1rem; border: 1px solid #334155; }
+    h1, h2 { color: #f8fafc; margin-top: 0; }
+    code { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <h1>ChainGuard-TRACE Investigator Dashboard</h1>
+  <div class="banner">
+    <strong>Standing Non-Claims:</strong> Outputs are risk assessments and investigative leads, not findings of fact.
+    Only Bitcoin on validated benchmark datasets is supported.
+  </div>
+  <div class="grid">
+    <section class="card" id="case-list">
+      <h2>Case List</h2>
+      <p>Connect to <code>GET /v1/evidence/&lt;case_id&gt;</code> with Bearer token to inspect decision status, calibrated risk, and period reliability.</p>
+    </section>
+    <section class="card" id="case-detail">
+      <h2>Case Detail &amp; Evidence</h2>
+      <p>Displays <code>evidence_records</code> with <code>source_pointers</code>, component states (<code>evaluated</code> / <code>not_evaluated</code>), and heuristic <code>validation_status</code>.</p>
+    </section>
+    <section class="card" id="graph-view">
+      <h2>Local Subgraph View</h2>
+      <p>Renders 1-hop same-step transaction neighborhood edges linked to evidence IDs.</p>
+    </section>
+    <section class="card" id="period-monitor">
+      <h2>Period Drift Monitor</h2>
+      <p>Tracks per-step feature drift scores, abstention rates, and pre/post-shift reliability.</p>
+    </section>
+    <section class="card" id="report-view">
+      <h2>Grounded Report View</h2>
+      <p>Fetches <code>POST /v1/report</code> with deterministic verification log and <code>review.state</code>.</p>
+    </section>
+    <section class="card" id="about-view">
+      <h2>About &amp; Provenance</h2>
+      <p>Protocol: <code>PROTOCOL.md</code> | Claims Register: <code>docs/CLAIMS.md</code> | Evidence Schema: <code>1.0.0</code>.</p>
+    </section>
+  </div>
+</body>
+</html>

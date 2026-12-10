@@ -70,3 +70,19 @@ All remaining decisions keep their Appendix B defaults and remain open until the
 - **D-7** (Auth provider): Open (Default: First-party + OAuth/TOTP; needed before P0-11)
 - **D-8** (Frontend framework): Open (Default: Vite + React + TypeScript; needed before P1-09)
 - **D-9** (Human-led certification): Open (Default: No; automated results carry no certification; needed before public launch)
+
+---
+
+## 2026-12-10: ChainGuard-TRACE Phase 1 Compute, Tracking & Storage Plan (D-11, D-12, D-13)
+
+### Decision D-11: Compute Budget & Hardware Tier
+- **Primary Compute:** Local CPU (multi-seed tabular models, audits, feature engineering) and local GPU (RTX 2050-class laptop, full-batch small GNNs on Elliptic).
+- **Cloud Fallback:** Only triggered in Phase 3 if Elliptic++ actor-graph neighbor sampling exceeds local VRAM/RAM budget (measured in Phase 3 week 1), with a strict per-experiment wall-clock cap.
+
+### Decision D-12: Experiment Tracking & Reproducibility
+- **Tracker:** Local JSON run manifests (`experiments/` and `artifacts/`) recording git commit, dirty flag, config hash, dataset manifest SHA-256, split ID, seeds, environment versions, and metrics.
+- **Protocol Freeze:** All experiments reference `PROTOCOL.md` and versioned split files under `configs/splits/`.
+
+### Decision D-13: Data & Artifact Storage
+- **Raw Data:** Git-ignored under `Dataset/`, verified via `configs/data/dataset_manifest.json`.
+- **Serving Registry:** `exported_models/` holds only validated, reproducible artifacts (currently empty by design after Phase 0).

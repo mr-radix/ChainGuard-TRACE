@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "dataset": "elliptic_pp",
+  "seeds": [42, 43, 44, 45, 46],
+  "txs_fixed_chronological": {
+    "train_steps": [1, 34],
+    "val_steps": [35, 39],
+    "test_steps": [40, 49]
+  },
+  "actors_address_disjoint": {
+    "train_steps": [1, 34],
+    "val_steps": [35, 39],
+    "test_steps": [40, 49],
+    "disjoint_key": "address",
+    "policy": "exclude_overlapping_addresses_from_later_splits"
+  }
+}
