@@ -66,7 +66,9 @@ class RiskAssessment:
         fan_out_detected: Optional[bool] = None,
         fan_in_detected: Optional[bool] = None,
         behavioral_drift_score: Optional[float] = None,
-        additional_metadata: Optional[Dict[str, Any]] = None
+        additional_metadata: Optional[Dict[str, Any]] = None,
+        signal_provenance: Optional[Dict[str, Dict[str, Any]]] = None,
+        require_provenance: bool = True,
     ) -> Dict[str, Any]:
         """
         Fuses all available signals into a single Risk Assessment report with explicit evidence.
@@ -143,6 +145,41 @@ class RiskAssessment:
             active_signals["pattern"] = effective_pattern
             active_weights["pattern"] = self.w_pattern
 
+        # Enforce per-signal provenance (model_id, version, data_source, evaluation_state)
+        required_prov_fields = ("model_id", "version", "data_source", "evaluation_state")
+        prov_map = signal_provenance or {}
+        validated_provenance: Dict[str, Dict[str, Any]] = {}
+        for sig_name in ("ransomware", "gnn", "anomaly", "pattern"):
+            if sig_name in active_signals:
+                entry = prov_map.get(sig_name)
+                if require_provenance:
+                    if not isinstance(entry, dict) or any(not entry.get(f) for f in required_prov_fields):
+                        raise ValueError(
+                            f"Missing or incomplete provenance for active signal '{sig_name}'. "
+                            f"Required fields: {', '.join(required_prov_fields)}."
+                        )
+                if isinstance(entry, dict):
+                    validated_provenance[sig_name] = {
+                        "model_id": entry.get("model_id"),
+                        "version": entry.get("version"),
+                        "data_source": entry.get("data_source"),
+                        "evaluation_state": entry.get("evaluation_state", "evaluated"),
+                    }
+                else:
+                    validated_provenance[sig_name] = {
+                        "model_id": "unspecified",
+                        "version": "unspecified",
+                        "data_source": "unspecified",
+                        "evaluation_state": "evaluated",
+                    }
+            else:
+                validated_provenance[sig_name] = {
+                    "model_id": None,
+                    "version": None,
+                    "data_source": None,
+                    "evaluation_state": "not_evaluated",
+                }
+
         # Dynamic weight renormalization
         if active_weights:
             total_active_w = sum(active_weights.values())
@@ -183,6 +220,7 @@ class RiskAssessment:
             "contributing_signals": list(active_signals.keys()),
             "normalized_weights": {k: round(v, 4) for k, v in normalized_weights.items()},
             "signals": signals_dict,
+            "signal_provenance": validated_provenance,
             "flags": {
                 "peel_chain": bool(peel_chain_detected) if peel_chain_detected is not None else None,
                 "fan_out": bool(fan_out_detected) if fan_out_detected is not None else None,

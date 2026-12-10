@@ -7,7 +7,14 @@ import torch.nn.functional as F
 import numpy as np
 import pandas as pd
 from typing import Dict, Any, Tuple, Optional, List
-from sklearn.metrics import precision_score, recall_score, f1_score, precision_recall_curve, auc, roc_auc_score
+from sklearn.metrics import (
+    precision_score,
+    recall_score,
+    f1_score,
+    average_precision_score,
+    roc_auc_score,
+)
+from src.training.evaluate import find_optimal_thresholds
 
 
 class GraphSAGELayer(nn.Module):
@@ -173,19 +180,28 @@ class EllipticGNNPipeline:
         hidden_dim: int = 64,
         lr: float = 0.005,
         dropout: float = 0.2,
-        device: Optional[str] = None
+        device: Optional[str] = None,
+        seed: int = 42,
     ):
         self.hidden_dim = hidden_dim
         self.lr = lr
         self.dropout = dropout
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = None
+        self.seed = seed
+        self.model: Optional[nn.Module] = None
+        self.threshold: float = 0.5
+        self.scaler_mean: Optional[np.ndarray] = None
+        self.scaler_std: Optional[np.ndarray] = None
+        self.feat_cols: Optional[List[str]] = None
+        self.in_features: Optional[int] = None
 
     def prepare_data(
         self,
         features_df: pd.DataFrame,
         classes_df: pd.DataFrame,
-        edgelist_df: pd.DataFrame
+        edgelist_df: pd.DataFrame,
+        train_end_step: int = 34,
+        val_end_step: int = 39,
     ) -> Dict[str, Any]:
         df_merged = pd.merge(features_df, classes_df[['txId', 'class_mapped']], on='txId', how='left')
 
@@ -193,14 +209,25 @@ class EllipticGNNPipeline:
         tx2idx = {tx: idx for idx, tx in enumerate(unique_txs)}
 
         feat_cols = [c for c in features_df.columns if c not in ['txId', 'time_step']]
+        self.feat_cols = feat_cols
         X_mat = df_merged[feat_cols].values.astype(np.float32)
-
-        mean = np.nanmean(X_mat, axis=0)
-        std = np.nanstd(X_mat, axis=0) + 1e-5
-        X_mat = np.nan_to_num((X_mat - mean) / std)
 
         y_vec = df_merged['class_mapped'].values.astype(np.int64)
         time_steps = df_merged['time_step'].values
+
+        # Fit normalization statistics strictly on training time steps (no val/test leakage)
+        train_step_mask = time_steps <= train_end_step
+        if not np.any(train_step_mask):
+            raise ValueError(
+                f"No nodes found in training steps (time_step <= {train_end_step}); "
+                "cannot fit normalization statistics."
+            )
+
+        mean = np.nanmean(X_mat[train_step_mask], axis=0)
+        std = np.nanstd(X_mat[train_step_mask], axis=0) + 1e-5
+        self.scaler_mean = mean
+        self.scaler_std = std
+        X_mat = np.nan_to_num((X_mat - mean) / std)
 
         valid_edges = edgelist_df[
             edgelist_df['txId1'].isin(tx2idx) & edgelist_df['txId2'].isin(tx2idx)
@@ -209,9 +236,11 @@ class EllipticGNNPipeline:
         dst = [tx2idx[tx] for tx in valid_edges['txId2']]
         edge_index = torch.tensor([src, dst], dtype=torch.long)
 
-        train_mask = (time_steps <= 34) & (y_vec != -1)
-        val_mask = (time_steps >= 35) & (time_steps <= 39) & (y_vec != -1)
-        test_mask = (time_steps >= 40) & (y_vec != -1)
+        train_mask = (time_steps <= train_end_step) & (y_vec != -1)
+        val_mask = (time_steps > train_end_step) & (time_steps <= val_end_step) & (y_vec != -1)
+        test_mask = (time_steps > val_end_step) & (y_vec != -1)
+
+        self.in_features = int(X_mat.shape[1])
 
         return {
             "x": torch.tensor(X_mat, dtype=torch.float32),
@@ -220,8 +249,9 @@ class EllipticGNNPipeline:
             "train_mask": torch.tensor(train_mask, dtype=torch.bool),
             "val_mask": torch.tensor(val_mask, dtype=torch.bool),
             "test_mask": torch.tensor(test_mask, dtype=torch.bool),
+            "time_steps": torch.tensor(time_steps, dtype=torch.long),
             "tx2idx": tx2idx,
-            "num_features": X_mat.shape[1]
+            "num_features": X_mat.shape[1],
         }
 
     def train_model(
@@ -229,12 +259,17 @@ class EllipticGNNPipeline:
         model: nn.Module,
         data: Dict[str, Any],
         epochs: int = 30,
-        verbose: bool = False
+        verbose: bool = False,
+        early_stopping_patience: int = 10,
     ) -> Dict[str, Any]:
+        torch.manual_seed(self.seed)
         x = data["x"].to(self.device)
         y = data["y"].to(self.device)
         edge_index = data["edge_index"].to(self.device)
         train_mask = data["train_mask"].to(self.device)
+        val_mask = data.get("val_mask")
+        if val_mask is not None:
+            val_mask = val_mask.to(self.device)
 
         y_train = y[train_mask]
         num_pos = (y_train == 1).sum().item()
@@ -243,6 +278,12 @@ class EllipticGNNPipeline:
 
         criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
         optimizer = torch.optim.Adam(model.parameters(), lr=self.lr, weight_decay=1e-4)
+
+        has_val = val_mask is not None and int(val_mask.sum().item()) > 0
+        best_val_score = -float("inf")
+        best_state_dict = None
+        best_epoch = epochs
+        epochs_without_improvement = 0
 
         t0 = time.time()
         for epoch in range(1, epochs + 1):
@@ -253,21 +294,72 @@ class EllipticGNNPipeline:
             loss.backward()
             optimizer.step()
 
+            if has_val:
+                model.eval()
+                with torch.no_grad():
+                    val_logits = model(x, edge_index)
+                    val_probs = torch.sigmoid(val_logits[val_mask]).cpu().numpy()
+                    val_y = y[val_mask].cpu().numpy().astype(int)
+                    if len(np.unique(val_y)) > 1:
+                        val_score = float(average_precision_score(val_y, val_probs))
+                    else:
+                        val_loss = criterion(val_logits[val_mask], y[val_mask]).item()
+                        val_score = -float(val_loss)
+
+                if val_score > best_val_score:
+                    best_val_score = val_score
+                    best_state_dict = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                    best_epoch = epoch
+                    epochs_without_improvement = 0
+                else:
+                    epochs_without_improvement += 1
+                    if early_stopping_patience > 0 and epochs_without_improvement >= early_stopping_patience:
+                        if verbose:
+                            print(f"[EllipticGNN] Early stopping at epoch {epoch} (best epoch: {best_epoch})")
+                        break
+
+        if best_state_dict is not None:
+            model.load_state_dict({k: v.to(self.device) for k, v in best_state_dict.items()})
+
+        # Select operating threshold strictly on validation split
+        if has_val:
+            model.eval()
+            with torch.no_grad():
+                val_probs = torch.sigmoid(model(x, edge_index)[val_mask]).cpu().numpy()
+                val_y = y[val_mask].cpu().numpy().astype(int)
+            if len(np.unique(val_y)) > 1:
+                thresh_info = find_optimal_thresholds(val_y, val_probs)
+                self.threshold = float(thresh_info["tau_star"])
+            else:
+                self.threshold = 0.5
+        else:
+            self.threshold = 0.5
+
         train_time = time.time() - t0
-        test_metrics = self.evaluate_model(model, data, mask_name="test_mask")
+        test_metrics = self.evaluate_model(model, data, mask_name="test_mask", threshold=self.threshold)
         test_metrics["train_time"] = round(train_time, 3)
+        test_metrics["best_epoch"] = int(best_epoch)
+        test_metrics["val_threshold"] = float(self.threshold)
         return test_metrics
 
     def train(self, data: Dict[str, Any], epochs: int = 30, verbose: bool = True) -> Dict[str, Any]:
+        torch.manual_seed(self.seed)
+        self.in_features = int(data["num_features"])
         self.model = GraphSAGEModel(
-            in_features=data["num_features"],
+            in_features=self.in_features,
             hidden_dim=self.hidden_dim,
             dropout=self.dropout
         ).to(self.device)
 
         return self.train_model(self.model, data, epochs=epochs, verbose=verbose)
 
-    def evaluate_model(self, model: nn.Module, data: Dict[str, Any], mask_name: str = "test_mask") -> Dict[str, Any]:
+    def evaluate_model(
+        self,
+        model: nn.Module,
+        data: Dict[str, Any],
+        mask_name: str = "test_mask",
+        threshold: Optional[float] = None,
+    ) -> Dict[str, Any]:
         model.eval()
         x = data["x"].to(self.device)
         y = data["y"].to(self.device)
@@ -283,14 +375,13 @@ class EllipticGNNPipeline:
         num_eval = int(mask.sum().item())
         inf_latency_ms = ((time.time() - t_inf) / max(num_eval, 1)) * 1000.0
 
-        preds = (probs >= 0.5).astype(int)
+        active_threshold = float(threshold if threshold is not None else self.threshold)
+        preds = (probs >= active_threshold).astype(int)
         precision = precision_score(y_true, preds, zero_division=0)
         recall = recall_score(y_true, preds, zero_division=0)
         f1 = f1_score(y_true, preds, zero_division=0)
         roc_auc = roc_auc_score(y_true, probs) if len(np.unique(y_true)) > 1 else 0.5
-
-        p_curve, r_curve, _ = precision_recall_curve(y_true, probs)
-        pr_auc = auc(r_curve, p_curve)
+        pr_auc = average_precision_score(y_true, probs) if len(np.unique(y_true)) > 1 else float(np.mean(y_true)) if len(y_true) > 0 else 0.0
 
         return {
             "precision": float(precision),
@@ -298,6 +389,7 @@ class EllipticGNNPipeline:
             "f1": float(f1),
             "pr_auc": float(pr_auc),
             "roc_auc": float(roc_auc),
+            "threshold": active_threshold,
             "latency_ms_per_sample": round(inf_latency_ms, 4),
             "sample_count": len(y_true),
             "illicit_count": int(y_true.sum())
@@ -366,3 +458,66 @@ class EllipticGNNPipeline:
 
         print(f"[EllipticGNNPipeline] TorchScript model exported to {export_path}")
         return export_path
+
+    def save(self, checkpoint_path: str) -> str:
+        """
+        Saves the trained Elliptic GNN pipeline state (weights, scaler, threshold, config)
+        using weights_only-safe primitives and tensors.
+        """
+        if self.model is None:
+            raise RuntimeError("Cannot save EllipticGNNPipeline before a model is trained or loaded.")
+        os.makedirs(os.path.dirname(checkpoint_path) or ".", exist_ok=True)
+        payload = {
+            "model_class": type(self.model).__name__,
+            "in_features": int(self.in_features or 0),
+            "hidden_dim": int(self.hidden_dim),
+            "dropout": float(self.dropout),
+            "lr": float(self.lr),
+            "seed": int(self.seed),
+            "threshold": float(self.threshold),
+            "feat_cols": list(self.feat_cols or []),
+            "scaler_mean": torch.tensor(self.scaler_mean, dtype=torch.float32) if self.scaler_mean is not None else None,
+            "scaler_std": torch.tensor(self.scaler_std, dtype=torch.float32) if self.scaler_std is not None else None,
+            "state_dict": {k: v.detach().cpu() for k, v in self.model.state_dict().items()},
+        }
+        torch.save(payload, checkpoint_path)
+        return checkpoint_path
+
+    @classmethod
+    def load(cls, checkpoint_path: str, device: Optional[str] = None) -> "EllipticGNNPipeline":
+        """
+        Loads a saved EllipticGNNPipeline checkpoint safely with weights_only=True.
+        """
+        resolved_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        payload = torch.load(checkpoint_path, map_location=resolved_device, weights_only=True)
+
+        pipeline = cls(
+            hidden_dim=int(payload["hidden_dim"]),
+            lr=float(payload["lr"]),
+            dropout=float(payload["dropout"]),
+            device=resolved_device,
+            seed=int(payload.get("seed", 42)),
+        )
+        pipeline.in_features = int(payload["in_features"])
+        pipeline.threshold = float(payload["threshold"])
+        pipeline.feat_cols = list(payload.get("feat_cols", []))
+        if payload.get("scaler_mean") is not None:
+            pipeline.scaler_mean = payload["scaler_mean"].cpu().numpy()
+        if payload.get("scaler_std") is not None:
+            pipeline.scaler_std = payload["scaler_std"].cpu().numpy()
+
+        model_cls_map = {
+            "GraphSAGEModel": GraphSAGEModel,
+            "DeepResGraphSAGEModel": DeepResGraphSAGEModel,
+            "GCNModel": GCNModel,
+            "MLPGraphModel": MLPGraphModel,
+        }
+        model_cls = model_cls_map.get(payload["model_class"], GraphSAGEModel)
+        pipeline.model = model_cls(
+            in_features=pipeline.in_features,
+            hidden_dim=pipeline.hidden_dim,
+            dropout=pipeline.dropout,
+        ).to(resolved_device)
+        pipeline.model.load_state_dict(payload["state_dict"])
+        pipeline.model.eval()
+        return pipeline

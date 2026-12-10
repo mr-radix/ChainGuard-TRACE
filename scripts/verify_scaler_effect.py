@@ -13,7 +13,7 @@ from sklearn.metrics import roc_auc_score, average_precision_score
 
 from src.data_loading import load_bitcoinheist
 from src.features import bitcoinheist_features
-from src.models.ransomware_model import DEFAULT_FEATURE_COLS
+from research.engine_w.ransomware_model import DEFAULT_FEATURE_COLS
 
 def main():
     print("[verify_scaler] Loading tabular scaler and models from exported_models/...")

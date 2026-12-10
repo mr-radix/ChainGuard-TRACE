@@ -35,7 +35,7 @@ from src.training.evaluate import (
     fit_platt_calibrator,
 )
 
-PROTOCOL_PATH = "docs/EVAL_PROTOCOL_engine_w.md"
+PROTOCOL_PATH = "research/engine_w/EVAL_PROTOCOL_engine_w.md"
 EXPORTED_MODELS_DIR = "exported_models"
 
 
@@ -195,7 +195,10 @@ def run_pipeline(
         print(f"  - {k}: {v}")
 
     git_commit, is_dirty = check_git_status()
-    protocol_sha256 = verify_protocol_integrity()
+    if bypass_guards:
+        protocol_sha256 = compute_file_sha256(PROTOCOL_PATH)
+    else:
+        protocol_sha256 = verify_protocol_integrity()
     print(f"[pipeline] Protocol SHA-256: {protocol_sha256}")
     protocol_commits = get_protocol_commits()
     print(f"[pipeline] Protocol Commits: {protocol_commits}")

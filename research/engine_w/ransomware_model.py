@@ -51,6 +51,10 @@ class RansomwareClassifier:
         eval_df: Optional[pd.DataFrame] = None,
         random_state: int = 42
     ) -> Dict[str, Any]:
+        if eval_df is None:
+            raise ValueError(
+                "Explicit held-out eval_df is required; in-sample evaluation is prohibited."
+            )
         df_feat = bitcoinheist_features(df)
         X = df_feat[self.feature_cols].fillna(0)
         y_binary = df_feat['is_ransomware'].values
@@ -89,7 +93,7 @@ class RansomwareClassifier:
             self.family_model.fit(X_family, y_family_enc)
 
         self.is_fitted = True
-        return self.evaluate(df if eval_df is None else eval_df)
+        return self.evaluate(eval_df)
 
     def evaluate(self, df: pd.DataFrame) -> Dict[str, Any]:
         if not self.is_fitted:
@@ -197,7 +201,9 @@ class RansomwareModelSuite:
         random_state: int = 42
     ) -> pd.DataFrame:
         if test_df is None:
-            test_df = train_df
+            raise ValueError(
+                "Explicit held-out test_df is required; in-sample evaluation is prohibited."
+            )
 
         X_train, y_train = self._prepare(train_df)
         X_test, y_test = self._prepare(test_df)

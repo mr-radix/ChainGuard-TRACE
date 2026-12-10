@@ -3,7 +3,7 @@ import argparse
 import sys
 import json
 from src.data_loading import load_bitcoinheist, load_elliptic
-from src.models.ransomware_model import RansomwareModelSuite
+from research.engine_w.ransomware_model import RansomwareModelSuite
 from src.models.elliptic_gnn import EllipticGNNPipeline
 from src.model_serving import run_serving_server, InferenceEngine
 
@@ -19,8 +19,9 @@ def export_small_to_big_models(data_dir: str = "Dataset", sample_size: int = 500
 
     # 1. Tabular Spectrum
     df_bh = load_bitcoinheist(path_or_dir=data_dir, sample_size=sample_size, allow_synthetic=allow_synthetic)
+    split_idx = int(len(df_bh) * 0.8)
     suite = RansomwareModelSuite()
-    benchmarks_tab = suite.train_and_benchmark(df_bh)
+    benchmarks_tab = suite.train_and_benchmark(df_bh.iloc[:split_idx], test_df=df_bh.iloc[split_idx:])
 
     print("\n--- Tabular Small-to-Big Spectrum Benchmarks ---")
     print(benchmarks_tab.to_string(index=False))

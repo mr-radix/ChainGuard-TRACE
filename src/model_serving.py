@@ -234,7 +234,7 @@ class ModelRegistry:
                     if filename.endswith(".ptc"):
                         gnn_model = torch.jit.load(full_path)
                     else:
-                        gnn_model = torch.load(full_path)
+                        gnn_model = torch.load(full_path, weights_only=True)
                     model_key = filename.replace(".ptc", "").replace(".pt", "")
                     self.gnn_models[model_key] = gnn_model
                     self.artifact_hashes[model_key] = file_hash
@@ -343,6 +343,7 @@ class InferenceEngine:
         peel_chain = payload.get("peel_chain_detected")
         fan_out = payload.get("fan_out_detected")
         fan_in = payload.get("fan_in_detected")
+        signal_provenance = payload.get("signal_provenance")
 
         return self.risk_assessment.evaluate_entity(
             entity_id=entity_id,
@@ -353,7 +354,9 @@ class InferenceEngine:
             pattern_score=pattern_score,
             peel_chain_detected=peel_chain,
             fan_out_detected=fan_out,
-            fan_in_detected=fan_in
+            fan_in_detected=fan_in,
+            signal_provenance=signal_provenance,
+            require_provenance=True,
         )
 
 
@@ -605,7 +608,15 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
             r_score = float(ransomware_res.get("raw_score", ransomware_res.get("ransomware_risk_score", 0.0)))
             model_used = ransomware_res.get("model_name", "xgboost")
 
-            # Evaluate composite risk without fabricated signals
+            # Evaluate composite risk without fabricated signals and with strict provenance
+            caller_prov = payload.get("signal_provenance") if isinstance(payload.get("signal_provenance"), dict) else {}
+            merged_prov = dict(caller_prov)
+            merged_prov["ransomware"] = {
+                "model_id": model_used,
+                "version": ransomware_res.get("model_artifact_sha256", "unknown"),
+                "data_source": "manual_features",
+                "evaluation_state": "evaluated",
+            }
             eval_payload = {
                 "entity_id": address_str or "unspecified_entity",
                 "ransomware_score": r_score,
@@ -615,9 +626,18 @@ class ServingAPIHandler(BaseHTTPRequestHandler):
                 "pattern_score": payload.get("pattern_score"),
                 "peel_chain_detected": payload.get("peel_chain_detected"),
                 "fan_out_detected": payload.get("fan_out_detected"),
-                "fan_in_detected": payload.get("fan_in_detected")
+                "fan_in_detected": payload.get("fan_in_detected"),
+                "signal_provenance": merged_prov,
             }
-            res = ServingAPIHandler.engine.predict_risk(eval_payload)
+            try:
+                res = ServingAPIHandler.engine.predict_risk(eval_payload)
+            except ValueError as e:
+                self._send_response_json({
+                    "status": "error",
+                    "error_code": "missing_provenance",
+                    "message": str(e),
+                }, status=422)
+                return
 
             res["address"] = address_str
             res["address_used_by_model"] = False

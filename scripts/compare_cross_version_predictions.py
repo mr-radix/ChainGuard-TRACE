@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from src.features import bitcoinheist_features
-from src.models.ransomware_model import DEFAULT_FEATURE_COLS
+from research.engine_w.ransomware_model import DEFAULT_FEATURE_COLS
 
 CANONICAL_MODELS = [
     "decisiontree",

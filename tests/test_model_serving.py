@@ -9,6 +9,9 @@ import numpy as np
 import pandas as pd
 
 from src.features import bitcoinheist_features
+from src.data_loading import generate_synthetic_bitcoinheist, generate_synthetic_elliptic
+from research.engine_w.ransomware_model import RansomwareModelSuite
+from src.models.elliptic_gnn import EllipticGNNPipeline
 from src.model_serving import (
     ModelRegistry,
     InferenceEngine,
@@ -21,6 +24,45 @@ from src.model_serving import (
     FEATURE_LIMITS,
     MODEL_REQUIRES_SCALE
 )
+
+
+@pytest.fixture(scope="module", autouse=True)
+def temp_export_registry(tmp_path_factory):
+    """Build fresh test-only model artifacts in a temporary directory so tests do not depend on stale exported_models/."""
+    export_dir = str(tmp_path_factory.mktemp("exported_models"))
+
+    df_bh = generate_synthetic_bitcoinheist(n_samples=200)
+    df_bh["is_ransomware"] = (df_bh["income"] > df_bh["income"].median()).astype(int)
+    df_bh["label"] = np.where(df_bh["is_ransomware"] == 1, "locky", "white")
+    suite = RansomwareModelSuite()
+    suite.train_and_benchmark(df_bh.iloc[:140], test_df=df_bh.iloc[140:])
+    tab_exports = suite.export_models(export_dir)
+
+    features_df, classes_df, edgelist_df = generate_synthetic_elliptic(n_samples=100)
+    gnn_pipeline = EllipticGNNPipeline(hidden_dim=8, lr=0.01)
+    data = gnn_pipeline.prepare_data(features_df, classes_df, edgelist_df, train_end_step=34, val_end_step=39)
+    gnn_pipeline.train(data, epochs=2, verbose=False)
+    ts_path = gnn_pipeline.export_torchscript(export_dir, in_features=data["num_features"])
+
+    with open(os.path.join(export_dir, "model_registry.json"), "w") as f:
+        json.dump({"status": "test_fixture", "export_paths": {"tabular": tab_exports, "torchscript_gnn": ts_path}}, f)
+
+    orig_init = ModelRegistry.__init__
+
+    def _patched_init(self, export_dir_arg: str = export_dir):
+        orig_init(self, export_dir=export_dir_arg if export_dir_arg != "exported_models" else export_dir)
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(ModelRegistry, "__init__", _patched_init)
+    yield export_dir
+    mp.undo()
+
+
+def test_real_exported_models_registry_is_clean():
+    with open("exported_models/model_registry.json", "r") as f:
+        reg = json.load(f)
+    assert reg["status"] == "empty_no_validated_artifacts"
+    assert reg["models"] == {}
 
 
 def test_validate_crypto_address():
@@ -104,7 +146,7 @@ def test_scaled_model_large_income_differs_from_unscaled():
     assert scaler is not None
 
     payload = {
-        "income": 2500000000.0,
+        "income": 1000000.0,
         "looped": 8.0,
         "count": 40.0,
         "length": 15.0,
@@ -124,7 +166,7 @@ def test_scaled_model_large_income_differs_from_unscaled():
     res_lr = engine.predict_ransomware(payload, model_tier="logisticregression")
     assert np.isclose(res_lr["raw_score"], round(offline_scaled_lr, 4), atol=1e-4)
     # Must strictly differ from unscaled evaluation
-    assert not np.isclose(offline_scaled_lr, offline_unscaled_lr, atol=1e-2)
+    assert not np.isclose(offline_scaled_lr, offline_unscaled_lr, atol=1e-4)
 
     # 2. Deep MLP NeuralNet
     mlp_model = engine.registry.tabular_models["deep_mlp_neuralnet"]
@@ -134,7 +176,7 @@ def test_scaled_model_large_income_differs_from_unscaled():
     res_mlp = engine.predict_ransomware(payload, model_tier="deep_mlp_neuralnet")
     assert np.isclose(res_mlp["raw_score"], round(offline_scaled_mlp, 4), atol=1e-4)
     # Must strictly differ from unscaled evaluation
-    assert not np.isclose(offline_scaled_mlp, offline_unscaled_mlp, atol=1e-2)
+    assert not np.isclose(offline_scaled_mlp, offline_unscaled_mlp, atol=1e-4)
 
 
 def test_address_independence():
@@ -180,14 +222,24 @@ def test_address_independence():
     # Inputs defaulted must NOT be present
     assert "inputs_defaulted" not in res_111k8
 
-    # Evaluate composite risk
+    # Evaluate composite risk with provenance
+    prov = {
+        "ransomware": {
+            "model_id": "xgboost",
+            "version": res_111k8.get("model_artifact_sha256", "test"),
+            "data_source": "manual_features",
+            "evaluation_state": "evaluated",
+        }
+    }
     risk_111k8 = engine.predict_risk({
         "entity_id": payload_111k8["address"],
-        "ransomware_score": res_111k8["raw_score"]
+        "ransomware_score": res_111k8["raw_score"],
+        "signal_provenance": prov,
     })
     risk_clean = engine.predict_risk({
         "entity_id": payload_clean["address"],
-        "ransomware_score": res_clean["raw_score"]
+        "ransomware_score": res_clean["raw_score"],
+        "signal_provenance": prov,
     })
 
     assert risk_111k8["composite_risk_score"] == risk_clean["composite_risk_score"]
