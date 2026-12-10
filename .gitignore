@@ -27,9 +27,12 @@ wheels/
 data/
 checkpoints/
 Dataset/
+Dataset/EllipticPlusPlus/
 artifacts/
+audit_output/
 *.csv
 *.pkl
+*.bundle
 
 # Allow pre-trained models in exported_models
 !exported_models/
