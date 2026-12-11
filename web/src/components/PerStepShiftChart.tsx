@@ -95,14 +95,14 @@ export function PerStepShiftChart({ series }: Props) {
               </g>
             )}
 
-            <path d={apPath} fill="none" stroke="var(--accent)" strokeWidth="3" />
+            <path d={apPath} fill="none" stroke="var(--magenta-neon)" strokeWidth="3" />
 
             {series.map((pt, i) => {
               const x = xForIdx(i);
               const y = yForVal(pt.ap ?? 0);
               return (
                 <g key={pt.step}>
-                  <circle cx={x} cy={y} r="5" fill={pt.step >= 43 ? "var(--danger)" : "var(--accent)"} />
+                  <circle cx={x} cy={y} r="5.5" fill={pt.step >= 43 ? "var(--danger)" : "var(--white-pure)"} stroke="var(--magenta-neon)" strokeWidth="2" />
                   <text x={x} y={h - 10} textAnchor="middle" fontSize="11" fill="var(--fg-muted)">
                     {pt.step}
                   </text>

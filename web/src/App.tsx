@@ -27,7 +27,12 @@ export function App() {
   }, [lightMode]);
 
   return (
-    <div>
+    <div className="app-shell">
+      <div className="ambient-backdrop" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-1" />
+        <div className="ambient-orb ambient-orb-2" />
+      </div>
+
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
@@ -46,6 +51,7 @@ export function App() {
               setView("landing");
             }}
           >
+            <span className="status-dot" aria-hidden="true" />
             <span>ChainGuard-TRACE</span>
             <span className="badge badge-muted">Research Demo</span>
           </a>
