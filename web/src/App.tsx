@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { NetworkBackdrop } from "./components/NetworkBackdrop";
 import { SITE_COPY } from "./content/copy";
 import { CheckCenter } from "./pages/CheckCenter";
 import { LandingPage } from "./pages/LandingPage";
@@ -32,6 +33,7 @@ export function App() {
         <div className="ambient-orb ambient-orb-1" />
         <div className="ambient-orb ambient-orb-2" />
       </div>
+      <NetworkBackdrop lightMode={lightMode} />
 
       <a className="skip-link" href="#main-content">
         Skip to main content
