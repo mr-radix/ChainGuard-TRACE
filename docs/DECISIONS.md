@@ -149,3 +149,30 @@ All remaining decisions keep their Appendix B defaults and remain open until the
 ### Decision D-24: Track L (Live Model) Scope & Gate
 - **Date:** 2026-12-11
 - **Decision:** Track L begins with a read-only L0 feasibility spike (`docs/LIVE_MODEL_FEASIBILITY.md`). No live-model training or serving is permitted until the owner reviews L0, approves a go/no-go decision, and freezes a dated `PROTOCOL.md` amendment with pre-registered validation gates and validated-horizon rules. Until gates pass, the UI Live Model feature stays behind a feature flag and displays `"Experimental live model: not enabled (validation gates not met)"`.
+
+### Decision D-25: Track L = Path B (Deferred)
+- **Date:** 2026-12-11
+- **Decision:** Defer Track L1/L2. Build the web app with the Live Model disabled (`"Experimental live model: not enabled: no validated model for current chain data"`). Keep Track L as a separate research track; revisit only with recent labeled/PU data, bulk chain access, and gates confirmed in a dated `PROTOCOL.md` amendment.
+
+### Decision D-26: Elliptic Third-Party Mapping & Feature-Level Leakage Caveats
+- **Date:** 2026-12-11
+- **Decision:**
+  - (a) Record in `docs/LIVE_MODEL_FEASIBILITY.md` that a third-party public mapping from Elliptic `txId`s to real tx hashes (~99.5%) is reported by the DFRWS USA 2026 paper *"The Enemy of Reproducibility is Opacity"*. Treat it as a derivative of Elliptic (CC BY-NC-ND 4.0), do not redistribute, licence UNVERIFIED; the authors' dataset builder is GPL-3, do not copy its code.
+  - (b) Record as **KNOWN LIMITATIONS** in `PROTOCOL.md`, `docs/CLAIMS.md`, `docs/data/E0_DATA_AUDIT.md`, and `docs/MODEL_CARD_elliptic_trace.md` that Elliptic local features include address-level aggregates computed at one future reference time (block 575,059) and that train/test share addresses. No Elliptic result may be called `"leakage-free"`; use `"chronological split with feature-level leakage caveats"`.
+  - (c) Record that Elliptic data spans 2016-01 to 2017-10, mostly pre-SegWit.
+
+### Decision D-27: Elliptic++ Excluded from Public Web Serving
+- **Date:** 2026-12-11
+- **Decision:** Elliptic++ is NOT served or displayed in the web app (no licence found in its repository; wallet file contains real labeled addresses). Private research use only.
+
+### Decision D-28: Benchmark Explorer Scope & Attribution Gate
+- **Date:** 2026-12-11
+- **Decision:** Benchmark Explorer shows `txId`, `time_step`, model output, abstention reason, drift/period status, and feature attribution (feature indices), NOT raw feature vectors; no bulk export; rate-limited; no preloaded Elliptic rows (synthetic examples only, clearly labeled synthetic); attribution banner on every dataset-derived page (source, CC BY-NC-ND 4.0, link, non-commercial statement). Show the dataset annotation only if `docs/LAUNCH_CHECKLIST.md` records counsel/permission; default hidden.
+
+### Decision D-29: GraphSAGE / Hybrid Serving & Graph Upload Deferral
+- **Date:** 2026-12-11
+- **Decision:** GraphSAGE/hybrid models are served only as a labeled `"lower-performing comparison"` in Model Lab from audited precomputed outputs. Graph Upload (`Try Your Own Data — Graph`) is deferred until an audited inductive GNN artifact exists; hide it in the UI until then.
+
+### Decision D-30: Legal & Privacy by Design (DPDP Act 2023 / Rules 2025)
+- **Date:** 2026-12-11
+- **Decision:** Add Legal and Privacy by Design requirements (DPDP Act 2023 / Rules 2025, build to full standard now; core obligations apply from 13 May 2027, verify in the Gazette) to the build scope and `docs/LAUNCH_CHECKLIST.md`: DPDP compliance map, consent notices, retention schedule, rights tooling, breach runbook, 18+ only, no query logging by default, Public Source Matches store address strings only (no names), vendor and provider list. All legal text stays `DRAFT`.

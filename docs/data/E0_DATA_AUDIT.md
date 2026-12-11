@@ -15,6 +15,7 @@
 - **Missing feature cells:** 0
 - **Constant feature columns:** 0
 - **Labels:** Illicit=4,545, Licit=42,019, Unknown=157,205
+- **Known Limitations (`Decision D-26`):** Data spans `2016-01` to `2017-10` (mostly pre-SegWit). Per DFRWS USA 2026 (*"The Enemy of Reproducibility is Opacity"*), local features include address-level aggregates computed at one future reference time (block `575,059`) and train/test splits share addresses; evaluations are chronological splits with feature-level leakage caveats, not leakage-free.
 
 ## 2. Elliptic++ Transaction Dataset & Reconciliation
 

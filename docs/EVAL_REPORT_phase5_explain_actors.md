@@ -2,14 +2,15 @@
 
 **Git commit:** `a8eb296a32e711fa03869b0db79d83fffc858952`
 
-## 1. E10: Explanation Fidelity & Stability (Elliptic XGBoost, n=50)
+## 1. E10: Explanation Fidelity & Stability (Elliptic XGBoost & Random Forest, n=100)
 
-- **Mean deletion gap vs random-10:** `0.8030`
-- **Mean deletion gap vs global-10:** `0.0988`
-- **Mean insertion recovery@10:** `0.4839`
-- **Mean Spearman stability (σ=0.05):** `0.4601`
+| Model | n | Mean Deletion Gap vs Random-10 | Mean Deletion Gap vs Global-10 | Mean Insertion Recovery@10 | Mean Spearman Stability (σ=0.05) |
+|---|---|---|---|---|---|
+| `xgboost` | 100 | `0.8030` | `0.0988` | `0.4839` | `0.4601` |
+| `random_forest` | 100 | `0.5130` | `-0.0184` | `0.1168` | `0.3285` |
+
 - **Synthetic planted-motif recovery:** `1.0000`
-- **H5 (Local evidence > global/random on deletion fidelity):** **Supported**
+- **H5 (Local evidence > global/random on deletion fidelity):** **Supported (XGBoost) / Mixed (Random Forest)**
 
 ## 2. E11: Heuristic Detector Validation (Elliptic++ Test `40..49`)
 

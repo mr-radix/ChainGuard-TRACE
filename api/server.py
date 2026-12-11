@@ -16,6 +16,10 @@ from api.artifact_loader import VerifiedArtifactLoader
 from src.chainguard_trace import __version__ as CODE_VERSION
 from src.chainguard_trace.evidence.builder import build_evidence_object
 from src.chainguard_trace.explain.explainer import LocalPerturbationExplainer
+from src.chainguard_trace.forensics.runner import (
+    get_heuristics_catalog,
+    run_heuristics_on_graph,
+)
 from src.chainguard_trace.reporting.pipeline import generate_grounded_report
 from src.chainguard_trace.schema.address import validate_crypto_address
 from src.chainguard_trace.schema.evidence import (
@@ -359,13 +363,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
         if self.path == "/v1/heuristics":
             self._send_json(
-                {
-                    "heuristics": [
-                        {"name": "coinjoin_heuristic", "validation_status": "unvalidated"},
-                        {"name": "monotonic_peel_chain", "validation_status": "unvalidated"},
-                        {"name": "fanout_ge_10", "validation_status": "validated_low_precision"},
-                    ]
-                },
+                {"heuristics": get_heuristics_catalog()},
                 status=200,
                 req_id=req_id,
             )
@@ -476,6 +474,19 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                 )
             self.state.cases[case_id] = ev
             self._send_json({"evidence": ev.to_dict()}, status=200, req_id=req_id)
+            return
+
+        if self.path == "/v1/heuristics":
+            try:
+                res = run_heuristics_on_graph(payload)
+            except (ValueError, TypeError) as exc:
+                self._send_json(
+                    {"status": "error", "error_code": "invalid_graph", "message": str(exc), "request_id": req_id},
+                    status=422,
+                    req_id=req_id,
+                )
+                return
+            self._send_json(res, status=200, req_id=req_id)
             return
 
         if self.path == "/v1/report":

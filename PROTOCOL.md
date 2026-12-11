@@ -74,3 +74,10 @@ Written and frozen prior to Stage 4 experiment reruns. Original results remain a
 | **A6** | Manifest Requirements | Every reported result must come from a clean-`HEAD` run (`dirty=false`) recording `git_commit`, `dirty`, `config_hash`, `dataset_hashes`, `split_id`, `seeds`, and `environment`. |
 | **A7** | Verifier Acceptance | `verify_report` must reject `100%` of the adversarial probe suite (10 audit probes + extended regression probes) before E14 is run. |
 | **A8** | Drift (`H3` / `H3b`) | `H3` remains **Not Supported** as originally registered. Any improved drift detector is registered as a new hypothesis **H3b**, developed on train/validation and rolling windows excluding `40..49`, and confirmed once on Elliptic++ held-out steps. |
+
+---
+
+## 6. Known Limitations & Track L Status (2026-12-11, Decisions D-25 & D-26)
+
+1. **Elliptic Feature-Level Leakage & Era Caveats (`D-26`):** As reported in *"The Enemy of Reproducibility is Opacity"* (DFRWS USA 2026), Elliptic local features include address-level aggregates computed at one future reference time (block `575,059`), and train/test splits share addresses. Therefore, **no Elliptic result may be called "leakage-free"**; describe all Elliptic evaluations as **"chronological split with feature-level leakage caveats"**. Elliptic data spans `2016-01` to `2017-10` (mostly pre-SegWit).
+2. **Track L (Live Model, `D-25`):** Deferred (**Path B**). The web app runs with the Live Model disabled (`"Experimental live model: not enabled: no validated model for current chain data"`). Track L remains a separate research track and may be revisited only with recent labeled/PU data, bulk chain access, and pre-registered gates confirmed in a dated `PROTOCOL.md` amendment.
