@@ -3,7 +3,7 @@
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-EVIDENCE_SCHEMA_VERSION = "1.0.0"
+EVIDENCE_SCHEMA_VERSION = "1.1.0"
 
 STANDING_NON_CLAIMS: list[str] = [
     "Outputs are risk assessments and investigative leads, not findings of fact.",
@@ -18,11 +18,15 @@ VALID_DECISION_STATUSES = {
     "low_risk_no_flag",
     "insufficient_evidence",
     "unreliable_period",
+    "pattern_only",
+    "model_disabled",
+    "model_stale",
+    "experimental_model_score",
 }
 
 VALID_EVAL_STATES = {"evaluated", "not_evaluated"}
 VALID_CALIBRATION_STATES = {"fitted", "stale", "unavailable"}
-VALID_HEURISTIC_VALIDATION = {"validated", "unvalidated"}
+VALID_HEURISTIC_VALIDATION = {"validated", "unvalidated", "validated_low_precision"}
 
 
 @dataclass

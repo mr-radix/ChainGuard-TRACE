@@ -20,6 +20,8 @@ from src.chainguard_trace.forensics.runner import (
     get_heuristics_catalog,
     run_heuristics_on_graph,
 )
+from src.chainguard_trace.live.provider import EsploraProvider, is_valid_btc_txid
+from src.chainguard_trace.live.public_lists import PublicSourceRegistry
 from src.chainguard_trace.reporting.pipeline import generate_grounded_report
 from src.chainguard_trace.schema.address import validate_crypto_address
 from src.chainguard_trace.schema.evidence import (
@@ -226,6 +228,112 @@ class TraceArtifactRuntime:
             limitations=["dataset_label_uncertainty", "no_live_chain_ingestion"],
         )
 
+    def score_feature_rows(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Score caller-supplied rows in the benchmark feature schema with OOD abstention."""
+        if not rows or len(rows) > 50:
+            raise ValueError("Row batch must contain between 1 and 50 rows.")
+        results: list[dict[str, Any]] = []
+        ood_cutoff = max(self.drift_threshold * 1.5, 2.5)
+        for idx, row in enumerate(rows):
+            if not isinstance(row, dict):
+                raise TypeError(f"Row {idx} must be an object.")
+            forbidden = {"score", "risk", "calibrated_risk", "label", "decision"} & set(row.keys())
+            if forbidden:
+                raise ValueError(f"Row {idx} contains forbidden score/label keys: {sorted(forbidden)}")
+            vec = np.empty(len(self.feature_cols), dtype=np.float32)
+            missing = 0
+            for ci, col in enumerate(self.feature_cols):
+                val = row.get(col)
+                if val is None or val == "":
+                    vec[ci] = np.nan
+                    missing += 1
+                else:
+                    fval = float(val)
+                    if not np.isfinite(fval):
+                        raise ValueError(f"Row {idx} feature '{col}' must be finite.")
+                    vec[ci] = fval
+            missing_frac = missing / max(len(self.feature_cols), 1)
+            x_scaled = ((vec - self.mean) / self.std).astype(np.float32)
+            finite_mask = np.isfinite(x_scaled)
+            if finite_mask.any():
+                z_diff = (np.nan_to_num(x_scaled, nan=0.0) - self.drift_mean) / np.where(self.drift_std == 0, 1.0, self.drift_std)
+                ood_dist = float(np.sqrt(np.mean(np.square(z_diff))))
+            else:
+                ood_dist = float("inf")
+            is_ood = not np.isfinite(ood_dist) or ood_dist > ood_cutoff
+            cal_prob = float(self._predict_scaled(x_scaled.reshape(1, -1))[0])
+            if is_ood or missing_frac > self.policy.max_missing_fraction:
+                status = "insufficient_evidence"
+                reason = "ood_abstain" if is_ood else "missing_features_abstain"
+            else:
+                status = self.policy.decide_one(
+                    calibrated_prob=cal_prob,
+                    missing_fraction=missing_frac,
+                    component_disagreement=0.0,
+                    drift_alert=False,
+                )
+                reason = "confidence_band" if status == "insufficient_evidence" else "threshold_passed"
+            results.append({
+                "row_index": idx,
+                "decision_status": status,
+                "abstention_reason": reason,
+                "calibrated_risk": round(cal_prob, 6),
+                "ood_distance": round(ood_dist, 4) if np.isfinite(ood_dist) else None,
+                "missing_fraction": round(missing_frac, 4),
+                "model_id": self.metadata["model_id"],
+                "version": self.metadata["version"],
+                "banner": "Scored in the benchmark feature space; not a statement about any real-world entity.",
+            })
+        return results
+
+    def browse_transactions(self, step: int | None = None, limit: int = 25) -> list[dict[str, Any]]:
+        """Return capped txId + time_step index entries (no raw features per Decision D-28)."""
+        if self.time_steps is None or not self.tx_to_idx:
+            return []
+        cap = min(max(limit, 1), 25)
+        out: list[dict[str, Any]] = []
+        for tx_id, idx in self.tx_to_idx.items():
+            st = int(self.time_steps[idx])
+            if step is not None and st != step:
+                continue
+            out.append({"tx_id": str(tx_id), "time_step": st})
+            if len(out) >= cap:
+                break
+        return out
+
+    def get_subgraph(self, tx_id: str, max_nodes: int = 25) -> dict[str, Any]:
+        """Return capped 1-hop neighborhood around tx_id (no raw feature vectors)."""
+        try:
+            tx_int = int(tx_id)
+        except ValueError as exc:
+            raise ValueError("Invalid Elliptic txId.") from exc
+        if tx_int not in self.tx_to_idx:
+            raise KeyError(f"txId {tx_id} not found in benchmark index.")
+        edge_path = Path("Dataset/Elliptic/elliptic_txs_edgelist.csv")
+        edges: list[dict[str, str]] = []
+        nodes: set[str] = {str(tx_int)}
+        if edge_path.is_file():
+            with edge_path.open("r", encoding="utf-8") as f:
+                next(f, None)
+                for line in f:
+                    parts = line.strip().split(",")
+                    if len(parts) != 2:
+                        continue
+                    u, v = parts[0], parts[1]
+                    if u == str(tx_int) or v == str(tx_int):
+                        edges.append({"source": u, "target": v})
+                        nodes.add(u)
+                        nodes.add(v)
+                        if len(nodes) >= max_nodes:
+                            break
+        return {
+            "center_tx_id": str(tx_int),
+            "time_step": int(self.time_steps[self.tx_to_idx[tx_int]]) if self.time_steps is not None else None,
+            "nodes": [{"id": n} for n in sorted(nodes)],
+            "edges": edges,
+            "capped": len(nodes) >= max_nodes,
+        }
+
 
 class TraceServiceState:
     """In-memory service state for cases, auth tokens/roles, rate limiting, and verified runtime."""
@@ -237,17 +345,20 @@ class TraceServiceState:
         max_request_bytes: int = 65536,
         rate_limit_per_minute: int = 120,
         allowlist_path: str | Path | None = None,
+        provider: EsploraProvider | None = None,
     ) -> None:
         if tokens is not None:
             self.tokens = dict(tokens)
         else:
             env_tok = os.environ.get("CHAINGUARD_TRACE_API_TOKEN", "")
             self.tokens = {env_tok: "admin"} if env_tok else {}
-        self.allowed_origins = set(allowed_origins or ["http://localhost:8090", "http://127.0.0.1:8090"])
+        self.allowed_origins = set(allowed_origins or ["http://localhost:8090", "http://127.0.0.1:8090", "http://localhost:5173"])
         self.max_request_bytes = max_request_bytes
         self.rate_limit_per_minute = rate_limit_per_minute
         self.cases: dict[str, EvidenceObject] = {}
         self.rate_buckets: dict[str, list[float]] = defaultdict(list)
+        self.provider: EsploraProvider | None = provider if provider is not None else EsploraProvider.from_env()
+        self.public_lists = PublicSourceRegistry()
 
         self.runtime: TraceArtifactRuntime | None = None
         if allowlist_path is not None:
@@ -369,6 +480,67 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if self.path == "/v1/lab/comparison":
+            claims_path = Path("web/src/generated/claimsData.json")
+            data = json.loads(claims_path.read_text(encoding="utf-8")) if claims_path.is_file() else {}
+            self._send_json(data, status=200, req_id=req_id)
+            return
+
+        if self.path == "/v1/score/rows/template":
+            cols = self.state.runtime.feature_cols if self.state.runtime is not None else [f"Local_feature_{i}" for i in range(1, 94)] + [f"Aggregate_feature_{i}" for i in range(1, 73)]
+            self._send_json({"feature_cols": cols, "csv_header": ",".join(cols)}, status=200, req_id=req_id)
+            return
+
+        if self.path.startswith("/v1/benchmark/browse"):
+            if self.state.runtime is None:
+                self._send_json({"items": []}, status=200, req_id=req_id)
+                return
+            step_val: int | None = None
+            if "step=" in self.path:
+                try:
+                    step_val = int(self.path.split("step=")[1].split("&")[0])
+                except ValueError:
+                    step_val = None
+            self._send_json(
+                {"items": self.state.runtime.browse_transactions(step=step_val, limit=25), "annotations_hidden": True},
+                status=200,
+                req_id=req_id,
+            )
+            return
+
+        if self.path.startswith("/v1/benchmark/subgraph/"):
+            tx_id = self.path.removeprefix("/v1/benchmark/subgraph/").strip()
+            if self.state.runtime is None:
+                self._send_json({"status": "error", "error_code": "no_runtime", "request_id": req_id}, status=503, req_id=req_id)
+                return
+            try:
+                sub = self.state.runtime.get_subgraph(tx_id)
+            except (ValueError, KeyError) as exc:
+                self._send_json({"status": "error", "error_code": "not_found", "message": str(exc), "request_id": req_id}, status=404, req_id=req_id)
+                return
+            self._send_json(sub, status=200, req_id=req_id)
+            return
+
+        if self.path == "/v1/live/status":
+            prov = self.state.provider.health_summary() if self.state.provider is not None else {"configured": False}
+            self._send_json(
+                {
+                    "provider": prov,
+                    "live_model": {
+                        "enabled": False,
+                        "status": "model_disabled",
+                        "message": "Experimental live model: not enabled: no validated model for current chain data",
+                    },
+                },
+                status=200,
+                req_id=req_id,
+            )
+            return
+
+        if self.path == "/v1/public-lists":
+            self._send_json({"lists": self.state.public_lists.list_metadata()}, status=200, req_id=req_id)
+            return
+
         if self.path.startswith("/v1/evidence/"):
             case_id = self.path.removeprefix("/v1/evidence/")
             ev = self.state.cases.get(case_id)
@@ -474,6 +646,84 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                 )
             self.state.cases[case_id] = ev
             self._send_json({"evidence": ev.to_dict()}, status=200, req_id=req_id)
+            return
+
+        if self.path == "/v1/score/rows":
+            if self.state.runtime is None:
+                self._send_json({"status": "error", "error_code": "no_runtime", "request_id": req_id}, status=503, req_id=req_id)
+                return
+            rows = payload.get("rows")
+            if not isinstance(rows, list):
+                self._send_json({"status": "error", "error_code": "invalid_payload", "message": "Expected 'rows' list.", "request_id": req_id}, status=422, req_id=req_id)
+                return
+            try:
+                scored = self.state.runtime.score_feature_rows(rows)
+            except (ValueError, TypeError) as exc:
+                self._send_json({"status": "error", "error_code": "invalid_rows", "message": str(exc), "request_id": req_id}, status=422, req_id=req_id)
+                return
+            self._send_json({"results": scored}, status=200, req_id=req_id)
+            return
+
+        if self.path == "/v1/live/check":
+            chain = str(payload.get("blockchain", "BTC")).upper()
+            if chain != "BTC":
+                self._send_json({"status": "error", "error_code": "unsupported_chain", "message": "Only BTC is validated.", "request_id": req_id}, status=422, req_id=req_id)
+                return
+            if self.state.provider is None:
+                self._send_json({"status": "error", "error_code": "provider_not_configured", "message": "No Esplora provider configured.", "request_id": req_id}, status=503, req_id=req_id)
+                return
+            subject_type = str(payload.get("subject_type", "address"))
+            subject_id = str(payload.get("subject_id", "")).strip()
+            if subject_type == "address" and not validate_crypto_address(subject_id, "BTC"):
+                self._send_json({"status": "error", "error_code": "invalid_btc_address", "request_id": req_id}, status=422, req_id=req_id)
+                return
+            if subject_type == "transaction" and not is_valid_btc_txid(subject_id):
+                self._send_json({"status": "error", "error_code": "invalid_btc_txid", "request_id": req_id}, status=422, req_id=req_id)
+                return
+            try:
+                facts = (
+                    self.state.provider.fetch_transaction(subject_id)
+                    if subject_type == "transaction"
+                    else self.state.provider.fetch_address(subject_id)
+                )
+            except (RuntimeError, ValueError, TypeError, PermissionError) as exc:
+                self._send_json({"status": "error", "error_code": "provider_error", "message": str(exc), "request_id": req_id}, status=502, req_id=req_id)
+                return
+            heuristics_out = (
+                run_heuristics_on_graph({"source_node": subject_id[:12] if subject_type == "transaction" else subject_id, "edges": facts["edges"]})
+                if facts.get("edges")
+                else {"detectors": []}
+            )
+            public_matches = self.state.public_lists.exact_match(subject_id)
+            self._send_json(
+                {
+                    "subject_type": subject_type,
+                    "subject_id": subject_id,
+                    "decision_status": "pattern_only",
+                    "live_model": {
+                        "enabled": False,
+                        "status": "model_disabled",
+                        "message": "Experimental live model: not enabled: no validated model for current chain data",
+                    },
+                    "on_chain_facts": facts,
+                    "pattern_statuses": heuristics_out.get("detectors", []),
+                    "public_source_matches": public_matches,
+                    "non_claims": STANDING_NON_CLAIMS,
+                },
+                status=200,
+                req_id=req_id,
+            )
+            return
+
+        if self.path == "/v1/admin/public-lists":
+            if self._require_role({"admin"}, req_id) is None:
+                return
+            try:
+                meta = self.state.public_lists.import_list(payload)
+            except (ValueError, TypeError) as exc:
+                self._send_json({"status": "error", "error_code": "invalid_public_list", "message": str(exc), "request_id": req_id}, status=422, req_id=req_id)
+                return
+            self._send_json({"imported": meta}, status=200, req_id=req_id)
             return
 
         if self.path == "/v1/heuristics":
