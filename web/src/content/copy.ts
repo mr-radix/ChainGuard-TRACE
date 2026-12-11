@@ -1,6 +1,7 @@
 import type { EvidenceObject } from "../types/evidence";
 
 export const SITE_COPY = {
+  githubUrl: "https://github.com/mr-radix/ChainGuard-TRACE",
   demoBanner:
     "DEMO, NOT LAUNCHED — Free research demo for testing only. Outputs are risk assessments and leads for human review, never findings of fact.",
   hero: {

@@ -108,6 +108,14 @@ export function App() {
             >
               {lightMode ? "Dark Mode" : "Light Mode"}
             </button>
+            <a
+              href={SITE_COPY.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm"
+            >
+              GitHub ↗
+            </a>
           </nav>
         </div>
         <div className="scroll-progress-track" aria-hidden="true">
@@ -131,7 +139,12 @@ export function App() {
       <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
         <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use</span>
-          <span>Bitcoin only · Leads for human review, not findings of fact</span>
+          <span>
+            Bitcoin only · Leads for human review, not findings of fact ·{" "}
+            <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>
+              GitHub
+            </a>
+          </span>
         </div>
       </footer>
     </div>

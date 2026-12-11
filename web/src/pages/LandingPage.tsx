@@ -42,6 +42,9 @@ export function LandingPage({ onOpenPlayground, onOpenEvidence }: Props) {
             <button type="button" className="btn" onClick={onOpenEvidence}>
               Full Evidence &amp; Claims →
             </button>
+            <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" className="btn">
+              GitHub ↗
+            </a>
           </div>
         </div>
       </section>
