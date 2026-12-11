@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { InteractiveGraphView } from "../../components/InteractiveGraphView";
 
 interface LiveStatus {
   provider: { configured: boolean; provider_host?: string; circuit_open?: boolean };
@@ -307,29 +308,16 @@ export function LiveCheckTab() {
               </div>
 
               {result.on_chain_facts.edges && result.on_chain_facts.edges.length > 0 && (
-                <div className="card" style={{ overflowX: "auto" }}>
-                  <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>
-                    Capped On-Chain Flow ({result.on_chain_facts.edges.length} edges{result.on_chain_facts.truncated ? ", truncated" : ""})
-                  </h3>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Source</th>
-                        <th>Target</th>
-                        <th>Amount (BTC)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.on_chain_facts.edges.slice(0, 20).map((e, i) => (
-                        <tr key={`${e.source}-${e.target}-${i}`}>
-                          <td className="mono">{e.source}</td>
-                          <td className="mono">{e.target}</td>
-                          <td className="mono">{e.amount}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <InteractiveGraphView
+                  title={`Live On-Chain Flow Visual (${result.on_chain_facts.edges.length} edges${result.on_chain_facts.truncated ? ", truncated" : ""})`}
+                  nodes={Array.from(
+                    new Set(result.on_chain_facts.edges.flatMap((e) => [e.source, e.target]))
+                  ).map((id) => ({
+                    id,
+                    isCenter: id === result.subject_id || id === result.subject_id.slice(0, 12),
+                  }))}
+                  edges={result.on_chain_facts.edges}
+                />
               )}
 
               <div className="card">

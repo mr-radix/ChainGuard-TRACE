@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InteractiveGraphView } from "../../components/InteractiveGraphView";
 
 interface DetectorResult {
   detector_name: string;
@@ -46,6 +47,8 @@ const SYNTHETIC_DEMOS: Record<string, object> = {
 export function HeuristicsLabTab() {
   const [policy, setPolicy] = useState<"haircut" | "poison" | "fifo">("haircut");
   const [graphJson, setGraphJson] = useState<string>(JSON.stringify(SYNTHETIC_DEMOS["SYNTHETIC: Peel Chain"], null, 2));
+  const [parsedEdges, setParsedEdges] = useState<{ source: string; target: string; amount?: number }[]>([]);
+  const [sourceNode, setSourceNode] = useState<string>("syn-A");
   const [detectors, setDetectors] = useState<DetectorResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,6 +58,8 @@ export function HeuristicsLabTab() {
     setError(null);
     try {
       const parsed = JSON.parse(graphJson);
+      setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
+      setSourceNode(String(parsed.source_node ?? ""));
       const res = await fetch("/v1/public/heuristics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -122,8 +127,19 @@ export function HeuristicsLabTab() {
       {error && <div className="banner banner-warn" role="alert">{error}</div>}
 
       {detectors && (
-        <div className="grid-2">
-          {detectors.map((d) => (
+        <div style={{ display: "grid", gap: 16 }} className="tab-panel-enter">
+          {parsedEdges.length > 0 && (
+            <InteractiveGraphView
+              title="Analyzed Transaction Flow Graph"
+              nodes={Array.from(new Set(parsedEdges.flatMap((e) => [e.source, e.target]))).map((id) => ({
+                id,
+                isCenter: id === sourceNode,
+              }))}
+              edges={parsedEdges}
+            />
+          )}
+          <div className="grid-2">
+            {detectors.map((d) => (
             <article key={d.detector_name} className="card">
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                 <h3 style={{ margin: 0, fontSize: "1rem" }} className="mono">{d.detector_name}</h3>
@@ -146,6 +162,7 @@ export function HeuristicsLabTab() {
               </div>
             </article>
           ))}
+          </div>
         </div>
       )}
     </div>

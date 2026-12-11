@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvidenceView } from "../../components/EvidenceView";
+import { InteractiveGraphView } from "../../components/InteractiveGraphView";
 import type { EvidenceObject } from "../../types/evidence";
 
 interface BrowseItem {
@@ -169,31 +170,20 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
       {evidence && <EvidenceView evidence={evidence} title={`Benchmark Result: ${evidence.subject_id}`} />}
 
       {subgraph && (
-        <div className="card">
-          <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>
-            Capped 1-Hop Neighborhood ({subgraph.nodes.length} nodes, {subgraph.edges.length} edges{subgraph.capped ? ", capped" : ""})
-          </h3>
-          {subgraph.edges.length === 0 ? (
-            <p className="muted" style={{ margin: 0 }}>No 1-hop edges recorded for this transaction in the edgelist.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Source txId</th>
-                  <th>Target txId</th>
-                </tr>
-              </thead>
-              <tbody>
-                {subgraph.edges.map((e, i) => (
-                  <tr key={`${e.source}-${e.target}-${i}`}>
-                    <td className="mono">{e.source}</td>
-                    <td className="mono">{e.target}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <InteractiveGraphView
+          title={`Capped 1-Hop Neighborhood (${subgraph.center_tx_id}${subgraph.capped ? ", capped" : ""})`}
+          nodes={subgraph.nodes.map((n) => ({
+            id: n.id,
+            isCenter: n.id === subgraph.center_tx_id,
+          }))}
+          edges={subgraph.edges}
+          onSelectNode={(id) => {
+            if (id !== subgraph.center_tx_id) {
+              setTxId(id);
+              void scoreTx(id);
+            }
+          }}
+        />
       )}
     </div>
   );

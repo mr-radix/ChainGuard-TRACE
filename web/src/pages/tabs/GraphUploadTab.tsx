@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InteractiveGraphView } from "../../components/InteractiveGraphView";
 
 interface GraphScoreNode {
   node_id: string;
@@ -26,6 +27,7 @@ interface GraphScoreResponse {
 
 export function GraphUploadTab() {
   const [graphJson, setGraphJson] = useState<string>("");
+  const [parsedEdges, setParsedEdges] = useState<{ source: string; target: string }[]>([]);
   const [result, setResult] = useState<GraphScoreResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -43,6 +45,7 @@ export function GraphUploadTab() {
     setResult(null);
     try {
       const parsed = JSON.parse(graphJson);
+      setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
       const res = await fetch("/v1/public/score/graph", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -119,6 +122,16 @@ export function GraphUploadTab() {
               Nodes: {result.graph_checks.node_count} · Edges: {result.graph_checks.edge_count} · Mean Degree: {result.graph_checks.mean_degree} · Mean Feature |z|: {result.graph_checks.mean_feature_z}
             </div>
           </div>
+
+          <InteractiveGraphView
+            title="GraphSAGE Scored Subgraph Visual"
+            nodes={result.nodes.map((n) => ({
+              id: n.node_id,
+              score: n.calibrated_score,
+              status: n.decision_status,
+            }))}
+            edges={parsedEdges}
+          />
 
           <div className="card" style={{ overflowX: "auto" }}>
             <table>
