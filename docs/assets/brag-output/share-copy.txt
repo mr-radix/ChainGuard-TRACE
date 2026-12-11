@@ -1,1 +1,0 @@
-Public ledger. Hidden intent. ChainGuard turns a wallet address into an explainable threat signal: score it, trace the flow, and preserve the evidence.
