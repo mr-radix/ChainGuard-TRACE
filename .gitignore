@@ -43,6 +43,7 @@ audit_output/
 
 # Dependencies & Environments
 node_modules/
+web/dist/
 .venv/
 
 # IDE / OS
