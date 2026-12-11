@@ -1,6 +1,6 @@
 # ChainGuard-TRACE Deployment Guide (Suspended Pending Stage 3)
 
-> **DEPLOYMENT SUSPENDED (2026-12-10):** Public deployment is suspended per `docs/DECISIONS.md` (Decision D-14) until Stage 3 serving wiring (`POST /v1/score` real inference, strict schema validation, and SHA-256 artifact verification) is completed. **Only Bitcoin (`BTC`) on validated benchmark datasets is supported; non-BTC chains are rejected with HTTP 422.**
+> **DEPLOYMENT SUSPENDED (2026-12-10) — TO BE REBUILT IN WEBSITE PHASE:** Legacy Render blueprint (`render.yaml`), `deployment/docker-compose.yml`, and `deployment/website/` were removed during repository cleanup. Only `deployment/Dockerfile.trace` and root `docker-compose.yml` remain for local container builds; public deployment will be rebuilt in the website phase. Public deployment remains suspended per `docs/DECISIONS.md` (Decision D-14). **Only Bitcoin (`BTC`) on validated benchmark datasets is supported; non-BTC chains are rejected with HTTP 422.**
 
 This guide documents the legacy Render blueprint for **ChainGuard-TRACE** (Bitcoin transaction-graph risk analysis).
 
