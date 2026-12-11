@@ -10,7 +10,10 @@ from src.chainguard_trace.forensics.clustering import (
     compute_hhi_index,
     detect_fan_out_fan_in,
 )
-from src.chainguard_trace.fusion.risk_assessment import RiskAssessment, classify_score_band
+from src.chainguard_trace.fusion.risk_assessment import (
+    RiskAssessment,
+    classify_score_band,
+)
 from src.chainguard_trace.models.anomaly import (
     IsolationForestDetector,
     LocalOutlierFactorDetector,
