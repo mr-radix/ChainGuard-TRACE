@@ -1,4 +1,5 @@
 import type { EvaluationCardData } from "../types/evidence";
+import { AnimatedNumber } from "./AnimatedNumber";
 
 interface Props {
   card: EvaluationCardData;
@@ -15,7 +16,7 @@ export function EvaluationCard({ card }: Props) {
         <div>
           <div className="muted" style={{ fontSize: "0.75rem" }}>{card.metric_name}</div>
           <div style={{ fontSize: "1.6rem", fontWeight: 800 }}>
-            {card.value !== null ? card.value.toFixed(4) : "not evaluated"}
+            {card.value !== null ? <AnimatedNumber value={card.value} decimals={4} /> : "not evaluated"}
             {card.std != null && (
               <span className="muted" style={{ fontSize: "0.85rem", fontWeight: 500 }}>
                 {" "}± {card.std.toFixed(4)}

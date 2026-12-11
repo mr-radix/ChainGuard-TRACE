@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { NetworkBackdrop } from "./components/NetworkBackdrop";
 import { SITE_COPY } from "./content/copy";
-import { CheckCenter } from "./pages/CheckCenter";
+import { CheckCenter, type TabId } from "./pages/CheckCenter";
 import { LandingPage } from "./pages/LandingPage";
 
 type View = "landing" | "check-center";
 
 export function App() {
   const [view, setView] = useState<View>("landing");
+  const [activeToolTab, setActiveToolTab] = useState<TabId>("benchmark");
   const [scrollPct, setScrollPct] = useState<number>(0);
   const [lightMode, setLightMode] = useState<boolean>(() => {
     try {
@@ -102,9 +103,15 @@ export function App() {
 
       <main id="main-content" className="container">
         {view === "landing" ? (
-          <LandingPage onOpenCheckCenter={() => setView("check-center")} />
+          <LandingPage
+            onOpenCheckCenter={(tab?: TabId) => {
+              if (tab) setActiveToolTab(tab);
+              setView("check-center");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         ) : (
-          <CheckCenter />
+          <CheckCenter initialTab={activeToolTab} />
         )}
       </main>
 

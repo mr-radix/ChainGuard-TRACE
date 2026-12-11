@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AccountTab } from "./tabs/AccountTab";
 import { BenchmarkExplorerTab } from "./tabs/BenchmarkExplorerTab";
 import { HeuristicsLabTab } from "./tabs/HeuristicsLabTab";
@@ -7,7 +7,7 @@ import { MethodologyTab } from "./tabs/MethodologyTab";
 import { ModelLabTab } from "./tabs/ModelLabTab";
 import { RowUploadTab } from "./tabs/RowUploadTab";
 
-type TabId =
+export type TabId =
   | "benchmark"
   | "model-lab"
   | "rows"
@@ -26,13 +26,17 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "account", label: "Account" },
 ];
 
-export function CheckCenter() {
-  const [activeTab, setActiveTab] = useState<TabId>("benchmark");
+export function CheckCenter({ initialTab = "benchmark" }: { initialTab?: TabId }) {
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
 
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
   return (
-    <section className="section" style={{ borderBottom: 0 }}>
+    <section className="section tab-panel-enter" style={{ borderBottom: 0 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: "1.5rem" }}>Check Center</h1>
@@ -58,7 +62,7 @@ export function CheckCenter() {
         ))}
       </div>
 
-      <div role="tabpanel">
+      <div key={activeTab} role="tabpanel" className="tab-panel-enter">
         {activeTab === "benchmark" && <BenchmarkExplorerTab authToken={authToken} />}
         {activeTab === "model-lab" && <ModelLabTab />}
         {activeTab === "rows" && <RowUploadTab />}

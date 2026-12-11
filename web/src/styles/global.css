@@ -15,8 +15,18 @@ html {
 }
 
 @keyframes fadeSlideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes tabPanelEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
 }
 
 @keyframes pulseSoft {
@@ -255,6 +265,91 @@ body {
 
 .card:hover {
   border-color: var(--glass-border-hover);
+}
+
+.card-interactive {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.card-interactive::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(229, 232, 206, 0.22), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 38px rgba(45, 62, 43, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.card-interactive:hover::after {
+  animation: shimmerSweep 0.75s ease forwards;
+}
+
+.tab-panel-enter {
+  animation: tabPanelEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.reveal-section {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.faq-item {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.faq-item:hover {
+  border-color: var(--glass-border-hover);
+}
+
+.faq-trigger {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: transparent;
+  border: 0;
+  color: var(--fg);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq-chevron {
+  transition: transform 0.25s ease;
+  font-size: 0.85rem;
+  color: var(--accent-strong);
+}
+
+.faq-chevron.open {
+  transform: rotate(180deg);
+}
+
+.faq-body {
+  padding: 0 16px 14px;
+  font-size: 0.87rem;
+  animation: tabPanelEnter 0.25s ease both;
 }
 
 .hero-glass {
