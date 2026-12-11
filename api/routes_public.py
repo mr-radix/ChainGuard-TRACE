@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -207,10 +209,16 @@ def handle_public_post(handler: Any, payload: dict[str, Any], req_id: str, allow
             if facts.get("edges")
             else {"detectors": []}
         )
+        input_sha256 = hashlib.sha256(f"{chain}:{subject_type}:{subject_id}".encode()).hexdigest()
+        facts_sha256 = hashlib.sha256(json.dumps(facts, sort_keys=True).encode("utf-8")).hexdigest()
         handler._send_json(
             {
+                "report_schema": "live_check_v1",
+                "generated_at": int(time.time()),
                 "subject_type": subject_type,
                 "subject_id": subject_id,
+                "input_sha256": input_sha256,
+                "facts_sha256": facts_sha256,
                 "decision_status": "pattern_only",
                 "live_model": {
                     "enabled": False,
