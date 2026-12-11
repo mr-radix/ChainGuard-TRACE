@@ -103,3 +103,49 @@ All remaining decisions keep their Appendix B defaults and remain open until the
 ### Decision D-16: Structure & Descoped Modules (Stage 5)
 - **Date:** 2026-12-10
 - **Decision:** `src/chainguard_trace/models/anomaly/` and `src/chainguard_trace/training/` are formally descoped from the `chainguard_trace` package (experiment orchestration lives in `scripts/run_phase*.py`; legacy anomaly code remains in `src/anomaly_detection.py` and Engine W in `research/engine_w/`). `dashboard/index.html` is designated a static prototype pending full frontend build.
+
+---
+
+## 2026-12-11: ChainGuard-TRACE Web Application & Track L Architecture Decisions (D-17 through D-24)
+
+### Decision D-17: Web Stack & Schema Contract
+- **Date:** 2026-12-11
+- **Decision:**
+  - **Frontend (`web/`):** TypeScript + React + Vite, with local-bundled visualization/charting/graph libraries (no runtime CDN), exact dependency pins, and TypeScript types generated from the backend schema with contract tests.
+  - **Backend (`api/`):** Extend the existing typed Python API using FastAPI + Uvicorn + Pydantic (matching `D-15`), versioned `/v1/*` routes, strict input schemas rejecting caller-supplied score-like keys, and SSE (`/v1/live/stream`) with polling fallback.
+- **Rationale:** Matches existing Python ML runtime (`XGBoost`, `PyTorch`, `EvidenceObject` v1) while providing OpenAPI-driven type generation, strict request validation, and fast static asset delivery.
+
+### Decision D-18: Hosting & CPU Budget
+- **Date:** 2026-12-11
+- **Decision:** Target a small single-VPS Docker Compose deployment (multi-stage non-root containers, Caddy/Nginx reverse proxy with automatic TLS) and a managed container platform option, documented in `DEPLOY.md`.
+- **Budget & Guardrails:** Precompute heavy audited experiment artifacts from clean-`HEAD` runs and serve from SHA-256 allowlisted files. Enforce per-request timeouts, bounded concurrency/job queue for graph/batch scoring, and strict node/edge/row caps so CPU inference remains responsive.
+
+### Decision D-19: On-Chain Provider Approach
+- **Date:** 2026-12-11
+- **Decision:** Single configurable Esplora-compatible REST provider URL (`CHAINGUARD_ESPLORA_URL` env var) plus an optional local-node adapter.
+- **Safety:** SSRF-safe (requests allowed ONLY to the configured provider host; no user-supplied URLs), short timeouts, response-size caps, bounded pagination and 1–2 hop expansion caps, TTL cache, and circuit breaker. The Live On-Chain Check tool is hidden in the UI if no provider is configured.
+
+### Decision D-20: Authentication, Retention & Privacy
+- **Date:** 2026-12-11
+- **Decision:** Anonymous access with IP and token-bucket rate limits for Benchmark Explorer, Model Lab, Row/Graph Upload, Heuristics Lab, and rate-limited Live Check. Optional accounts (`viewer`/`analyst`/`admin`) with Argon2id/bcrypt password hashing, `HttpOnly`/`Secure`/`SameSite` cookies, CSRF protection, and revocable hashed API keys.
+- **Retention:** Ephemeral processing by default (`"do not store my queries"` default). Uploaded/entered data is never stored unless a signed-in user explicitly saves a session, never logged (addresses/uploads/features excluded from logs), and never used to train, tune, or calibrate any model. Live results have no public shareable links.
+- **Database:** SQLite for local dev, PostgreSQL for production, with versioned migrations.
+
+### Decision D-21: Served Models & Artifacts
+- **Date:** 2026-12-11
+- **Decision:** All served model artifacts load exclusively through `VerifiedArtifactLoader` (SHA-256 allowlist; no `pickle`/`joblib` in the web tier).
+  - **Benchmark / Upload Tabular:** Calibrated `XGBoost` + `PlattCalibrator` + `AbstentionPolicy` + `FeatureDriftDetector`/`ScoreDriftDetector`.
+  - **User Graph Upload:** Audited inductive `GraphSAGE` only (transductive-only models excluded with explicit UI explanation), gated by graph-level OOD checks and strict node/edge caps.
+  - **Retired:** `Engine W` (BitcoinHeist) remains unserved.
+
+### Decision D-22: Licence Gate & Non-Commercial Demo Banner
+- **Date:** 2026-12-11
+- **Decision:** Keep the site 100% free, non-commercial, and research/testing-only per `LICENSE` and `D-10`. Display a persistent `"demo, not launched"` banner until all legal, dataset-terms, provider-terms, security, and Track L gate items in `docs/LAUNCH_CHECKLIST.md` are cleared by the repository owner.
+
+### Decision D-23: Grounded Reporting Gate
+- **Date:** 2026-12-11
+- **Decision:** The Reports tool (`/v1/report` UI) remains hidden unless the grounded-reporting layer is live and passes the full adversarial verifier suite (wrong units, changed `txId`s, homoglyphs, case-ID mismatch probes), always labeled `"draft - requires human review"`.
+
+### Decision D-24: Track L (Live Model) Scope & Gate
+- **Date:** 2026-12-11
+- **Decision:** Track L begins with a read-only L0 feasibility spike (`docs/LIVE_MODEL_FEASIBILITY.md`). No live-model training or serving is permitted until the owner reviews L0, approves a go/no-go decision, and freezes a dated `PROTOCOL.md` amendment with pre-registered validation gates and validated-horizon rules. Until gates pass, the UI Live Model feature stays behind a feature flag and displays `"Experimental live model: not enabled (validation gates not met)"`.
