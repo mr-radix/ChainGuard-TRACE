@@ -205,6 +205,31 @@ export function LiveCheckTab() {
             </button>
           </div>
 
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setChain("BTC");
+                setSubjectType("address");
+                setSubjectId("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa");
+              }}
+            >
+              Sample Mainnet Address
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setChain("BTC");
+                setSubjectType("transaction");
+                setSubjectId("4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b");
+              }}
+            >
+              Sample Mainnet Txid
+            </button>
+          </div>
+
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: "0.8rem" }} className="muted">
             <span><strong>Real-Time Check:</strong> {formatHint}</span>
             {liveHash && (

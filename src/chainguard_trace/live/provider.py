@@ -95,6 +95,14 @@ class EsploraProvider:
                 if len(raw) > self.config.max_response_bytes:
                     raise ValueError("Provider response exceeded max_response_bytes cap.")
                 data = json.loads(raw.decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                self._failures = 0
+                raise LookupError("Identifier not found on Bitcoin mainnet (404).") from exc
+            self._failures += 1
+            if self._failures >= self.config.circuit_failure_threshold:
+                self._circuit_open_until = time.time() + self.config.circuit_reset_seconds
+            raise RuntimeError(f"Provider HTTP error {exc.code}: {exc.reason}") from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
             self._failures += 1
             if self._failures >= self.config.circuit_failure_threshold:

@@ -201,6 +201,18 @@ def handle_public_post(handler: Any, payload: dict[str, Any], req_id: str, allow
                 if subject_type == "transaction"
                 else handler.state.provider.fetch_address(subject_id)
             )
+        except LookupError as exc:
+            handler._send_json(
+                {
+                    "status": "error",
+                    "error_code": "not_found_on_chain",
+                    "message": f"{exc} Ensure the identifier is a Bitcoin mainnet address or 64-hex txid (not testnet or an Elliptic integer ID).",
+                    "request_id": req_id,
+                },
+                status=404,
+                req_id=req_id,
+            )
+            return True
         except (RuntimeError, ValueError, TypeError, PermissionError) as exc:
             handler._send_json({"status": "error", "error_code": "provider_error", "message": str(exc), "request_id": req_id}, status=502, req_id=req_id)
             return True
