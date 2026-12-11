@@ -1,6 +1,6 @@
 # Phase 6 Evaluation Report: Grounded Reporting (E14 — Real LLMs, Amendment A5)
 
-**Git commit:** `9b68ebaf5ba594b59bbdb14b02769b87c3ef96e7` | **Cases:** `30` | **Models:** `gemma3:4b, qwen3.5:4b`
+**Git commit:** `80cb9c33da0f7028e700c98585396344935a613b` | **Cases:** `30` | **Models:** `gemma3:4b, qwen3.5:4b`
 
 ## 1. Pooled Results Across LLM Families
 
