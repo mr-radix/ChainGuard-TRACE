@@ -4,9 +4,10 @@ import { SITE_COPY } from "./content/copy";
 import { CheckCenter, type TabId } from "./pages/CheckCenter";
 import { EvidenceAndClaimsPage } from "./pages/EvidenceAndClaimsPage";
 import { LandingPage } from "./pages/LandingPage";
+import { LegalAndPrivacyPage } from "./pages/LegalAndPrivacyPage";
 import { PaperPage } from "./pages/PaperPage";
 
-type View = "landing" | "playground" | "evidence" | "paper";
+type View = "landing" | "playground" | "evidence" | "paper" | "legal";
 
 export function App() {
   const [view, setView] = useState<View>("landing");
@@ -110,6 +111,13 @@ export function App() {
             </button>
             <button
               type="button"
+              className={`btn btn-sm ${view === "legal" ? "btn-primary" : ""}`}
+              onClick={() => navigate("legal")}
+            >
+              Privacy &amp; Legal
+            </button>
+            <button
+              type="button"
               className="btn btn-sm"
               onClick={() => setLightMode((v) => !v)}
               aria-pressed={lightMode}
@@ -143,13 +151,18 @@ export function App() {
           <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
         )}
         {view === "paper" && <PaperPage />}
+        {view === "legal" && (
+          <LegalAndPrivacyPage onOpenAccount={() => navigate("playground", "account")} />
+        )}
       </main>
 
       <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
         <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use</span>
-          <span>
-            Bitcoin only · Leads for human review, not findings of fact ·{" "}
+          <span style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("legal")}>
+              Privacy, DPDP &amp; Terms (DRAFT)
+            </button>
             <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>
               GitHub
             </a>
