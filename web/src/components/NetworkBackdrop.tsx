@@ -56,6 +56,7 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
     let scrollY = window.scrollY;
     let targetScrollY = scrollY;
     let scrollVelocity = 0;
+    let scrollScaleSpring = 0;
     let tick = 0;
     let rafId = 0;
 
@@ -90,7 +91,10 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
       ctx.clearRect(0, 0, width, height);
       const prevScroll = scrollY;
       scrollY += (targetScrollY - scrollY) * 0.12;
-      scrollVelocity = Math.min(Math.abs(scrollY - prevScroll) * 0.08, 3.0);
+      const scrollDelta = scrollY - prevScroll;
+      scrollVelocity = Math.min(Math.abs(scrollDelta) * 0.08, 3.0);
+      // Grow bigger when scrolling down, smaller when scrolling up, plus smooth wave over scroll position
+      scrollScaleSpring = Math.max(-0.22, Math.min(0.28, scrollScaleSpring * 0.88 + scrollDelta * 0.0045));
       tick += 0.012 + scrollVelocity * 0.015;
 
       const maxDist = width < 640 ? 120 : 170;
@@ -167,12 +171,13 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
         ctx.stroke();
       }
 
-      // Abstract geometric blockchain / Merkle-hex node lattice (no literal logo glyph)
+      // Abstract geometric blockchain / Merkle-hex node lattice (scales big/small on scroll)
       const cx = width * 0.5 + (pointer.active && !reducedMotion ? (pointer.x - width * 0.5) * 0.02 : 0);
       const cy = height * 0.52 + (pointer.active && !reducedMotion ? (pointer.y - height * 0.5) * 0.02 : 0);
       const baseR = Math.min(width, height) * 0.22;
-      const pulseScale = reducedMotion ? 1 : 1 + Math.sin(tick * 0.9) * 0.025;
-      const ringR = baseR * pulseScale;
+      const scrollWave = reducedMotion ? 1 : 0.85 + 0.35 * (0.5 - 0.5 * Math.cos(scrollY * 0.0045));
+      const pulseScale = reducedMotion ? 1 : scrollWave + scrollScaleSpring + Math.sin(tick * 0.9) * 0.02;
+      const ringR = Math.max(baseR * 0.55, baseR * pulseScale);
       const rot = reducedMotion ? 0 : scrollY * 0.0018 + tick * 0.12;
       const nearCenter = pointer.active ? Math.max(0, 1 - Math.hypot(pointer.x - cx, pointer.y - cy) / (baseR * 2.2)) : 0;
       const emblemAlpha = (lightMode ? 0.12 : 0.10) + nearCenter * 0.09;
