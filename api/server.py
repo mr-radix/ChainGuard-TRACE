@@ -13,6 +13,7 @@ import numpy as np
 from xgboost import XGBClassifier
 
 from api.artifact_loader import VerifiedArtifactLoader
+from api.routes_public import handle_public_get, handle_public_post
 from src.chainguard_trace import __version__ as CODE_VERSION
 from src.chainguard_trace.evidence.builder import build_evidence_object
 from src.chainguard_trace.explain.explainer import LocalPerturbationExplainer
@@ -31,6 +32,7 @@ from src.chainguard_trace.schema.evidence import (
     EvidenceRecord,
     HeuristicHit,
 )
+from src.chainguard_trace.storage.db import TraceStore
 from src.chainguard_trace.uncertainty.abstention import AbstentionPolicy
 
 ALLOWED_SCORE_KEYS = frozenset({"case_id", "blockchain", "subject_type", "subject_id"})
@@ -346,6 +348,7 @@ class TraceServiceState:
         rate_limit_per_minute: int = 120,
         allowlist_path: str | Path | None = None,
         provider: EsploraProvider | None = None,
+        db_path: str | Path | None = None,
     ) -> None:
         if tokens is not None:
             self.tokens = dict(tokens)
@@ -359,6 +362,7 @@ class TraceServiceState:
         self.rate_buckets: dict[str, list[float]] = defaultdict(list)
         self.provider: EsploraProvider | None = provider if provider is not None else EsploraProvider.from_env()
         self.public_lists = PublicSourceRegistry()
+        self.store = TraceStore(db_path or os.environ.get("CHAINGUARD_DB_PATH", ":memory:"))
 
         self.runtime: TraceArtifactRuntime | None = None
         if allowlist_path is not None:
@@ -372,7 +376,18 @@ class TraceServiceState:
         if not auth_header or not auth_header.startswith("Bearer "):
             return None
         token = auth_header.removeprefix("Bearer ").strip()
-        return self.tokens.get(token)
+        if token in self.tokens:
+            return self.tokens[token]
+        if token.startswith("cg_"):
+            return self.store.authenticate_api_key(token)
+        sess = self.store.get_session_user(token)
+        return str(sess["role"]) if sess else None
+
+    def current_user(self, auth_header: str | None) -> dict[str, Any] | None:
+        if not auth_header or not auth_header.startswith("Bearer "):
+            return None
+        token = auth_header.removeprefix("Bearer ").strip()
+        return self.store.get_session_user(token)
 
     def check_rate_limit(self, client_ip: str) -> bool:
         now = time.time()
@@ -403,6 +418,10 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'")
         if req_id:
             self.send_header("X-Request-ID", req_id)
         for k, v in self._cors_headers().items():
@@ -458,6 +477,29 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
         if not self.state.check_rate_limit(self.client_address[0]):
             self._send_json({"status": "error", "error_code": "rate_limited", "request_id": req_id}, status=429, req_id=req_id)
+            return
+
+        if handle_public_get(self, req_id):
+            return
+
+        if self.path.startswith("/v1/account/"):
+            user = self.state.current_user(self.headers.get("Authorization"))
+            if user is None:
+                self._send_json({"status": "error", "error_code": "unauthorized", "request_id": req_id}, status=401, req_id=req_id)
+                return
+            if self.path == "/v1/account/me":
+                self._send_json({"user": user}, status=200, req_id=req_id)
+                return
+            if self.path == "/v1/account/sessions":
+                self._send_json({"sessions": self.state.store.list_saved_sessions(user["id"])}, status=200, req_id=req_id)
+                return
+            if self.path == "/v1/account/api-keys":
+                self._send_json({"api_keys": self.state.store.list_api_keys(user["id"])}, status=200, req_id=req_id)
+                return
+            if self.path == "/v1/account/export":
+                self._send_json(self.state.store.export_user_data(user["id"]), status=200, req_id=req_id)
+                return
+            self._send_json({"status": "error", "error_code": "not_found", "request_id": req_id}, status=404, req_id=req_id)
             return
 
         if self._require_role({"viewer", "analyst", "admin"}, req_id) is None:
@@ -558,9 +600,6 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             self._send_json({"status": "error", "error_code": "rate_limited", "request_id": req_id}, status=429, req_id=req_id)
             return
 
-        if self._require_role({"analyst", "admin"}, req_id) is None:
-            return
-
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -579,6 +618,46 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
         if not isinstance(payload, dict):
             self._send_json({"status": "error", "error_code": "invalid_payload", "request_id": req_id}, status=400, req_id=req_id)
+            return
+
+        if handle_public_post(self, payload, req_id, ALLOWED_SCORE_KEYS):
+            return
+
+        if self.path.startswith("/v1/account/"):
+            user = self.state.current_user(self.headers.get("Authorization"))
+            if user is None:
+                self._send_json({"status": "error", "error_code": "unauthorized", "request_id": req_id}, status=401, req_id=req_id)
+                return
+            if self.path == "/v1/account/sessions":
+                item = self.state.store.save_session_item(
+                    user["id"],
+                    title=str(payload.get("title", "Saved session")),
+                    tool=str(payload.get("tool", "unknown")),
+                    result=dict(payload.get("result", {})),
+                )
+                self._send_json({"saved": item}, status=201, req_id=req_id)
+                return
+            if self.path == "/v1/account/sessions/delete":
+                item_id = payload.get("id")
+                deleted = self.state.store.delete_saved_session(user["id"], int(item_id) if item_id is not None else None)
+                self._send_json({"deleted_count": deleted}, status=200, req_id=req_id)
+                return
+            if self.path == "/v1/account/api-keys":
+                key = self.state.store.create_api_key(user["id"], scope=str(user["role"]))
+                self._send_json({"api_key": key}, status=201, req_id=req_id)
+                return
+            if self.path == "/v1/account/api-keys/revoke":
+                ok = self.state.store.revoke_api_key(user["id"], int(payload.get("id", -1)))
+                self._send_json({"revoked": ok}, status=200, req_id=req_id)
+                return
+            if self.path == "/v1/account/delete":
+                ok = self.state.store.delete_user(user["id"])
+                self._send_json({"deleted": ok}, status=200, req_id=req_id)
+                return
+            self._send_json({"status": "error", "error_code": "not_found", "request_id": req_id}, status=404, req_id=req_id)
+            return
+
+        if self._require_role({"analyst", "admin"}, req_id) is None:
             return
 
         if self.path == "/v1/score":

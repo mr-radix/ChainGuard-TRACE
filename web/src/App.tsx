@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { SITE_COPY } from "./content/copy";
+import { CheckCenter } from "./pages/CheckCenter";
 import { LandingPage } from "./pages/LandingPage";
 
 type View = "landing" | "check-center";
@@ -80,15 +81,7 @@ export function App() {
         {view === "landing" ? (
           <LandingPage onOpenCheckCenter={() => setView("check-center")} />
         ) : (
-          <section className="section">
-            <h1 className="section-title">Check Center</h1>
-            <p className="muted">
-              Interactive tools (Benchmark Explorer, Model Lab, Row Upload, Heuristics Lab, Live On-Chain Check) are being wired in Phases 2–5.
-            </p>
-            <button type="button" className="btn" onClick={() => setView("landing")}>
-              Back to Overview
-            </button>
-          </section>
+          <CheckCenter />
         )}
       </main>
 
