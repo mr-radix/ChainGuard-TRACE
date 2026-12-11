@@ -449,9 +449,31 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         req_id = str(uuid.uuid4())
-        if self.path in ("/", "/dashboard"):
+        if self.path in ("/", "/dashboard", "/robots.txt", "/sitemap.xml", "/social-card.svg") or self.path.startswith("/assets/"):
+            dist_root = Path("web/dist").resolve()
+            rel = "index.html" if self.path in ("/", "/dashboard") else self.path.lstrip("/")
+            candidate = (dist_root / rel).resolve()
+            if candidate.is_relative_to(dist_root) and candidate.is_file():
+                ctype = (
+                    "text/html; charset=utf-8" if candidate.suffix == ".html"
+                    else "application/javascript; charset=utf-8" if candidate.suffix == ".js"
+                    else "text/css; charset=utf-8" if candidate.suffix == ".css"
+                    else "image/svg+xml" if candidate.suffix == ".svg"
+                    else "application/xml" if candidate.suffix == ".xml"
+                    else "text/plain; charset=utf-8"
+                )
+                body = candidate.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("X-Request-ID", req_id)
+                self.end_headers()
+                self.wfile.write(body)
+                return
             dash_path = Path("dashboard/index.html")
-            if dash_path.is_file():
+            if self.path in ("/", "/dashboard") and dash_path.is_file():
                 html = dash_path.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")

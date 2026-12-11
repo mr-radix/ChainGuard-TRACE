@@ -1,18 +1,36 @@
 services:
-
-  # ChainGuard-TRACE Secured REST API Service
-  trace-api:
+  web:
     build:
       context: .
-      dockerfile: deployment/Dockerfile.trace
-    container_name: chainguard-trace-api
+      dockerfile: deployment/Dockerfile.web
+    environment:
+      - CHAINGUARD_DB_PATH=/app/artifacts/chainguard_local.db
+      - CHAINGUARD_ESPLORA_URL=${CHAINGUARD_ESPLORA_URL:-}
+      - CHAINGUARD_TRACE_API_TOKEN=${CHAINGUARD_TRACE_API_TOKEN:-}
     ports:
       - "8090:8090"
-    environment:
-      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./artifacts:/app/artifacts
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+    read_only: false
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2.9-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

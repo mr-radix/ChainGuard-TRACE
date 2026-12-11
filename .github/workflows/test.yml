@@ -32,5 +32,16 @@ jobs:
       - name: Unit, leakage, contract, regression, and integration tests
         run: pytest tests/unit tests/leakage tests/contract tests/regression tests/integration -q
 
-      - name: Full test suite
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build web frontend (TypeScript + Vite)
+        run: |
+          cd web
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Full test suite (includes copy-lint & claims-sync)
         run: pytest tests/ -q
