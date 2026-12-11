@@ -8,6 +8,7 @@ type View = "landing" | "check-center";
 
 export function App() {
   const [view, setView] = useState<View>("landing");
+  const [scrollPct, setScrollPct] = useState<number>(0);
   const [lightMode, setLightMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem("cg_theme") !== "dark";
@@ -15,6 +16,17 @@ export function App() {
       return true;
     }
   });
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      setScrollPct(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [view]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -82,6 +94,9 @@ export function App() {
               {lightMode ? "Dark Mode" : "Light Mode"}
             </button>
           </nav>
+        </div>
+        <div className="scroll-progress-track" aria-hidden="true">
+          <div className="scroll-progress-fill" style={{ transform: `scaleX(${scrollPct})` }} />
         </div>
       </header>
 

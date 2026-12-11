@@ -30,7 +30,7 @@ export function LandingPage({ onOpenCheckCenter }: Props) {
           <div className="banner banner-info" style={{ marginBottom: 18 }}>
             <strong>Notice:</strong> {SITE_COPY.hero.notice}
           </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
             <button type="button" className="btn btn-primary" onClick={onOpenCheckCenter}>
               {SITE_COPY.hero.primaryCta}
             </button>
@@ -38,11 +38,18 @@ export function LandingPage({ onOpenCheckCenter }: Props) {
               {SITE_COPY.hero.secondaryCta}
             </a>
           </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} aria-label="Section quick links">
+            <a href="#what-it-is" className="btn btn-sm">Scope</a>
+            <a href="#tools" className="btn btn-sm">Tools</a>
+            <a href="#measured" className="btn btn-sm">Measured Results</a>
+            <a href="#reliability" className="btn btn-sm">Reliability</a>
+            <a href="#faq" className="btn btn-sm">FAQ</a>
+          </div>
         </div>
       </section>
 
       {/* What it is / is not */}
-      <section className="section">
+      <section id="what-it-is" className="section">
         <h2 className="section-title">{SITE_COPY.whatItIs.title}</h2>
         <div className="grid-2" style={{ marginTop: 12 }}>
           <div className="card">
@@ -65,7 +72,7 @@ export function LandingPage({ onOpenCheckCenter }: Props) {
       </section>
 
       {/* Check Center Tools */}
-      <section className="section">
+      <section id="tools" className="section">
         <h2 className="section-title">Check Center Tools</h2>
         <div className="grid-3" style={{ marginTop: 12 }}>
           {SITE_COPY.toolsSummary.map((tool) => (
@@ -124,7 +131,7 @@ export function LandingPage({ onOpenCheckCenter }: Props) {
       </section>
 
       {/* Reliability by design */}
-      <section className="section">
+      <section id="reliability" className="section">
         <h2 className="section-title">Reliability by Design</h2>
         <div className="grid-2" style={{ marginTop: 12 }}>
           {SITE_COPY.reliabilityByDesign.map((item) => (
@@ -156,7 +163,7 @@ export function LandingPage({ onOpenCheckCenter }: Props) {
       </section>
 
       {/* FAQ */}
-      <section className="section">
+      <section id="faq" className="section">
         <h2 className="section-title">Frequently Asked Questions</h2>
         <div className="grid-2" style={{ marginTop: 12 }}>
           {SITE_COPY.faq.map((item) => (

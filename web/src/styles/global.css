@@ -137,6 +137,23 @@ body {
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
 }
 
+.scroll-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.scroll-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--forest-sage), var(--accent-strong));
+  transform-origin: left center;
+  transition: transform 0.08s linear;
+}
+
 .header-inner {
   display: flex;
   flex-wrap: wrap;

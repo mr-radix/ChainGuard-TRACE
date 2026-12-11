@@ -5,8 +5,27 @@ import { EvaluationCard } from "../../components/EvaluationCard";
 import { PerStepShiftChart } from "../../components/PerStepShiftChart";
 import type { EvaluationCardData } from "../../types/evidence";
 
+const COVERAGE_POINTS = [
+  {
+    coverage: "0.50",
+    selectiveRisk: "0.0073",
+    ci95: "[0.0024, 0.0154]",
+    alwaysPredictRisk: "0.0281 [0.0182, 0.0422]",
+    status: "H4 Supported (non-overlapping 95% CI vs always-predict)",
+  },
+  {
+    coverage: "0.9874 (Operating)",
+    selectiveRisk: "0.0251",
+    ci95: "[0.0154, 0.0391]",
+    alwaysPredictRisk: "0.0281 [0.0182, 0.0422]",
+    status: "H4 Inconclusive (overlapping 95% CIs at operating point)",
+  },
+];
+
 export function ModelLabTab() {
   const [data, setData] = useState(claimsData);
+  const [covIdx, setCovIdx] = useState<number>(0);
+  const [showGuide, setShowGuide] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -22,6 +41,7 @@ export function ModelLabTab() {
   }, []);
 
   const cards = data.evaluation_cards as EvaluationCardData[];
+  const activeCov = COVERAGE_POINTS[covIdx] ?? COVERAGE_POINTS[0];
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -30,6 +50,50 @@ export function ModelLabTab() {
       <div className="banner banner-warn">
         <strong>Live Model Status ({data.live_model_status.decision}):</strong>{" "}
         {data.live_model_status.label}
+      </div>
+
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <h3 style={{ margin: 0, fontSize: "1rem" }}>Interactive Abstention &amp; Selective Risk (H4 / E8)</h3>
+          <button type="button" className="btn btn-sm" onClick={() => setShowGuide((v) => !v)} aria-expanded={showGuide}>
+            {showGuide ? "Hide Guide" : "How to Read This"}
+          </button>
+        </div>
+
+        {showGuide && (
+          <p className="muted" style={{ margin: "10px 0 0", fontSize: "0.84rem" }}>
+            Coverage is the fraction of transactions where the model predicts instead of abstaining. Lowering coverage abstains on uncertain cases and lowers selective risk, but increases abstentions. Compare 95% time-block bootstrap CIs against always-predict risk.
+          </p>
+        )}
+
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+          {COVERAGE_POINTS.map((pt, idx) => (
+            <button
+              key={pt.coverage}
+              type="button"
+              className={`btn btn-sm ${covIdx === idx ? "btn-primary" : ""}`}
+              onClick={() => setCovIdx(idx)}
+            >
+              Coverage {pt.coverage}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid-3" style={{ marginTop: 14 }}>
+          <div className="card" style={{ background: "var(--glass-alt)" }}>
+            <div className="muted" style={{ fontSize: "0.75rem" }}>Selective Risk (95% CI)</div>
+            <div style={{ fontSize: "1.25rem", fontWeight: 800 }} className="mono">{activeCov.selectiveRisk}</div>
+            <div className="muted mono" style={{ fontSize: "0.78rem" }}>{activeCov.ci95}</div>
+          </div>
+          <div className="card" style={{ background: "var(--glass-alt)" }}>
+            <div className="muted" style={{ fontSize: "0.75rem" }}>Always-Predict Risk</div>
+            <div style={{ fontSize: "1rem", fontWeight: 700 }} className="mono">{activeCov.alwaysPredictRisk}</div>
+          </div>
+          <div className="card" style={{ background: "var(--glass-alt)" }}>
+            <div className="muted" style={{ fontSize: "0.75rem" }}>Protocol Decision</div>
+            <div style={{ fontSize: "0.86rem", fontWeight: 600 }}>{activeCov.status}</div>
+          </div>
+        </div>
       </div>
 
       <div className="grid-2">
@@ -42,7 +106,7 @@ export function ModelLabTab() {
 
       <div className="card">
         <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>
-          Negative Results & Reporting / Robustness Summary
+          Negative Results &amp; Reporting / Robustness Summary
         </h3>
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {data.negative_results.map((nr) => (

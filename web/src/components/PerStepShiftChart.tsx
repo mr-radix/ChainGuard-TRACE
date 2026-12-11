@@ -16,6 +16,7 @@ interface Props {
 
 export function PerStepShiftChart({ series }: Props) {
   const [showTable, setShowTable] = useState(false);
+  const [selectedStep, setSelectedStep] = useState<number>(43);
 
   const w = 680;
   const h = 240;
@@ -36,6 +37,7 @@ export function PerStepShiftChart({ series }: Props) {
 
   const step43Idx = series.findIndex((s) => s.step === 43);
   const step43X = step43Idx >= 0 ? xForIdx(step43Idx) : null;
+  const activePt = series.find((s) => s.step === selectedStep) ?? series[0];
 
   return (
     <div className="card">
@@ -45,7 +47,7 @@ export function PerStepShiftChart({ series }: Props) {
             Per-Step XGBoost Average Precision (Test Steps 40–49)
           </h3>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.82rem" }}>
-            Pre-shift (40–42) AP 0.8870 collapses to 0.0387 post-shift (43–49). Unsupervised feature-mean drift did not fire before step 43.
+            Pre-shift (40–42) AP 0.8870 collapses to 0.0387 post-shift (43–49). Hover or click any step node to inspect.
           </p>
         </div>
         <button
@@ -58,19 +60,34 @@ export function PerStepShiftChart({ series }: Props) {
         </button>
       </div>
 
+      {activePt && !showTable && (
+        <div
+          className="banner banner-info"
+          style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 16, fontSize: "0.82rem" }}
+          aria-live="polite"
+        >
+          <span><strong>Step {activePt.step}</strong>{activePt.step >= 43 ? " (Post-Shift)" : " (Pre-Shift)"}</span>
+          <span className="mono">AP: {activePt.ap?.toFixed(4) ?? "N/A"}</span>
+          <span className="mono">F1: {activePt.f1?.toFixed(4) ?? "N/A"}</span>
+          <span className="mono">Base Rate: {activePt.base_rate?.toFixed(4) ?? "N/A"}</span>
+          <span className="mono">Feature Drift: {activePt.drift_score?.toFixed(4) ?? "N/A"}</span>
+          <span className="mono">Score PSI: {activePt.score_psi?.toFixed(4) ?? "N/A"}</span>
+        </div>
+      )}
+
       {!showTable ? (
         <div style={{ marginTop: 14, overflowX: "auto" }}>
           <svg
             viewBox={`0 0 ${w} ${h}`}
             role="img"
-            aria-label="Line chart of XGBoost Average Precision across Elliptic test steps 40 to 49 showing collapse at step 43"
+            aria-label="Interactive line chart of XGBoost Average Precision across Elliptic test steps 40 to 49 showing collapse at step 43"
             style={{ width: "100%", maxWidth: 680, height: "auto", display: "block" }}
           >
             {[0, 0.25, 0.5, 0.75, 1.0].map((tick) => {
               const y = yForVal(tick);
               return (
                 <g key={tick}>
-                  <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="var(--border)" strokeDasharray="3 3" />
+                  <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="var(--glass-border)" strokeDasharray="3 3" />
                   <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--fg-muted)">
                     {tick.toFixed(2)}
                   </text>
@@ -95,15 +112,24 @@ export function PerStepShiftChart({ series }: Props) {
               </g>
             )}
 
-            <path d={apPath} fill="none" stroke="var(--magenta-neon)" strokeWidth="3" />
+            <path d={apPath} fill="none" stroke="var(--accent-strong)" strokeWidth="3" />
 
             {series.map((pt, i) => {
               const x = xForIdx(i);
               const y = yForVal(pt.ap ?? 0);
+              const isSelected = pt.step === selectedStep;
               return (
-                <g key={pt.step}>
-                  <circle cx={x} cy={y} r="5.5" fill={pt.step >= 43 ? "var(--danger)" : "var(--white-pure)"} stroke="var(--magenta-neon)" strokeWidth="2" />
-                  <text x={x} y={h - 10} textAnchor="middle" fontSize="11" fill="var(--fg-muted)">
+                <g
+                  key={pt.step}
+                  style={{ cursor: "pointer" }}
+                  onMouseEnter={() => setSelectedStep(pt.step)}
+                  onClick={() => setSelectedStep(pt.step)}
+                >
+                  {isSelected && (
+                    <circle cx={x} cy={y} r="10" fill="none" stroke="var(--accent-strong)" strokeWidth="2" opacity="0.65" />
+                  )}
+                  <circle cx={x} cy={y} r={isSelected ? 6.5 : 5} fill={pt.step >= 43 ? "var(--danger)" : "var(--accent-strong)"} />
+                  <text x={x} y={h - 10} textAnchor="middle" fontSize="11" fontWeight={isSelected ? 700 : 400} fill="var(--fg-muted)">
                     {pt.step}
                   </text>
                 </g>
