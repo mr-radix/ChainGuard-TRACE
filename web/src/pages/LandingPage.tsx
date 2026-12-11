@@ -17,25 +17,27 @@ export function LandingPage({ onOpenCheckCenter }: Props) {
     <div>
       {/* Hero */}
       <section className="section">
-        <div className="muted mono" style={{ fontSize: "0.78rem", letterSpacing: "0.04em" }}>
-          {SITE_COPY.hero.eyebrow}
-        </div>
-        <h1 style={{ margin: "10px 0 12px", fontSize: "clamp(1.75rem, 4vw, 2.5rem)", lineHeight: 1.15 }}>
-          {SITE_COPY.hero.title}
-        </h1>
-        <p className="muted" style={{ maxWidth: 740, fontSize: "1.05rem", margin: "0 0 18px" }}>
-          {SITE_COPY.hero.subtitle}
-        </p>
-        <div className="banner banner-info" style={{ marginBottom: 18 }}>
-          <strong>Notice:</strong> {SITE_COPY.hero.notice}
-        </div>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <button type="button" className="btn btn-primary" onClick={onOpenCheckCenter}>
-            {SITE_COPY.hero.primaryCta}
-          </button>
-          <a href="#measured" className="btn">
-            {SITE_COPY.hero.secondaryCta}
-          </a>
+        <div className="hero-glass">
+          <div className="muted mono" style={{ fontSize: "0.78rem", letterSpacing: "0.05em" }}>
+            {SITE_COPY.hero.eyebrow}
+          </div>
+          <h1 style={{ margin: "10px 0 12px", fontSize: "clamp(1.75rem, 4vw, 2.55rem)", lineHeight: 1.15 }}>
+            {SITE_COPY.hero.title}
+          </h1>
+          <p className="muted" style={{ maxWidth: 740, fontSize: "1.05rem", margin: "0 0 18px" }}>
+            {SITE_COPY.hero.subtitle}
+          </p>
+          <div className="banner banner-info" style={{ marginBottom: 18 }}>
+            <strong>Notice:</strong> {SITE_COPY.hero.notice}
+          </div>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-primary" onClick={onOpenCheckCenter}>
+              {SITE_COPY.hero.primaryCta}
+            </button>
+            <a href="#measured" className="btn">
+              {SITE_COPY.hero.secondaryCta}
+            </a>
+          </div>
         </div>
       </section>
 

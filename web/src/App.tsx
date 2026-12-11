@@ -9,9 +9,9 @@ export function App() {
   const [view, setView] = useState<View>("landing");
   const [lightMode, setLightMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("cg_theme") === "light";
+      return localStorage.getItem("cg_theme") !== "dark";
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -27,7 +27,7 @@ export function App() {
   }, [lightMode]);
 
   return (
-    <div className="app-shell">
+    <div>
       <div className="ambient-backdrop" aria-hidden="true">
         <div className="ambient-orb ambient-orb-1" />
         <div className="ambient-orb ambient-orb-2" />
