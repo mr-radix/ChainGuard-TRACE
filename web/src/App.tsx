@@ -127,6 +127,16 @@ export function App() {
             >
               GitHub ↗
             </a>
+            <a
+              href="https://github.com/mr-radix"
+              target="_blank"
+              rel="noreferrer"
+              className="badge badge-muted"
+              style={{ textDecoration: "none", padding: "5px 12px" }}
+              title="Author: Mr Radix"
+            >
+              Author: Mr Radix
+            </a>
           </nav>
         </div>
         <div className="scroll-progress-track" aria-hidden="true">
