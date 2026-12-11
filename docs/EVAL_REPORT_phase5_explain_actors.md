@@ -1,6 +1,6 @@
 # Phase 5 Evaluation Report: Explanations, Heuristics & Actors (E10, E11, E13)
 
-**Git commit:** `9b68ebaf5ba594b59bbdb14b02769b87c3ef96e7`
+**Git commit:** `a8eb296a32e711fa03869b0db79d83fffc858952`
 
 ## 1. E10: Explanation Fidelity & Stability (Elliptic XGBoost, n=50)
 
@@ -25,6 +25,6 @@
 | Model | AP (Mean ± Std) | F1 (Mean ± Std) |
 |---|---|---|
 | `base_rate` | 0.0595 ± 0.0000 | 0.1122 ± 0.0000 |
-| `logistic_regression` | 0.1936 ± 0.0000 | 0.2918 ± 0.0000 |
-| `random_forest` | 0.2418 ± 0.0158 | 0.3459 ± 0.0081 |
-| `xgboost` | 0.3358 ± 0.0000 | 0.4016 ± 0.0000 |
+| `logistic_regression` | 0.1989 ± 0.0000 | 0.3051 ± 0.0000 |
+| `random_forest` | 0.2418 ± 0.0158 | 0.3458 ± 0.0082 |
+| `xgboost` | 0.2693 ± 0.0000 | 0.3557 ± 0.0000 |
