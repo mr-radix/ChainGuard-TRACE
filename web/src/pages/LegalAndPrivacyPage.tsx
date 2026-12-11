@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SITE_COPY } from "../content/copy";
 
-type LegalSection = "privacy" | "dpdp" | "terms" | "takedown";
+export type LegalSection = "privacy" | "dpdp" | "terms" | "takedown";
 
 export function LegalAndPrivacyPage({
   initialSection = "privacy",
@@ -11,6 +11,10 @@ export function LegalAndPrivacyPage({
   onOpenAccount: () => void;
 }) {
   const [sec, setSec] = useState<LegalSection>(initialSection);
+
+  useEffect(() => {
+    setSec(initialSection);
+  }, [initialSection]);
   const [takedownId, setTakedownId] = useState("");
   const [takedownReason, setTakedownReason] = useState("");
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);

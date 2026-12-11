@@ -4,7 +4,7 @@ import { SITE_COPY } from "./content/copy";
 import { CheckCenter, type TabId } from "./pages/CheckCenter";
 import { EvidenceAndClaimsPage } from "./pages/EvidenceAndClaimsPage";
 import { LandingPage } from "./pages/LandingPage";
-import { LegalAndPrivacyPage } from "./pages/LegalAndPrivacyPage";
+import { LegalAndPrivacyPage, type LegalSection } from "./pages/LegalAndPrivacyPage";
 import { PaperPage } from "./pages/PaperPage";
 
 type View = "landing" | "playground" | "evidence" | "paper" | "legal";
@@ -12,6 +12,7 @@ type View = "landing" | "playground" | "evidence" | "paper" | "legal";
 export function App() {
   const [view, setView] = useState<View>("landing");
   const [activeToolTab, setActiveToolTab] = useState<TabId>("benchmark");
+  const [legalSection, setLegalSection] = useState<LegalSection>("privacy");
   const [scrollPct, setScrollPct] = useState<number>(0);
   const [lightMode, setLightMode] = useState<boolean>(() => {
     try {
@@ -43,8 +44,9 @@ export function App() {
     }
   }, [lightMode]);
 
-  const navigate = (next: View, tab?: TabId) => {
+  const navigate = (next: View, tab?: TabId, legal?: LegalSection) => {
     if (tab) setActiveToolTab(tab);
+    if (legal) setLegalSection(legal);
     setView(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -152,21 +154,33 @@ export function App() {
         )}
         {view === "paper" && <PaperPage />}
         {view === "legal" && (
-          <LegalAndPrivacyPage onOpenAccount={() => navigate("playground", "account")} />
+          <LegalAndPrivacyPage
+            initialSection={legalSection}
+            onOpenAccount={() => navigate("playground", "account")}
+          />
         )}
       </main>
 
       <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
-        <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use</span>
-          <span style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <button type="button" className="btn btn-sm" onClick={() => navigate("legal")}>
-              Privacy, DPDP &amp; Terms (DRAFT)
+        <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+          <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use · Bitcoin only</span>
+          <nav aria-label="Footer legal navigation" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "privacy")}>
+              Privacy Policy (DRAFT)
             </button>
-            <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>
-              GitHub
+            <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "dpdp")}>
+              DPDP Compliance
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "terms")}>
+              Terms &amp; Acceptable Use (DRAFT)
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "takedown")}>
+              Takedown &amp; Misuse
+            </button>
+            <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
+              GitHub ↗
             </a>
-          </span>
+          </nav>
         </div>
       </footer>
     </div>
