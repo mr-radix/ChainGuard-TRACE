@@ -167,6 +167,46 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
         ctx.stroke();
       }
 
+      // Subtle Bitcoin (₿) geometric emblem + orbiting ring in background
+      const cx = width * 0.5 + (pointer.active && !reducedMotion ? (pointer.x - width * 0.5) * 0.02 : 0);
+      const cy = height * 0.52 + (pointer.active && !reducedMotion ? (pointer.y - height * 0.5) * 0.02 : 0);
+      const baseR = Math.min(width, height) * 0.22;
+      const pulseScale = reducedMotion ? 1 : 1 + Math.sin(tick * 0.9) * 0.025;
+      const ringR = baseR * pulseScale;
+      const rot = reducedMotion ? 0 : scrollY * 0.0018 + tick * 0.12;
+      const nearCenter = pointer.active ? Math.max(0, 1 - Math.hypot(pointer.x - cx, pointer.y - cy) / (baseR * 2.2)) : 0;
+      const emblemAlpha = (lightMode ? 0.10 : 0.09) + nearCenter * 0.08;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Outer dashed orbital ring
+      ctx.save();
+      ctx.rotate(rot);
+      ctx.strokeStyle = `rgba(${edgeRgb}, ${(emblemAlpha * 1.35).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([10, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner subtle circle
+      ctx.strokeStyle = `rgba(${cursorRgb}, ${(emblemAlpha * 0.95).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR * 0.82, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Bitcoin ₿ glyph
+      ctx.rotate(-0.18 + (reducedMotion ? 0 : Math.sin(scrollY * 0.0012) * 0.06));
+      ctx.fillStyle = `rgba(${edgeRgb}, ${emblemAlpha.toFixed(3)})`;
+      ctx.font = `800 ${Math.round(ringR * 1.05)}px system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("₿", 0, 2);
+      ctx.restore();
+
       // Graph nodes
       ctx.fillStyle = nodeColor;
       for (const p of projected) {
