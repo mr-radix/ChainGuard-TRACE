@@ -171,37 +171,43 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
         ctx.stroke();
       }
 
-      // Abstract geometric blockchain / Merkle-hex node lattice (scales big/small on scroll)
-      const cx = width * 0.5 + (pointer.active && !reducedMotion ? (pointer.x - width * 0.5) * 0.02 : 0);
-      const cy = height * 0.52 + (pointer.active && !reducedMotion ? (pointer.y - height * 0.5) * 0.02 : 0);
-      const baseR = Math.min(width, height) * 0.22;
-      const scrollWave = reducedMotion ? 1 : 0.85 + 0.35 * (0.5 - 0.5 * Math.cos(scrollY * 0.0045));
+      // Full-screen geometric blockchain / Merkle-hex lattice (scales big/small on scroll)
+      const cx = width * 0.5 + (pointer.active && !reducedMotion ? (pointer.x - width * 0.5) * 0.03 : 0);
+      const cy = height * 0.5 + (pointer.active && !reducedMotion ? (pointer.y - height * 0.5) * 0.03 : 0);
+      const baseR = Math.max(width, height) * 0.44;
+      const scrollWave = reducedMotion ? 1 : 0.78 + 0.44 * (0.5 - 0.5 * Math.cos(scrollY * 0.004));
       const pulseScale = reducedMotion ? 1 : scrollWave + scrollScaleSpring + Math.sin(tick * 0.9) * 0.02;
-      const ringR = Math.max(baseR * 0.55, baseR * pulseScale);
+      const ringR = Math.max(baseR * 0.5, baseR * pulseScale);
       const rot = reducedMotion ? 0 : scrollY * 0.0018 + tick * 0.12;
-      const nearCenter = pointer.active ? Math.max(0, 1 - Math.hypot(pointer.x - cx, pointer.y - cy) / (baseR * 2.2)) : 0;
-      const emblemAlpha = (lightMode ? 0.12 : 0.10) + nearCenter * 0.09;
+      const nearCenter = pointer.active ? Math.max(0, 1 - Math.hypot(pointer.x - cx, pointer.y - cy) / (baseR * 1.4)) : 0;
+      const emblemAlpha = (lightMode ? 0.10 : 0.09) + nearCenter * 0.06;
 
       ctx.save();
       ctx.translate(cx, cy);
 
-      // Outer dashed orbital ring
-      ctx.save();
-      ctx.rotate(rot);
-      ctx.strokeStyle = `rgba(${edgeRgb}, ${(emblemAlpha * 1.35).toFixed(3)})`;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([10, 10]);
-      ctx.beginPath();
-      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+      // Multi-ring full-viewport orbital structure
+      for (const [mult, dash, dir] of [
+        [1.22, [14, 14], 1],
+        [0.92, [8, 12], -0.8],
+        [0.62, [], 0.6],
+      ] as const) {
+        ctx.save();
+        ctx.rotate(rot * dir);
+        ctx.strokeStyle = `rgba(${edgeRgb}, ${(emblemAlpha * (mult > 1 ? 0.85 : 1.15)).toFixed(3)})`;
+        ctx.lineWidth = mult > 1 ? 1.2 : 1.5;
+        ctx.setLineDash(dash as unknown as number[]);
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR * mult, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      // Inner counter-rotating hexagonal UTXO lattice
+      // Inner counter-rotating hexagonal UTXO lattice spanning the viewport
       ctx.save();
       ctx.rotate(-rot * 0.7);
-      const hexR = ringR * 0.72;
+      const hexR = ringR * 0.92;
       ctx.strokeStyle = `rgba(${cursorRgb}, ${emblemAlpha.toFixed(3)})`;
-      ctx.lineWidth = 1.35;
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       const hexPts: [number, number][] = [];
       for (let s = 0; s < 6; s++) {
@@ -215,23 +221,22 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
       ctx.closePath();
       ctx.stroke();
 
-      // Inner Merkle diamond + spokes to hex vertices
-      const innerR = hexR * 0.45;
+      // Full-screen radial spokes & inner Merkle diamond
+      const innerR = hexR * 0.42;
       ctx.beginPath();
       for (let s = 0; s < 6; s++) {
         ctx.moveTo(0, 0);
-        ctx.lineTo(hexPts[s][0], hexPts[s][1]);
+        ctx.lineTo(hexPts[s][0] * 1.35, hexPts[s][1] * 1.35);
       }
       ctx.stroke();
 
       ctx.fillStyle = `rgba(${edgeRgb}, ${(emblemAlpha * 1.4).toFixed(3)})`;
       for (const [hx, hy] of hexPts) {
         ctx.beginPath();
-        ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+        ctx.arc(hx, hy, 4, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Central ledger diamond
       ctx.beginPath();
       ctx.moveTo(0, -innerR);
       ctx.lineTo(innerR, 0);
