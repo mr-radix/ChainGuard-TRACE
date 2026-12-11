@@ -113,13 +113,6 @@ export function App() {
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${view === "legal" ? "btn-primary" : ""}`}
-              onClick={() => navigate("legal")}
-            >
-              Privacy &amp; Legal
-            </button>
-            <button
-              type="button"
               className="btn btn-sm"
               onClick={() => setLightMode((v) => !v)}
               aria-pressed={lightMode}
