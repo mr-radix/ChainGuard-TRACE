@@ -167,7 +167,7 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
         ctx.stroke();
       }
 
-      // Subtle Bitcoin (₿) geometric emblem + orbiting ring in background
+      // Abstract geometric blockchain / Merkle-hex node lattice (no literal logo glyph)
       const cx = width * 0.5 + (pointer.active && !reducedMotion ? (pointer.x - width * 0.5) * 0.02 : 0);
       const cy = height * 0.52 + (pointer.active && !reducedMotion ? (pointer.y - height * 0.5) * 0.02 : 0);
       const baseR = Math.min(width, height) * 0.22;
@@ -175,7 +175,7 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
       const ringR = baseR * pulseScale;
       const rot = reducedMotion ? 0 : scrollY * 0.0018 + tick * 0.12;
       const nearCenter = pointer.active ? Math.max(0, 1 - Math.hypot(pointer.x - cx, pointer.y - cy) / (baseR * 2.2)) : 0;
-      const emblemAlpha = (lightMode ? 0.10 : 0.09) + nearCenter * 0.08;
+      const emblemAlpha = (lightMode ? 0.12 : 0.10) + nearCenter * 0.09;
 
       ctx.save();
       ctx.translate(cx, cy);
@@ -191,20 +191,51 @@ export function NetworkBackdrop({ lightMode }: { lightMode: boolean }) {
       ctx.stroke();
       ctx.restore();
 
-      // Inner subtle circle
-      ctx.strokeStyle = `rgba(${cursorRgb}, ${(emblemAlpha * 0.95).toFixed(3)})`;
-      ctx.lineWidth = 1.2;
+      // Inner counter-rotating hexagonal UTXO lattice
+      ctx.save();
+      ctx.rotate(-rot * 0.7);
+      const hexR = ringR * 0.72;
+      ctx.strokeStyle = `rgba(${cursorRgb}, ${emblemAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.35;
       ctx.beginPath();
-      ctx.arc(0, 0, ringR * 0.82, 0, Math.PI * 2);
+      const hexPts: [number, number][] = [];
+      for (let s = 0; s < 6; s++) {
+        const ang = (s * Math.PI) / 3;
+        const hx = Math.cos(ang) * hexR;
+        const hy = Math.sin(ang) * hexR;
+        hexPts.push([hx, hy]);
+        if (s === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
       ctx.stroke();
 
-      // Bitcoin ₿ glyph
-      ctx.rotate(-0.18 + (reducedMotion ? 0 : Math.sin(scrollY * 0.0012) * 0.06));
-      ctx.fillStyle = `rgba(${edgeRgb}, ${emblemAlpha.toFixed(3)})`;
-      ctx.font = `800 ${Math.round(ringR * 1.05)}px system-ui, -apple-system, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("₿", 0, 2);
+      // Inner Merkle diamond + spokes to hex vertices
+      const innerR = hexR * 0.45;
+      ctx.beginPath();
+      for (let s = 0; s < 6; s++) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(hexPts[s][0], hexPts[s][1]);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(${edgeRgb}, ${(emblemAlpha * 1.4).toFixed(3)})`;
+      for (const [hx, hy] of hexPts) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Central ledger diamond
+      ctx.beginPath();
+      ctx.moveTo(0, -innerR);
+      ctx.lineTo(innerR, 0);
+      ctx.lineTo(0, innerR);
+      ctx.lineTo(-innerR, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
       ctx.restore();
 
       // Graph nodes
