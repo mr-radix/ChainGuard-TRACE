@@ -4,8 +4,9 @@ import { SITE_COPY } from "./content/copy";
 import { CheckCenter, type TabId } from "./pages/CheckCenter";
 import { EvidenceAndClaimsPage } from "./pages/EvidenceAndClaimsPage";
 import { LandingPage } from "./pages/LandingPage";
+import { PaperPage } from "./pages/PaperPage";
 
-type View = "landing" | "playground" | "evidence";
+type View = "landing" | "playground" | "evidence" | "paper";
 
 export function App() {
   const [view, setView] = useState<View>("landing");
@@ -102,6 +103,13 @@ export function App() {
             </button>
             <button
               type="button"
+              className={`btn btn-sm ${view === "paper" ? "btn-primary" : ""}`}
+              onClick={() => navigate("paper")}
+            >
+              Paper
+            </button>
+            <button
+              type="button"
               className="btn btn-sm"
               onClick={() => setLightMode((v) => !v)}
               aria-pressed={lightMode}
@@ -134,6 +142,7 @@ export function App() {
         {view === "evidence" && (
           <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
         )}
+        {view === "paper" && <PaperPage />}
       </main>
 
       <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
