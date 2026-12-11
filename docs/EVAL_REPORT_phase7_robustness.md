@@ -1,7 +1,7 @@
 # Phase 7 Evaluation Report: Efficiency & Robustness (E15)
 
-**Git commit:** `cfc4c47f5818ad08fd67be91dfb0c5e045d76baf`
-- **Train time:** `2.241s` | **Batch inference latency:** `0.00060 ms/tx` (`n=11,184`)
+**Git commit:** `ce5c78be1db930cf476e39ddefe0f5a5ea1df8a3`
+- **Train time:** `3.107s` | **Batch inference latency:** `0.00047 ms/tx` (`n=11,184`)
 
 | Scenario | AP | F1 | Brier |
 |---|---|---|---|

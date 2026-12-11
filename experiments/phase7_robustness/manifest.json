@@ -1,11 +1,11 @@
 {
   "git": {
-    "git_commit": "cfc4c47f5818ad08fd67be91dfb0c5e045d76baf",
-    "dirty": true
+    "git_commit": "ce5c78be1db930cf476e39ddefe0f5a5ea1df8a3",
+    "dirty": false
   },
   "efficiency": {
-    "train_seconds": 2.241,
-    "inference_ms_per_tx": 0.0006,
+    "train_seconds": 3.107,
+    "inference_ms_per_tx": 0.00047,
     "test_count": 11184
   },
   "robustness": {
