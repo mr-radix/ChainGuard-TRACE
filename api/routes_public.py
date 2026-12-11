@@ -43,6 +43,35 @@ def handle_public_get(handler: Any, req_id: str) -> bool:
         handler._send_json({"feature_cols": cols, "csv_header": ",".join(cols)}, status=200, req_id=req_id)
         return True
 
+    if subpath == "/v1/graph/template":
+        cols = (
+            handler.state.runtime.feature_cols
+            if handler.state.runtime is not None
+            else [f"feature_{i}" for i in range(1, 166)]
+        )
+        nodes = [
+            {"id": f"syn-node-{i}", "features": {c: round(0.1 * ((i + idx) % 5 - 2), 4) for idx, c in enumerate(cols)}}
+            for i in range(1, 5)
+        ]
+        edges = [
+            {"source": "syn-node-1", "target": "syn-node-2"},
+            {"source": "syn-node-2", "target": "syn-node-3"},
+            {"source": "syn-node-3", "target": "syn-node-4"},
+            {"source": "syn-node-2", "target": "syn-node-4"},
+        ]
+        handler._send_json(
+            {
+                "synthetic": True,
+                "label": "SYNTHETIC 4-node example graph (not real Elliptic data)",
+                "nodes": nodes,
+                "edges": edges,
+                "graphsage_loaded": bool(handler.state.runtime and handler.state.runtime.graphsage is not None),
+            },
+            status=200,
+            req_id=req_id,
+        )
+        return True
+
     if subpath.startswith("/v1/benchmark/browse"):
         if handler.state.runtime is None:
             handler._send_json({"items": [], "annotations_hidden": True}, status=200, req_id=req_id)
@@ -168,6 +197,23 @@ def handle_public_post(handler: Any, payload: dict[str, Any], req_id: str, allow
             handler._send_json({"status": "error", "error_code": "invalid_rows", "message": str(exc), "request_id": req_id}, status=422, req_id=req_id)
             return True
         handler._send_json({"results": scored, "ephemeral": True}, status=200, req_id=req_id)
+        return True
+
+    if subpath == "/v1/score/graph":
+        if handler.state.runtime is None or handler.state.runtime.graphsage is None:
+            handler._send_json({"status": "error", "error_code": "graphsage_not_loaded", "request_id": req_id}, status=503, req_id=req_id)
+            return True
+        nodes = payload.get("nodes")
+        edges = payload.get("edges", [])
+        if not isinstance(nodes, list) or not isinstance(edges, list):
+            handler._send_json({"status": "error", "error_code": "invalid_graph", "message": "Expected 'nodes' and 'edges' lists.", "request_id": req_id}, status=422, req_id=req_id)
+            return True
+        try:
+            out = handler.state.runtime.score_graph_upload(nodes, edges)
+        except (ValueError, TypeError, RuntimeError) as exc:
+            handler._send_json({"status": "error", "error_code": "invalid_graph", "message": str(exc), "request_id": req_id}, status=422, req_id=req_id)
+            return True
+        handler._send_json({**out, "ephemeral": True}, status=200, req_id=req_id)
         return True
 
     if subpath == "/v1/heuristics":

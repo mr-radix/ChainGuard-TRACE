@@ -176,3 +176,7 @@ All remaining decisions keep their Appendix B defaults and remain open until the
 ### Decision D-30: Legal & Privacy by Design (DPDP Act 2023 / Rules 2025)
 - **Date:** 2026-12-11
 - **Decision:** Add Legal and Privacy by Design requirements (DPDP Act 2023 / Rules 2025, build to full standard now; core obligations apply from 13 May 2027, verify in the Gazette) to the build scope and `docs/LAUNCH_CHECKLIST.md`: DPDP compliance map, consent notices, retention schedule, rights tooling, breach runbook, 18+ only, no query logging by default, Public Source Matches store address strings only (no names), vendor and provider list. All legal text stays `DRAFT`.
+
+### Decision D-31: Audited Inductive GraphSAGE Artifact Enabled as Comparison Model
+- **Date:** 2026-12-11
+- **Decision:** Exported and SHA-256 allowlisted the inductive 2-layer `GraphSAGE` (`ConfigurableGNN`, `weights_only=True`, validation-fitted Platt calibrator) via `scripts/export_graphsage_artifact.py`, enabling `POST /v1/public/score/graph` and the `GraphSAGE (Comparison)` Playground tab with strict node/edge caps, graph-level OOD abstention, and explicit `"lower-performing comparison"` labeling (`D-29`).

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AccountTab } from "./tabs/AccountTab";
 import { BenchmarkExplorerTab } from "./tabs/BenchmarkExplorerTab";
+import { GraphUploadTab } from "./tabs/GraphUploadTab";
 import { HeuristicsLabTab } from "./tabs/HeuristicsLabTab";
 import { LiveCheckTab } from "./tabs/LiveCheckTab";
 import { MethodologyTab } from "./tabs/MethodologyTab";
@@ -11,6 +12,7 @@ export type TabId =
   | "benchmark"
   | "model-lab"
   | "rows"
+  | "graph"
   | "heuristics"
   | "live"
   | "methodology"
@@ -20,6 +22,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "benchmark", label: "Benchmark Explorer" },
   { id: "model-lab", label: "Model Lab" },
   { id: "rows", label: "Try Your Own Data (Rows)" },
+  { id: "graph", label: "GraphSAGE (Comparison)" },
   { id: "heuristics", label: "Heuristics Lab" },
   { id: "live", label: "Live On-Chain Check" },
   { id: "methodology", label: "Methodology" },
@@ -66,6 +69,7 @@ export function CheckCenter({ initialTab = "benchmark" }: { initialTab?: TabId }
         {activeTab === "benchmark" && <BenchmarkExplorerTab authToken={authToken} />}
         {activeTab === "model-lab" && <ModelLabTab />}
         {activeTab === "rows" && <RowUploadTab />}
+        {activeTab === "graph" && <GraphUploadTab />}
         {activeTab === "heuristics" && <HeuristicsLabTab />}
         {activeTab === "live" && <LiveCheckTab />}
         {activeTab === "methodology" && <MethodologyTab />}

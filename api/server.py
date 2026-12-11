@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import torch
 from xgboost import XGBClassifier
 
 from api.artifact_loader import VerifiedArtifactLoader
@@ -23,6 +24,10 @@ from src.chainguard_trace.forensics.runner import (
 )
 from src.chainguard_trace.live.provider import EsploraProvider, is_valid_btc_txid
 from src.chainguard_trace.live.public_lists import PublicSourceRegistry
+from src.chainguard_trace.models.graph.gnn import (
+    ConfigurableGNN,
+    prepare_edge_direction,
+)
 from src.chainguard_trace.reporting.pipeline import generate_grounded_report
 from src.chainguard_trace.schema.address import validate_crypto_address
 from src.chainguard_trace.schema.evidence import (
@@ -89,6 +94,29 @@ class TraceArtifactRuntime:
             self.time_steps = npz["time_steps"]
             self.X_raw = npz["X_raw"]
             self.tx_to_idx = {int(tx): i for i, tx in enumerate(tx_ids)}
+
+        # Optional SHA-256 verified inductive GraphSAGE (lower-performing comparison)
+        self.graphsage: ConfigurableGNN | None = None
+        self.gs_meta: dict[str, Any] | None = None
+        self.gs_mean: np.ndarray | None = None
+        self.gs_std: np.ndarray | None = None
+        gs_w_path = files.get("graphsage_weights")
+        gs_m_path = files.get("graphsage_metadata")
+        if gs_w_path and gs_m_path and Path(gs_w_path).is_file() and Path(gs_m_path).is_file():
+            self.gs_meta = loader.load_json_verified("graphsage_metadata", str(gs_m_path))
+            state_dict = loader.load_torch_weights_only("graphsage_weights", str(gs_w_path))
+            gs_model = ConfigurableGNN(
+                in_features=len(self.gs_meta["feature_cols"]),
+                hidden_dim=int(self.gs_meta["hidden_dim"]),
+                num_layers=int(self.gs_meta["num_layers"]),
+                arch="graphsage",
+            )
+            gs_model.load_state_dict(state_dict)
+            gs_model.eval()
+            self.graphsage = gs_model
+            gs_prep = self.gs_meta["preprocessor"]
+            self.gs_mean = np.asarray(gs_prep["mean"], dtype=np.float32)
+            self.gs_std = np.where(np.asarray(gs_prep["std"], dtype=np.float32) == 0.0, 1.0, np.asarray(gs_prep["std"], dtype=np.float32))
 
     def _calibrate(self, raw_prob: np.ndarray) -> np.ndarray:
         p = np.clip(np.asarray(raw_prob, dtype=float), 1e-6, 1.0 - 1e-6)
@@ -336,6 +364,109 @@ class TraceArtifactRuntime:
             "capped": len(nodes) >= max_nodes,
         }
 
+    def score_graph_upload(self, nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> dict[str, Any]:
+        """Run inductive GraphSAGE on a caller-supplied graph with caps and graph-level OOD checks."""
+        if self.graphsage is None or self.gs_meta is None or self.gs_mean is None or self.gs_std is None:
+            raise RuntimeError("Audited GraphSAGE artifact is not loaded.")
+        if not nodes or len(nodes) > 100:
+            raise ValueError("Graph must contain between 1 and 100 nodes.")
+        if len(edges) > 300:
+            raise ValueError("Graph edge count exceeds cap of 300.")
+
+        feat_cols: list[str] = list(self.gs_meta["feature_cols"])
+        node_ids: list[str] = []
+        id_to_idx: dict[str, int] = {}
+        X_mat = np.zeros((len(nodes), len(feat_cols)), dtype=np.float32)
+
+        for i, n in enumerate(nodes):
+            if not isinstance(n, dict) or not str(n.get("id", "")).strip():
+                raise ValueError(f"Node at index {i} missing non-empty 'id'.")
+            nid = str(n["id"]).strip()
+            if nid in id_to_idx:
+                raise ValueError(f"Duplicate node id '{nid}'.")
+            feats = n.get("features", n)
+            if not isinstance(feats, dict):
+                raise TypeError(f"Node '{nid}' features must be an object.")
+            forbidden = {"score", "risk", "calibrated_risk", "label", "decision"} & set(feats.keys())
+            if forbidden:
+                raise ValueError(f"Node '{nid}' contains forbidden keys: {sorted(forbidden)}")
+            for ci, col in enumerate(feat_cols):
+                val = feats.get(col, 0.0)
+                fval = float(0.0 if val is None or val == "" else val)
+                if not np.isfinite(fval):
+                    raise ValueError(f"Node '{nid}' feature '{col}' must be finite.")
+                X_mat[i, ci] = fval
+            id_to_idx[nid] = i
+            node_ids.append(nid)
+
+        src_idx: list[int] = []
+        dst_idx: list[int] = []
+        for ei, e in enumerate(edges):
+            if not isinstance(e, dict):
+                raise TypeError(f"Edge at index {ei} must be an object.")
+            u = str(e.get("source", "")).strip()
+            v = str(e.get("target", "")).strip()
+            if u not in id_to_idx or v not in id_to_idx:
+                raise ValueError(f"Edge at index {ei} references unknown node '{u}' or '{v}'.")
+            src_idx.append(id_to_idx[u])
+            dst_idx.append(id_to_idx[v])
+
+        X_scaled = ((X_mat - self.gs_mean) / self.gs_std).astype(np.float32)
+        x_t = torch.from_numpy(X_scaled)
+        raw_ei = (
+            torch.tensor([src_idx, dst_idx], dtype=torch.long)
+            if src_idx
+            else torch.empty((2, 0), dtype=torch.long)
+        )
+        bi_ei = prepare_edge_direction(raw_ei, str(self.gs_meta.get("edge_direction", "both")))
+
+        with torch.no_grad():
+            raw_probs = torch.sigmoid(self.graphsage(x_t, bi_ei)).cpu().numpy()
+
+        platt = self.gs_meta["platt_calibrator"]
+        p = np.clip(raw_probs.astype(float), 1e-6, 1.0 - 1e-6)
+        logits = np.log(p / (1.0 - p))
+        z = np.clip(float(platt["coef"]) * logits + float(platt["intercept"]), -30.0, 30.0)
+        cal_probs = np.clip(1.0 / (1.0 + np.exp(-z)), 0.0, 1.0)
+
+        mean_feat_dist = float(np.mean(np.abs(X_scaled)))
+        avg_deg = (2.0 * len(edges)) / max(len(nodes), 1)
+        train_deg = float(self.gs_meta["graph_stats"]["train_mean_degree"])
+        graph_ood = mean_feat_dist > 3.5 or avg_deg > max(train_deg * 8.0, 20.0)
+
+        node_results = []
+        for i, nid in enumerate(node_ids):
+            cp = float(cal_probs[i])
+            if graph_ood:
+                status = "insufficient_evidence"
+                reason = "graph_ood_abstain"
+            else:
+                status = self.policy.decide_one(calibrated_prob=cp, missing_fraction=0.0, component_disagreement=0.0, drift_alert=False)
+                reason = "confidence_band" if status == "insufficient_evidence" else "threshold_passed"
+            node_results.append({
+                "node_id": nid,
+                "decision_status": status,
+                "abstention_reason": reason,
+                "calibrated_score": round(cp, 6),
+                "raw_score": round(float(raw_probs[i]), 6),
+            })
+
+        return {
+            "model_id": self.gs_meta["model_id"],
+            "version": self.gs_meta["version"],
+            "role": "lower_performing_comparison",
+            "edge_direction": self.gs_meta.get("edge_direction", "both"),
+            "label": "Graph supplied by you; scores depend on the neighbors you provide. Lower-performing comparison model (H1 negative).",
+            "graph_checks": {
+                "node_count": len(nodes),
+                "edge_count": len(edges),
+                "mean_degree": round(avg_deg, 3),
+                "mean_feature_z": round(mean_feat_dist, 4),
+                "graph_ood_triggered": graph_ood,
+            },
+            "nodes": node_results,
+        }
+
 
 class TraceServiceState:
     """In-memory service state for cases, auth tokens/roles, rate limiting, and verified runtime."""
@@ -529,6 +660,14 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
         if self.path == "/v1/models":
             models = [self.state.runtime.model_summary()] if self.state.runtime is not None else []
+            if self.state.runtime is not None and self.state.runtime.gs_meta is not None:
+                models.append({
+                    "model_id": self.state.runtime.gs_meta["model_id"],
+                    "version": self.state.runtime.gs_meta["version"],
+                    "role": "lower_performing_comparison",
+                    "data_source": self.state.runtime.gs_meta["data_source"],
+                    "calibration_status": self.state.runtime.gs_meta["calibration_status"],
+                })
             self._send_json(
                 {"code_version": CODE_VERSION, "supported_chains": ["BTC"], "models": models},
                 status=200,
