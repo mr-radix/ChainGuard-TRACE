@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { NetworkBackdrop } from "./components/NetworkBackdrop";
 import { SITE_COPY } from "./content/copy";
 import { CheckCenter, type TabId } from "./pages/CheckCenter";
+import { EvidenceAndClaimsPage } from "./pages/EvidenceAndClaimsPage";
 import { LandingPage } from "./pages/LandingPage";
 
-type View = "landing" | "check-center";
+type View = "landing" | "playground" | "evidence";
 
 export function App() {
   const [view, setView] = useState<View>("landing");
@@ -40,6 +41,12 @@ export function App() {
     }
   }, [lightMode]);
 
+  const navigate = (next: View, tab?: TabId) => {
+    if (tab) setActiveToolTab(tab);
+    setView(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div>
       <div className="ambient-backdrop" aria-hidden="true">
@@ -63,7 +70,7 @@ export function App() {
             className="brand"
             onClick={(e) => {
               e.preventDefault();
-              setView("landing");
+              navigate("landing");
             }}
           >
             <span className="status-dot" aria-hidden="true" />
@@ -75,16 +82,23 @@ export function App() {
             <button
               type="button"
               className={`btn btn-sm ${view === "landing" ? "btn-primary" : ""}`}
-              onClick={() => setView("landing")}
+              onClick={() => navigate("landing")}
             >
               Overview
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${view === "check-center" ? "btn-primary" : ""}`}
-              onClick={() => setView("check-center")}
+              className={`btn btn-sm ${view === "playground" ? "btn-primary" : ""}`}
+              onClick={() => navigate("playground")}
             >
-              Check Center
+              Playground
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${view === "evidence" ? "btn-primary" : ""}`}
+              onClick={() => navigate("evidence")}
+            >
+              Evidence &amp; Claims
             </button>
             <button
               type="button"
@@ -102,20 +116,19 @@ export function App() {
       </header>
 
       <main id="main-content" className="container">
-        {view === "landing" ? (
+        {view === "landing" && (
           <LandingPage
-            onOpenCheckCenter={(tab?: TabId) => {
-              if (tab) setActiveToolTab(tab);
-              setView("check-center");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onOpenPlayground={(tab) => navigate("playground", tab)}
+            onOpenEvidence={() => navigate("evidence")}
           />
-        ) : (
-          <CheckCenter initialTab={activeToolTab} />
+        )}
+        {view === "playground" && <CheckCenter initialTab={activeToolTab} />}
+        {view === "evidence" && (
+          <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
         )}
       </main>
 
-      <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--border)" }}>
+      <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
         <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use</span>
           <span>Bitcoin only · Leads for human review, not findings of fact</span>
