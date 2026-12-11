@@ -1,6 +1,6 @@
 # Phase 4 Evaluation Report: Reliability Layer (E7, E8, E9)
 
-**Git commit:** `849b901e21bfc370184455e444eefb96509b1719`
+**Git commit:** `249cd6befc94d06aaab49437ed6a2522fe00f7cc`
 
 ## 1. E7: Calibration Comparison (XGBoost on Elliptic Test `40..49`)
 
