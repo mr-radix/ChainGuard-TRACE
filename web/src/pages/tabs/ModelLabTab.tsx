@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import claimsData from "../../generated/claimsData.json";
 import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvaluationCard } from "../../components/EvaluationCard";
+import { DriftAndPsiChart, ModelComparisonChart } from "../../components/ManifestCharts";
 import { PerStepShiftChart } from "../../components/PerStepShiftChart";
 import type { EvaluationCardData } from "../../types/evidence";
 
@@ -96,6 +97,8 @@ export function ModelLabTab() {
         </div>
       </div>
 
+      <ModelComparisonChart />
+
       <div className="grid-2">
         {cards.map((c) => (
           <EvaluationCard key={c.id} card={c} />
@@ -103,6 +106,7 @@ export function ModelLabTab() {
       </div>
 
       <PerStepShiftChart series={data.per_step_series} />
+      <DriftAndPsiChart />
 
       <div className="card">
         <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>

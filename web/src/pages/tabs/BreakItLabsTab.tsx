@@ -1,5 +1,7 @@
 import { useState } from "react";
 import claimsData from "../../generated/claimsData.json";
+import { CalibrationChart, MissingnessChart } from "../../components/ManifestCharts";
+import { PerStepShiftChart } from "../../components/PerStepShiftChart";
 
 const MISSINGNESS_LEVELS = [
   { pct: "0% (Clean)", ap: claimsData.robustness_e15.clean_ap, note: "Baseline clean test set" },
@@ -64,6 +66,9 @@ export function BreakItLabsTab() {
             </div>
           </div>
         )}
+        <div style={{ marginTop: 12 }}>
+          <PerStepShiftChart series={steps} />
+        </div>
       </div>
 
       {/* (b) Missing-Data Lab */}
@@ -79,6 +84,7 @@ export function BreakItLabsTab() {
         <div className="banner banner-warn" style={{ marginTop: 10 }}>
           <strong>{curMiss.pct}:</strong> AP <span className="mono">{curMiss.ap.toFixed(4)}</span> — {curMiss.note}
         </div>
+        <MissingnessChart activeIdx={missIdx} />
       </div>
 
       {/* (c) Calibration Lab */}
@@ -94,6 +100,7 @@ export function BreakItLabsTab() {
         <div className="banner banner-info" style={{ marginTop: 10 }}>
           <strong>{curCal.name}:</strong> Pooled ECE <span className="mono">{curCal.ece.toFixed(4)}</span> · Brier <span className="mono">{curCal.brier.toFixed(4)}</span> — {curCal.note}
         </div>
+        <CalibrationChart activeIdx={calIdx} />
       </div>
     </div>
   );
