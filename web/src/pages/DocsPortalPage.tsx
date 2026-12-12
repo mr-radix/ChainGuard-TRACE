@@ -209,7 +209,7 @@ export function DocsPortalPage() {
             </div>
           )}
 
-          {(activePage.slug === "18_reproducibility" || activePage.slug === "21_appendices") && (
+          {activePage.slug === "18_reproducibility" && (
             <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
               <MissingnessChart activeIdx={0} />
             </div>

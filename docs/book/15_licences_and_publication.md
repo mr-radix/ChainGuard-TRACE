@@ -1,6 +1,16 @@
 # Chapter 15: Licences and Publication Policy
 
-- **Code:** Non-Commercial Personal & Educational Use License (`LICENSE`).
-- **Datasets:** See `DATA_LICENSES.md` and `NOTICE`. Raw datasets and historical `.joblib`/`.pt` blobs must NOT be published to public GitHub (`F-02`, see `HISTORY_CLEANUP.md`).
+## 15.1 Redistribution Classification
 
-*Evidence: `B9_B11_history_scan.txt`, `DATA_LICENSES.md`, `NOTICE`, commit `7bcb945`*
+| Asset Class | Licence / Terms | Publication Policy |
+|---|---|---|
+| **Source Code, Configs, Docs, Metrics, Synthetic Fixtures** | `LICENSE` (Non-Commercial Personal & Educational Use) | **PUBLISH** |
+| **Raw / Processed Elliptic Data & Mappings** | `CC BY-NC-ND 4.0` (Elliptic) | **DO NOT PUBLISH** (`Dataset/` git-ignored; no raw feature vectors) |
+| **Elliptic++ Files & Actor Labels** | No upstream licence found (`D-27`) | **DO NOT PUBLISH / DO NOT SERVE** |
+| **BitcoinHeist** | `CC BY 4.0` | **DO NOT REDISTRIBUTE** raw CSV; link upstream UCI source |
+| **Model Weights & Per-Node Outputs** | Derivative of Elliptic | **ASK FIRST** (withheld pending written owner permission) |
+
+## 15.2 Git History Cleanup Gate (`F-02`)
+Pre-cleanup repository history contains `exported_models/*.joblib` and `elliptic_graphsage.pt` blobs. Target `T1` (Public GitHub) is **NOT READY** until the fresh-clone cleanup script in `docs/readiness/HISTORY_CLEANUP.md` is executed before pushing.
+
+*Evidence: `LICENSE`, `NOTICE`, `DATA_LICENSES.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `b77c4e2`*

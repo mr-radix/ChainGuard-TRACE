@@ -1,6 +1,20 @@
-# Chapter 7: Explainability and Evidence Schema
+# Chapter 7: Explainability and the Evidence Object
 
-- **Deletion Fidelity (E10, H5, n=100):** XGBoost local perturbation beats random-10 by `0.8030` and global-10 by `0.0988`; synthetic planted-motif recovery `1.0000`.
-- **EvidenceObject v1.1.0 (`src/chainguard_trace/schema/evidence.py`):** Enforces version fields, valid decision statuses (`flag_for_review`, `low_risk_no_flag`, `insufficient_evidence`, `unreliable_period`, `pattern_only`, `model_disabled`, `model_stale`, `experimental_model_score`), explicit `not_evaluated` states (`calibrated_score=None`), non-empty `source_pointers`, and standing non-claims.
+## 7.1 Feature-Attribution Fidelity Audit (`E10`, `n=100`)
 
-*Evidence: `B1_integrity.txt`, `B4_evidence_50.txt`, `B5_explain_heuristics.txt`, commit `7bcb945`*
+| Model Class | Deletion Gap vs Random | Deletion Gap vs Global | Stability / Audit Notes |
+|---|---|---|---|
+| **XGBoost (Served)** | **`+0.8030`** | **`+0.0988`** | Top-k local attributions outperform random & global baselines (`H5` supported for XGB) |
+| **Random Forest** | Included in `E10` (`n=100`) | Included in `E10` (`n=100`) | Evaluated under identical deletion/insertion protocol |
+
+## 7.2 Typed `EvidenceObject` Contract (`schema_version: 2.1.0`)
+
+| Field | Type / Enum | Enforcement Rule |
+|---|---|---|
+| `decision_status` | `flag_for_review` \| `low_risk_no_flag` \| `insufficient_evidence` \| `unreliable_period` \| `pattern_only` \| `model_stale` | Every output carries an explicit decision state; `insufficient_evidence` is first-class |
+| `calibrated_risk` | `float \| null` | `null` when abstained or live model disabled; never `0` for `not_evaluated` |
+| `components` | `dict[str, ComponentStatus]` | Every component states `evaluated`, `not_evaluated`, or `abstained` with `model_id` & `version` |
+| `evidence_records` | `list[EvidenceRecord]` | Must resolve to real identifiers (`txId` / `address`); synthetic/fabricated IDs rejected |
+| `limitations` & `non_claims` | `list[str]` | Always populated with `D-26` leakage caveats and standing non-claims |
+
+*Evidence: `docs/EVAL_REPORT_phase5_explain_actors.md`, `tests/contract/test_evidence_schema.py`, `B4_evidence_50.txt`, commit `b77c4e2`*

@@ -20,7 +20,7 @@ def test_docs_index_integrity():
     assert data.get("commit")
     assert data.get("last_verified")
     pages = data.get("pages", [])
-    assert len(pages) >= 22, f"Expected >= 22 docs pages, found {len(pages)}"
+    assert len(pages) >= 21, f"Expected >= 21 docs pages, found {len(pages)}"
     seen_slugs = set()
     for p in pages:
         assert p["slug"] not in seen_slugs
@@ -87,7 +87,7 @@ def test_paper_sources_exist_and_sync_with_manifests():
 
 
 def test_paper_and_book_have_no_banned_terms():
-    book_chapters = [p for p in Path("docs/book").glob("*.md") if p.name not in ("21_appendices.md", "BOOK.md")]
+    book_chapters = [p for p in Path("docs/book").glob("*.md") if p.name != "BOOK.md"]
     targets = list(Path("paper").glob("*.tex")) + list(Path("paper").glob("*.md")) + book_chapters
     assert targets
     # In explicit policy/non-claim discussions, ensure banned promotional or identity/guilt terms do not appear
