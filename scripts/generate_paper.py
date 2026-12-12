@@ -377,7 +377,7 @@ Forensic risk-lead tools on Bitcoin UTXO graphs must produce calibrated probabil
 We ground our benchmarks in Weber et al.~\cite{{weber2019anti}} (Elliptic), Elmougy and Liu~\cite{{elmougy2023demystifying}} (Elliptic++), Bellei et al.~\cite{{bellei2024elliptic2}} (Elliptic2 context), Akcora et al.~\cite{{akcora2020bitcoinheist}} (BitcoinHeist), GraphSAGE~\cite{{hamilton2017inductive}}, XGBoost~\cite{{chen2016xgboost}}, and Safar et al.~\cite{{safar2026opacity}} (DFRWS USA 2026 opacity and leakage audit). Additional literature awaiting author verification is tracked in \texttt{{docs/paper/LITERATURE\_TO\_VERIFY.md}}.
 
 \section{{Data and Leakage Audit}}
-Elliptic contains 203,769 transactions across 49 time steps (2016-01 to 2017-10, mostly pre-SegWit). Per Safar et al.~\cite{{safar2026opacity}}, local features include address-level aggregates computed at block 575,059 and train/test splits share addresses. Elliptic++ is restricted to private local research (`Decision D-27`). BitcoinHeist (Engine W) decayed to PR-AUC 0.0318 vs 0.0256 base rate on 2016--2017 held-out data.
+Elliptic contains 203,769 transactions across 49 time steps (2016-01 to 2017-10, mostly pre-SegWit). Per Safar et al.~\cite{{safar2026opacity}}, local features include address-level aggregates computed at block 575,059 and train/test splits share addresses. Elliptic++ is restricted to private local research (\texttt{{Decision D-27}}). BitcoinHeist (Engine W) decayed to PR-AUC 0.0318 vs 0.0256 base rate on 2016--2017 held-out data.
 
 \section{{Evaluation Protocol}}
 Fixed chronological split (train 1--34, val 35--39, test 40--49), rolling windows $w_1..w_4$, validation-only fitting of scalers/calibrators/thresholds, exclusion of unknown (-1) labels, 5 seeds ($[42..46]$), and time-block bootstrap 95\% CIs (\texttt{{PROTOCOL.md}} Amendments A1--A8).
@@ -419,7 +419,7 @@ Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, 
 \begin{{figure}}[h]
 \centering
 \includegraphics[width=0.94\linewidth]{{figures/fig5_missingness_e15.pdf}}
-\caption{{Missing-attribute robustness (E15) and deterministic verification unsupported-claim rates (E14, synthetic n=30).}}
+\caption{{Missing-attribute robustness (E15) and deterministic verification unsupported-claim rates (E14, $n=30$, 2 local LLM families).}}
 \end{{figure}}
 
 Calibration (E7): Platt ECE {platt_ece:.4f}, Isotonic {iso_ece:.4f}, raw {raw_ece:.4f}. Fusion (E9): F1 {fus_f1:.4f}, ECE {fus_ece:.4f}. Explainability (E10, $n=100$): XGBoost deletion gap +{e10_rand:.4f} vs random, +{e10_glob:.4f} vs global. Robustness (E15): clean AP {e15_clean:.4f} degrades to {e15_50:.4f} at 50\% missing attributes. Grounded reporting (E14, $n=30$, 2 local LLM families): unsupported rate drops from {s1_unsup:.4f} (S1) and {s2_unsup:.4f} (S2) to {s3_unsup:.4f} (S3).
@@ -487,7 +487,7 @@ Chronological split (`train 1..34`, `val 35..39`, `test 40..49`), 5 seeds (`42..
 - **H3 (Negative):** Feature-mean drift `first_alert_step = None` (0-step lead time); Score PSI fires at step 43.
 - **H4 (Supported at Cov 0.50):** Selective risk `0.0073 [0.0024, 0.0154]` vs always-predict `0.0281 [0.0182, 0.0422]`; inconclusive at `0.9874`.
 - **H5 (Partial):** Deletion gap vs random `{e10_rand:.4f}` / vs global `{e10_glob:.4f}` (`n=100`).
-- **H6 (UNVERIFIED):** Deterministic verifier achieves `{s3_unsup:.4f}` unsupported rate on `n=30` synthetic cases (vs S1 `{s1_unsup:.4f}`, S2 `{s2_unsup:.4f}`), but 0 real LLM families evaluated.
+- **H6 (Supported in E14; Reports UI Hidden Pending Adversarial Expansion):** Deterministic verifier reduces unsupported claims on `n=30` real Elliptic `txId`s across `2` local LLM families (`gemma3:4b`, `qwen3.5:4b`) from `{s1_unsup:.4f}` (S1) and `{s2_unsup:.4f}` (S2) to `{s3_unsup:.4f}` (S3).
 
 ## 4. Visual Results (Generated from Clean-HEAD Manifests)
 ![Model Ladder Comparison](/paper-figures/fig1_model_ladder.png)
