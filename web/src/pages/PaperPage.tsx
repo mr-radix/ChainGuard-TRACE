@@ -274,6 +274,10 @@ export function PaperPage() {
                 <img src="/paper-figures/fig4_calibration_abstention.png" alt="Figure 4: Calibration and Abstention" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
                 <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 4 — Calibration ECE/Brier (E7) and selective risk with 95% CIs (H4).</figcaption>
               </figure>
+              <figure style={{ margin: 0 }}>
+                <img src="/paper-figures/fig5_missingness_e15.png" alt="Figure 5: Missingness and Reporting" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 5 — Feature missingness (E15) and deterministic verification unsupported-claim rates (E14).</figcaption>
+              </figure>
             </div>
           </div>
         </div>
