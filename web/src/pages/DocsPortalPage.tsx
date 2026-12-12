@@ -5,6 +5,7 @@ import { SITE_COPY } from "../content/copy";
 import { SafeMarkdown } from "../components/SafeMarkdown";
 import {
   CalibrationChart,
+  DataAuditCharts,
   DriftAndPsiChart,
   MissingnessChart,
   ModelComparisonChart,
@@ -179,6 +180,20 @@ export function DocsPortalPage() {
           <div className="docs-prose">
             <SafeMarkdown markdown={activePage.markdown} />
           </div>
+
+          {activePage.slug === "03_data" && (
+            <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
+              <DataAuditCharts />
+              <div className="card">
+                <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Publication Figure: Dataset Class Composition &amp; Before/After Leakage Fix</h3>
+                <img
+                  src="/paper-figures/fig0_data_audit.png"
+                  alt="Dataset Class Composition and Before vs After Leakage Fix"
+                  style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }}
+                />
+              </div>
+            </div>
+          )}
 
           {(activePage.slug === "00_front_matter" || activePage.slug === "05_models") && (
             <div style={{ display: "grid", gap: 14, marginTop: 18 }}>

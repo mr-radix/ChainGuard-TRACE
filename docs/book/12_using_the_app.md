@@ -10,4 +10,4 @@
    - *Live On-Chain Check:* Real-time BTC address/txid lookup via Esplora with SHA-256 input/facts hashes and dual GUI + JSON report.
 3. **Evidence & Claims** and **Paper** and **Footer Legal/DPDP Pages.**
 
-*Evidence: `B7_B8_api_web_integration.txt`, `A3_baselines.txt`, commit `fe53629`*
+*Evidence: `B7_B8_api_web_integration.txt`, `A3_baselines.txt`, commit `7bcb945`*

@@ -1,6 +1,6 @@
 # ChainGuard-TRACE: Technical & Operational Reference Book
 
-**Version:** `v0.1.1-trace` | **Commit:** `fe53629` | **Date:** 2026-12-12  
+**Version:** `v0.1.1-trace` | **Commit:** `7bcb945` | **Date:** 2026-12-12  
 **Licence:** Non-Commercial Personal & Educational Use License (`LICENSE`; see `DATA_LICENSES.md` & `NOTICE`)
 
 ## Standing Non-Claims
@@ -21,7 +21,7 @@
 - **What Does Not Work:** Static GNNs (`AP 0.4235`, **H1 Negative**), hybrid temporal gating (`0/4` windows outside 1-std, **H2 Not Supported**), unsupervised feature-mean drift lead time (`first_alert_step=None`, **H3 Negative**), Engine W BitcoinHeist (`0.0318` PR-AUC vs `0.0256` base rate), and standalone degree heuristics (`0.0000` precision/recall, **E11**).
 - **What Is Disabled / Unknown:** Live 2026 chain ML scoring (`Decision D-25`: Track L deferred); Elliptic++ public serving (`Decision D-27`); dataset annotation display (`Decision D-28`, hidden pending counsel permission).
 
-*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `fe53629`*
+*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `7bcb945`*
 
 ---
 
@@ -31,7 +31,7 @@ ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transactio
 
 **Non-Goals:** ChainGuard-TRACE does not perform identity attribution, ownership/control claims, guilt determination, automated enforcement, commercial SaaS scoring, or multi-chain analytics.
 
-*Evidence: `PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `fe53629`*
+*Evidence: `PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `7bcb945`*
 
 ---
 
@@ -39,21 +39,50 @@ ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transactio
 
 Bitcoin uses an Unspent Transaction Output (UTXO) ledger. Academic benchmarks such as Elliptic annotate transaction subgraphs as `illicit`, `licit`, or `unknown`. These annotations reflect provider heuristics and historical investigations from 2016–2017—they are **not** legal adjudications.
 
-*Evidence: `docs/MODEL_CARD_elliptic_trace.md`, `docs/data/E0_DATA_AUDIT.md`, commit `fe53629`*
+*Evidence: `docs/MODEL_CARD_elliptic_trace.md`, `docs/data/E0_DATA_AUDIT.md`, commit `7bcb945`*
 
 ---
 
 # Chapter 3: Data, Provenance, and Leakage Caveats
 
+## 3.1 Dataset Overview & Provenance
+
 | Dataset | Scale | Time Span | Licence | Serving Status |
 |---|---|---|---|---|
 | **Elliptic** | 203,769 txs, 234,355 edges, 49 steps | 2016-01 to 2017-10 (mostly pre-SegWit) | CC BY-NC-ND 4.0 | Indexed `txId`s only; no raw feature vectors exposed (`D-28`) |
-| **Elliptic++** | 203,769 txs (182 feats), 822,942 addresses | 2016–2017 (blocks 391,200–487,975) | UNVERIFIED | Excluded from public web serving (`D-27`) |
-| **BitcoinHeist** | 2,916,697 rows (2,631,095 addresses) | 2011–2018 | CC BY 4.0 | Retired research-only (`D-1`) |
+| **Elliptic++ (Txs)** | 203,769 txs, 234,355 edges, 182 features | 2016–2017 (blocks 391,200–487,975) | UNVERIFIED | Excluded from public web serving (`D-27`) |
+| **Elliptic++ (Actors)** | 1,268,260 rows (822,942 unique addresses, 55 features) | 2016–2017 (49 steps) | UNVERIFIED | Private research only (`E13`); excluded from public serving (`D-27`) |
+| **BitcoinHeist** | 2,916,697 rows (2,631,095 unique addresses) | 2011–2018 | CC BY 4.0 | Retired research-only (`D-1`); Engine W decayed to base rate |
 
-**DFRWS 2026 Feature-Level Leakage Caveat (`D-26`):** Elliptic local features include address-level aggregates computed at block `575,059`, and train/test splits share addresses. All Elliptic results are **chronological splits with feature-level leakage caveats**.
+## 3.2 Label & Unknown Class Distribution (`E0` Audit)
 
-*Evidence: `A2_dataset_sha256.txt`, `docs/data/MANIFEST.md`, `docs/LIVE_MODEL_FEASIBILITY.md`, commit `fe53629`*
+| Dataset | Illicit / Positive | Licit / Negative | Unknown / Unlabeled | Missing Cells |
+|---|---|---|---|---|
+| **Elliptic (Txs)** | 4,545 (`2.23%`) | 42,019 (`20.62%`) | 157,205 (`77.15%`) | 0 |
+| **Elliptic++ (Txs)** | 4,545 (`2.23%`) | 42,019 (`20.62%`) | 157,205 (`77.15%`) | 16,405 (in 17 new cols) |
+| **Elliptic++ (Actors)** | 28,601 (`2.26%`) | 338,871 (`26.72%`) | 900,788 (`71.03%`) | 0 |
+| **BitcoinHeist** | 41,413 (`1.42%`, 20,849 addrs) | 2,875,284 (`98.58%` `white`) | 0 (PU-labeled) | 0 |
+
+- **Unknown Labels Policy:** Unlabeled/unknown nodes (`77.15%` of Elliptic) are **never** treated as licit during training or metric evaluation.
+- **Graph Integrity (`E0`):** `0` duplicate `txId`s, `0` missing edge endpoints, `0` self-loops, `0` cross-step edges (1-hop same-step graph structure), and `0.000000e+00` max absolute difference across the `165` shared features between Elliptic and Elliptic++.
+- **Multi-Step Address Overlap (`E0`):** `61,487` unique addresses in Elliptic++ Actors appear in `>1` time step, requiring an **address-disjoint temporal split** (`E13`).
+
+## 3.3 Before vs. After Preprocessing & Leakage Remediation
+
+| Benchmark / Experiment | Before (Pre-`849b901` / Legacy) | After (Clean-`HEAD` Manifests) | Root Cause of Change |
+|---|---|---|---|
+| **E13 Actor XGBoost (Elliptic++)** | `0.3358` | **`0.2693`** | Fixed median-imputation leakage (`preserve_nan=True`) + strict address-disjoint split |
+| **E2 Logistic Regression (Native)** | `0.2103` | **`0.2086`** (`F1 0.3604`) | Strict train-only scaling & `preserve_nan=True` preprocessing (`7493c99`) |
+| **E6 Hybrid Gated (Graph + Temporal)** | `0.4671` (prior draft) | **`0.5248 ± 0.0533`** | Phase 3 clean-HEAD rerun (`0/4` rolling windows outside 1-std; H2 Not Supported) |
+| **Engine W (BitcoinHeist)** | In-sample CV optimistic | **`0.0318` PR-AUC** (vs `0.0256` base rate) | Chronological 2016–2017 held-out split revealed >96% false-alarm share; retired |
+
+## 3.4 DFRWS USA 2026 Feature-Level Leakage Caveat (`Decision D-26`)
+Per Safar et al. (DFRWS USA 2026), Elliptic local features include address-level aggregates computed at one future reference time (block `575,059`), and train/test splits share addresses. Additionally, Elliptic data spans `2016-01` to `2017-10` (mostly pre-SegWit). Consequently, **every Elliptic evaluation is reported as a chronological split with feature-level leakage caveats**.
+
+## 3.5 SHA-256 Verified Dataset Checksums (`12/12` Local Files)
+All `12` dataset files under `Dataset/` are verified against `configs/data/dataset_manifest.json` (`A2_dataset_sha256.txt`), including `elliptic_txs_features.csv` (`689,683,771` bytes), `elliptic_txs_classes.csv`, `elliptic_txs_edgelist.csv`, all `9` Elliptic++ CSVs, and `BitcoinHeistData.csv` (`235,882,597` bytes). Raw datasets are git-ignored and never redistributed.
+
+*Evidence: `A2_dataset_sha256.txt`, `docs/data/MANIFEST.md`, `docs/data/E0_DATA_AUDIT.md`, `docs/CLAIMS.md`, `docs/LIVE_MODEL_FEASIBILITY.md`, commit `7bcb945`*
 
 ---
 
@@ -65,7 +94,7 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8):
 - **Rolling windows:** `w1..w4` defined in `configs/splits/elliptic_splits.json`.
 - **Leakage rules:** Scalers, imputers, calibrators, and thresholds fit on train/val only; unknown (`-1`) labels excluded from metrics; 5 seeds (`[42..46]`) with time-block bootstrap 95% CIs.
 
-*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `fe53629`*
+*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `7bcb945`*
 
 ---
 
@@ -81,7 +110,7 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8):
 | E6 Hybrid Gated (`hybrid_full`) | `0.5248 ± 0.0533` | `0.5191` | **H2 Not Supported** (`0/4` rolling windows) |
 | E13 Elliptic++ Actor XGBoost | `0.2693` | `0.3557` | Private research only (`D-27`) |
 
-*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, `B2_manifests.txt`, commit `fe53629`*
+*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, `B2_manifests.txt`, commit `7bcb945`*
 
 ---
 
@@ -93,7 +122,7 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8):
 - **Abstention (H4):** At `0.50` coverage, selective risk `0.0073` `[0.0024, 0.0154]` is strictly below always-predict `0.0281` `[0.0182, 0.0422]`; at operating coverage `0.9874`, 95% CIs overlap (`[0.0154, 0.0391]`).
 - **State-Aware Fusion (E9):** F1 `0.7193`, ECE `0.0174`.
 
-*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `fe53629`*
+*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `7bcb945`*
 
 ---
 
@@ -102,7 +131,7 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8):
 - **Deletion Fidelity (E10, H5, n=100):** XGBoost local perturbation beats random-10 by `0.8030` and global-10 by `0.0988`; synthetic planted-motif recovery `1.0000`.
 - **EvidenceObject v1.1.0 (`src/chainguard_trace/schema/evidence.py`):** Enforces version fields, valid decision statuses (`flag_for_review`, `low_risk_no_flag`, `insufficient_evidence`, `unreliable_period`, `pattern_only`, `model_disabled`, `model_stale`, `experimental_model_score`), explicit `not_evaluated` states (`calibrated_score=None`), non-empty `source_pointers`, and standing non-claims.
 
-*Evidence: `B1_integrity.txt`, `B4_evidence_50.txt`, `B5_explain_heuristics.txt`, commit `fe53629`*
+*Evidence: `B1_integrity.txt`, `B4_evidence_50.txt`, `B5_explain_heuristics.txt`, commit `7bcb945`*
 
 ---
 
@@ -112,7 +141,7 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8):
 - **E11 Benchmark:** `fanout_ge_10` measured precision `0.0000`, recall `0.0000` at base rate `0.0569` on Elliptic++ test `40..49`.
 - **Semantics:** Outputs are **pattern statuses** (`matched` / `not_matched` / `not_evaluable`), never verdicts; `not_matched` is always accompanied by *"does not indicate safety"*.
 
-*Evidence: `B5_explain_heuristics.txt`, `experiments/phase5_explain_actors/manifest.json`, commit `fe53629`*
+*Evidence: `B5_explain_heuristics.txt`, `experiments/phase5_explain_actors/manifest.json`, commit `7bcb945`*
 
 ---
 
@@ -125,7 +154,7 @@ Across `n=30` real Elliptic cases and 2 local LLM families (`gemma3:4b`, `qwen3.
 
 The deterministic verifier (`src/chainguard_trace/reporting/pipeline.py`) rejects 24/24 adversarial probes including Cyrillic homoglyphs, wrong units, case/tx ID mismatches, and prohibited terms (`F-05`). The Reports UI remains hidden (`Decision D-23`).
 
-*Evidence: `B6_reporting_verifier.txt`, `experiments/phase6_reporting/manifest.json`, commit `fe53629`*
+*Evidence: `B6_reporting_verifier.txt`, `experiments/phase6_reporting/manifest.json`, commit `7bcb945`*
 
 ---
 
@@ -136,7 +165,7 @@ Per `docs/LIVE_MODEL_FEASIBILITY.md` and `Decision D-25`, Track L1/L2 is **defer
 - Elliptic++ addresses span 2016–2017 (~9 years stale in 2026) and lack a verified repository licence (`D-27`).
 - Live Model scoring stays disabled in the UI (`"Experimental live model: not enabled: no validated model for current chain data"`).
 
-*Evidence: `docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`–`D-27`), commit `fe53629`*
+*Evidence: `docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`–`D-27`), commit `7bcb945`*
 
 ---
 
@@ -144,7 +173,7 @@ Per `docs/LIVE_MODEL_FEASIBILITY.md` and `Decision D-25`, Track L1/L2 is **defer
 
 See `docs/WEBSITE_ARCHITECTURE.md` for full route details. The web tier (`api/server.py`, `api/routes_public.py`) serves the local-bundled React 19 + TypeScript SPA (`web/dist/`) and versioned `/v1/*` JSON endpoints, loading models strictly via SHA-256 allowlist (`api/artifact_loader.py`).
 
-*Evidence: `B7_B8_api_web_integration.txt`, `docs/WEBSITE_ARCHITECTURE.md`, commit `fe53629`*
+*Evidence: `B7_B8_api_web_integration.txt`, `docs/WEBSITE_ARCHITECTURE.md`, commit `7bcb945`*
 
 ---
 
@@ -160,7 +189,7 @@ See `docs/WEBSITE_ARCHITECTURE.md` for full route details. The web tier (`api/se
    - *Live On-Chain Check:* Real-time BTC address/txid lookup via Esplora with SHA-256 input/facts hashes and dual GUI + JSON report.
 3. **Evidence & Claims** and **Paper** and **Footer Legal/DPDP Pages.**
 
-*Evidence: `B7_B8_api_web_integration.txt`, `A3_baselines.txt`, commit `fe53629`*
+*Evidence: `B7_B8_api_web_integration.txt`, `A3_baselines.txt`, commit `7bcb945`*
 
 ---
 
@@ -168,7 +197,7 @@ See `docs/WEBSITE_ARCHITECTURE.md` for full route details. The web tier (`api/se
 
 Controls documented in `docs/SECURITY.md`: SHA-256 artifact allowlist (no `pickle`/`joblib` in web tier), `ALLOWED_SCORE_KEYS`, SSRF host allowlist + circuit breaker, path-traversal guard on static files, CSV-injection escaping, PBKDF2-HMAC-SHA256 (`200k` iters), CSP/HSTS headers, zero query logging, and `0` secrets found in git history (`B9_B11_history_scan.txt`).
 
-*Evidence: `B9_B11_history_scan.txt`, `docs/SECURITY.md`, commit `fe53629`*
+*Evidence: `B9_B11_history_scan.txt`, `docs/SECURITY.md`, commit `7bcb945`*
 
 ---
 
@@ -176,7 +205,7 @@ Controls documented in `docs/SECURITY.md`: SHA-256 artifact allowlist (no `pickl
 
 All legal documents remain `DRAFT` (`Decision D-30`). Core DPDP obligations apply from 13 May 2027 (verify in Gazette). Full mapping in `docs/DPDP_COMPLIANCE_MAP.md` and `docs/PRIVACY_DRAFT.md`.
 
-*Evidence: `B10_B11_B12_docs_check.txt`, `docs/DPDP_COMPLIANCE_MAP.md`, commit `fe53629`*
+*Evidence: `B10_B11_B12_docs_check.txt`, `docs/DPDP_COMPLIANCE_MAP.md`, commit `7bcb945`*
 
 ---
 
@@ -185,7 +214,7 @@ All legal documents remain `DRAFT` (`Decision D-30`). Core DPDP obligations appl
 - **Code:** Non-Commercial Personal & Educational Use License (`LICENSE`).
 - **Datasets:** See `DATA_LICENSES.md` and `NOTICE`. Raw datasets and historical `.joblib`/`.pt` blobs must NOT be published to public GitHub (`F-02`, see `HISTORY_CLEANUP.md`).
 
-*Evidence: `B9_B11_history_scan.txt`, `DATA_LICENSES.md`, `NOTICE`, commit `fe53629`*
+*Evidence: `B9_B11_history_scan.txt`, `DATA_LICENSES.md`, `NOTICE`, commit `7bcb945`*
 
 ---
 
@@ -193,7 +222,7 @@ All legal documents remain `DRAFT` (`Decision D-30`). Core DPDP obligations appl
 
 See `docs/ETHICS_AND_RELEASE.md` and `docs/TERMS_DRAFT.md`. Prohibited: automated enforcement, identity attribution, harassment, doxxing, or commercial tiers. Takedown process is documented in the footer and `TERMS_DRAFT.md`.
 
-*Evidence: `docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `fe53629`*
+*Evidence: `docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `7bcb945`*
 
 ---
 
@@ -201,7 +230,7 @@ See `docs/ETHICS_AND_RELEASE.md` and `docs/TERMS_DRAFT.md`. Prohibited: automate
 
 See `docs/DEPLOY.md`, `deployment/Dockerfile.web`, `deployment/Caddyfile`, and `docker-compose.yml` for non-root container build, automatic TLS, backup/restore, and rollback procedures.
 
-*Evidence: `B10_B11_B12_docs_check.txt`, `docs/DEPLOY.md`, commit `fe53629`*
+*Evidence: `B10_B11_B12_docs_check.txt`, `docs/DEPLOY.md`, commit `7bcb945`*
 
 ---
 
@@ -216,7 +245,7 @@ python scripts/export_graphsage_artifact.py
 ```
 Batch XGBoost latency: `0.00047 ms/tx`; 50% missing attributes degrades AP `0.6710 -> 0.2237`.
 
-*Evidence: `A2_dataset_sha256.txt`, `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `fe53629`*
+*Evidence: `A2_dataset_sha256.txt`, `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `7bcb945`*
 
 ---
 
@@ -228,7 +257,7 @@ Batch XGBoost latency: `0.00047 ms/tx`; 50% missing attributes degrades AP `0.67
 4. Elliptic++ lacks a verified licence (`D-27`).
 5. Legal, counsel, and hosting items remain `HUMAN-ONLY` in `RELEASE_CHECKLIST.md`.
 
-*Evidence: `PROTOCOL.md`, `docs/CLAIMS.md`, `docs/LAUNCH_CHECKLIST.md`, commit `fe53629`*
+*Evidence: `PROTOCOL.md`, `docs/CLAIMS.md`, `docs/LAUNCH_CHECKLIST.md`, commit `7bcb945`*
 
 ---
 
@@ -238,7 +267,7 @@ Batch XGBoost latency: `0.00047 ms/tx`; 50% missing attributes degrades AP `0.67
 2. Clear `HUMAN-ONLY` legal, dataset-permission, and provider-terms items (`T2`).
 3. Revisit Track L only with recent labeled/PU data, bulk chain access, and a dated `PROTOCOL.md` amendment.
 
-*Evidence: `docs/DECISIONS.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `fe53629`*
+*Evidence: `docs/DECISIONS.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `7bcb945`*
 
 ---
 
@@ -572,6 +601,9 @@ Written and frozen prior to Stage 4 experiment reruns. Original results remain a
 | **B11.2** | Licence / NOTICE / Attribution | Check `LICENSE`, `NOTICE`, `DATA_LICENSES.md` | `evidence/B10_B11_B12_docs_check.txt` | **FAIL** | S2 | `F-04` |
 | **B12.1** | Docs & Deployment | Check `README.md`, `DEPLOY.md`, `SECURITY.md`, `Dockerfile.web`, `compose` | `evidence/B10_B11_B12_docs_check.txt` | **PARTIAL** | S2 | `F-08` |
 | **B13.1** | Engineering & Test Layers | Collect counts across `unit`/`leakage`/`contract`/`integration`/`regression` | `evidence/B13_engineering.txt` | **PASS** | — | — |
+| **B8.3** | Docs Portal & SafeMarkdown | `scripts/generate_docs_portal.py`, `test_docs_index_integrity`, `test_safe_markdown_no_dangerous_html` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
+| **B8.4** | Playground & SPA Routes | `tsc --noEmit && vite build` + `test_server_serves_spa_routes_and_downloads` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
+| **B12.2** | Research Paper & Manifest Sync | `scripts/generate_paper.py`, `test_paper_sources_exist_and_sync_with_manifests`, `test_paper_and_book_have_no_banned_terms` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
 
 
 ## Appendix E: Fix Log (`docs/readiness/FIX_LOG.md`)

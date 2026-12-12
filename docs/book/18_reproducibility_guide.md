@@ -9,4 +9,4 @@ python scripts/export_graphsage_artifact.py
 ```
 Batch XGBoost latency: `0.00047 ms/tx`; 50% missing attributes degrades AP `0.6710 -> 0.2237`.
 
-*Evidence: `A2_dataset_sha256.txt`, `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `fe53629`*
+*Evidence: `A2_dataset_sha256.txt`, `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `7bcb945`*

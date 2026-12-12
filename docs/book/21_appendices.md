@@ -328,6 +328,9 @@ Written and frozen prior to Stage 4 experiment reruns. Original results remain a
 | **B11.2** | Licence / NOTICE / Attribution | Check `LICENSE`, `NOTICE`, `DATA_LICENSES.md` | `evidence/B10_B11_B12_docs_check.txt` | **FAIL** | S2 | `F-04` |
 | **B12.1** | Docs & Deployment | Check `README.md`, `DEPLOY.md`, `SECURITY.md`, `Dockerfile.web`, `compose` | `evidence/B10_B11_B12_docs_check.txt` | **PARTIAL** | S2 | `F-08` |
 | **B13.1** | Engineering & Test Layers | Collect counts across `unit`/`leakage`/`contract`/`integration`/`regression` | `evidence/B13_engineering.txt` | **PASS** | — | — |
+| **B8.3** | Docs Portal & SafeMarkdown | `scripts/generate_docs_portal.py`, `test_docs_index_integrity`, `test_safe_markdown_no_dangerous_html` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
+| **B8.4** | Playground & SPA Routes | `tsc --noEmit && vite build` + `test_server_serves_spa_routes_and_downloads` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
+| **B12.2** | Research Paper & Manifest Sync | `scripts/generate_paper.py`, `test_paper_sources_exist_and_sync_with_manifests`, `test_paper_and_book_have_no_banned_terms` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
 
 
 ## Appendix E: Fix Log (`docs/readiness/FIX_LOG.md`)

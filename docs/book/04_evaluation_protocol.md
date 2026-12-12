@@ -6,4 +6,4 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8):
 - **Rolling windows:** `w1..w4` defined in `configs/splits/elliptic_splits.json`.
 - **Leakage rules:** Scalers, imputers, calibrators, and thresholds fit on train/val only; unknown (`-1`) labels excluded from metrics; 5 seeds (`[42..46]`) with time-block bootstrap 95% CIs.
 
-*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `fe53629`*
+*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `7bcb945`*

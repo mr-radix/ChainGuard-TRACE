@@ -7,4 +7,4 @@ Across `n=30` real Elliptic cases and 2 local LLM families (`gemma3:4b`, `qwen3.
 
 The deterministic verifier (`src/chainguard_trace/reporting/pipeline.py`) rejects 24/24 adversarial probes including Cyrillic homoglyphs, wrong units, case/tx ID mismatches, and prohibited terms (`F-05`). The Reports UI remains hidden (`Decision D-23`).
 
-*Evidence: `B6_reporting_verifier.txt`, `experiments/phase6_reporting/manifest.json`, commit `fe53629`*
+*Evidence: `B6_reporting_verifier.txt`, `experiments/phase6_reporting/manifest.json`, commit `7bcb945`*

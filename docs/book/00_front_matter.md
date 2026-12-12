@@ -1,6 +1,6 @@
 # ChainGuard-TRACE: Technical & Operational Reference Book
 
-**Version:** `v0.1.1-trace` | **Commit:** `fe53629` | **Date:** 2026-12-12  
+**Version:** `v0.1.1-trace` | **Commit:** `7bcb945` | **Date:** 2026-12-12  
 **Licence:** Non-Commercial Personal & Educational Use License (`LICENSE`; see `DATA_LICENSES.md` & `NOTICE`)
 
 ## Standing Non-Claims
@@ -21,4 +21,4 @@
 - **What Does Not Work:** Static GNNs (`AP 0.4235`, **H1 Negative**), hybrid temporal gating (`0/4` windows outside 1-std, **H2 Not Supported**), unsupervised feature-mean drift lead time (`first_alert_step=None`, **H3 Negative**), Engine W BitcoinHeist (`0.0318` PR-AUC vs `0.0256` base rate), and standalone degree heuristics (`0.0000` precision/recall, **E11**).
 - **What Is Disabled / Unknown:** Live 2026 chain ML scoring (`Decision D-25`: Track L deferred); Elliptic++ public serving (`Decision D-27`); dataset annotation display (`Decision D-28`, hidden pending counsel permission).
 
-*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `fe53629`*
+*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `7bcb945`*

@@ -39,6 +39,42 @@ def _generate_figures(p2: dict[str, Any], p3: dict[str, Any], p4: dict[str, Any]
         (pub_fig_dir / f"{name}.png").write_bytes((fig_dir / f"{name}.png").read_bytes())
         plt.close(fig)
 
+    # Fig 0: Data Audit & Before/After Preprocessing Reconciliation
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.4, 3.5))
+    ds_names = ["Elliptic\n(203,769 txs)", "Elliptic++ Actors\n(1,268,260 rows)", "BitcoinHeist\n(2,916,697 rows)"]
+    illicit_pct = [4545 / 203769 * 100, 28601 / 1268260 * 100, 41413 / 2916697 * 100]
+    unknown_pct = [157205 / 203769 * 100, 900788 / 1268260 * 100, 0.0]
+    licit_pct = [42019 / 203769 * 100, 338871 / 1268260 * 100, 2875284 / 2916697 * 100]
+    x = [0, 1, 2]
+    ax1.bar(x, illicit_pct, color="#a82c24", label="Illicit / Ransomware (%)")
+    ax1.bar(x, licit_pct, bottom=illicit_pct, color="#435b41", label="Licit / White (%)")
+    ax1.bar(x, unknown_pct, bottom=[a + b for a, b in zip(illicit_pct, licit_pct)], color="#9aa698", label="Unknown (%)")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(ds_names, fontsize=8)
+    ax1.set_ylabel("Share of Rows (%)")
+    ax1.set_title("Dataset Class & Unknown Composition")
+    ax1.legend(fontsize=7.5, loc="upper right")
+    ax1.grid(axis="y", alpha=0.25)
+
+    ba_labels = ["E13 Actor XGB\n(Address-Disjoint)", "E2 LogReg\n(Native)"]
+    before_vals = [0.3358, 0.2103]
+    after_vals = [0.2693, 0.2086]
+    bx = [0, 1]
+    ax2.bar([i - 0.18 for i in bx], before_vals, width=0.35, color="#b86b1b", label="Before (Pre-849b901)")
+    ax2.bar([i + 0.18 for i in bx], after_vals, width=0.35, color="#2d4a2b", label="After (Clean-HEAD)")
+    for i, (bv, av) in enumerate(zip(before_vals, after_vals)):
+        ax2.text(i - 0.18, bv + 0.01, f"{bv:.4f}", ha="center", fontsize=8)
+        ax2.text(i + 0.18, av + 0.01, f"{av:.4f}", ha="center", fontsize=8)
+    ax2.set_xticks(bx)
+    ax2.set_xticklabels(ba_labels, fontsize=8.5)
+    ax2.set_ylim(0, 0.42)
+    ax2.set_ylabel("Average Precision (AP)")
+    ax2.set_title("Before vs After Leakage/NaN Fix")
+    ax2.legend(fontsize=8)
+    ax2.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    _save(fig, "fig0_data_audit")
+
     # Fig 1: Model Ladder Comparison (E2, E3, E6, E11)
     labels = [
         "XGBoost (Engineered, E2)",

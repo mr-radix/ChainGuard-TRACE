@@ -4,4 +4,4 @@
 - **E11 Benchmark:** `fanout_ge_10` measured precision `0.0000`, recall `0.0000` at base rate `0.0569` on Elliptic++ test `40..49`.
 - **Semantics:** Outputs are **pattern statuses** (`matched` / `not_matched` / `not_evaluable`), never verdicts; `not_matched` is always accompanied by *"does not indicate safety"*.
 
-*Evidence: `B5_explain_heuristics.txt`, `experiments/phase5_explain_actors/manifest.json`, commit `fe53629`*
+*Evidence: `B5_explain_heuristics.txt`, `experiments/phase5_explain_actors/manifest.json`, commit `7bcb945`*

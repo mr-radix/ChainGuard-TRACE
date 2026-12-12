@@ -6,4 +6,4 @@
 - **Abstention (H4):** At `0.50` coverage, selective risk `0.0073` `[0.0024, 0.0154]` is strictly below always-predict `0.0281` `[0.0182, 0.0422]`; at operating coverage `0.9874`, 95% CIs overlap (`[0.0154, 0.0391]`).
 - **State-Aware Fusion (E9):** F1 `0.7193`, ECE `0.0174`.
 
-*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `fe53629`*
+*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `7bcb945`*

@@ -6,4 +6,4 @@
 4. Elliptic++ lacks a verified licence (`D-27`).
 5. Legal, counsel, and hosting items remain `HUMAN-ONLY` in `RELEASE_CHECKLIST.md`.
 
-*Evidence: `PROTOCOL.md`, `docs/CLAIMS.md`, `docs/LAUNCH_CHECKLIST.md`, commit `fe53629`*
+*Evidence: `PROTOCOL.md`, `docs/CLAIMS.md`, `docs/LAUNCH_CHECKLIST.md`, commit `7bcb945`*

@@ -254,3 +254,83 @@ export function CalibrationChart({ activeIdx }: { activeIdx: number }) {
     </div>
   );
 }
+
+export function DataAuditCharts() {
+  const [showTable, setShowTable] = useState(false);
+  const datasets = [
+    { name: "Elliptic (203,769 txs)", illicit: 2.23, licit: 20.62, unknown: 77.15 },
+    { name: "Elliptic++ Actors (1,268,260)", illicit: 2.26, licit: 26.72, unknown: 71.03 },
+    { name: "BitcoinHeist (2,916,697)", illicit: 1.42, licit: 98.58, unknown: 0.0 },
+  ];
+  const beforeAfter = [
+    { label: "E13 Actor XGB (Elliptic++)", before: 0.3358, after: 0.2693, note: "Median-impute leak fixed (preserve_nan)" },
+    { label: "E2 LogReg (Native)", before: 0.2103, after: 0.2086, note: "Train-only scaling (7493c99)" },
+  ];
+  const w = 680;
+  const h = 150;
+  const left = 200;
+  const plotW = w - left - 40;
+
+  return (
+    <div className="card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: "1rem" }}>Interactive Dataset Label Composition &amp; Before/After Preprocessing</h3>
+          <div className="muted" style={{ fontSize: "0.78rem" }}>
+            Audited from E0_DATA_AUDIT.md and clean-HEAD manifests (commits 849b901 / 7493c99).
+          </div>
+        </div>
+        <button type="button" className="btn btn-sm" onClick={() => setShowTable((v) => !v)}>
+          {showTable ? "Show Chart" : "Show Table"}
+        </button>
+      </div>
+
+      {showTable ? (
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr><th>Benchmark</th><th>Before</th><th>After (Clean-HEAD)</th><th>Root Cause</th></tr>
+            </thead>
+            <tbody>
+              {beforeAfter.map((r) => (
+                <tr key={r.label}>
+                  <td>{r.label}</td>
+                  <td className="mono">{r.before.toFixed(4)}</td>
+                  <td className="mono">{r.after.toFixed(4)}</td>
+                  <td>{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div style={{ overflowX: "auto" }}>
+          <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label="Dataset label composition stacked bar chart">
+            {datasets.map((d, i) => {
+              const y = 18 + i * 38;
+              const w1 = (d.illicit / 100) * plotW;
+              const w2 = (d.licit / 100) * plotW;
+              const w3 = (d.unknown / 100) * plotW;
+              return (
+                <g key={d.name}>
+                  <text x={left - 8} y={y + 15} textAnchor="end" fill="var(--fg)" fontSize={11}>
+                    {d.name}
+                  </text>
+                  <rect x={left} y={y} width={Math.max(3, w1)} height={22} fill="var(--danger)" />
+                  <rect x={left + w1} y={y} width={w2} height={22} fill="var(--accent-strong)" />
+                  <rect x={left + w1 + w2} y={y} width={w3} height={22} fill="var(--muted)" opacity={0.55} />
+                  <text x={left + plotW + 6} y={y + 15} fill="var(--fg-muted)" fontSize={10} className="mono">
+                    {d.unknown > 0 ? `${d.unknown.toFixed(0)}% unk` : "PU"}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={left} y={142} fill="var(--danger)" fontSize={10}>■ Illicit / Ransomware</text>
+            <text x={left + 130} y={142} fill="var(--accent-strong)" fontSize={10}>■ Licit / White</text>
+            <text x={left + 235} y={142} fill="var(--fg-muted)" fontSize={10}>■ Unknown (never treated as licit)</text>
+          </svg>
+        </div>
+      )}
+    </div>
+  );
+}

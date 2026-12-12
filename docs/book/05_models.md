@@ -10,4 +10,4 @@
 | E6 Hybrid Gated (`hybrid_full`) | `0.5248 ± 0.0533` | `0.5191` | **H2 Not Supported** (`0/4` rolling windows) |
 | E13 Elliptic++ Actor XGBoost | `0.2693` | `0.3557` | Private research only (`D-27`) |
 
-*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, `B2_manifests.txt`, commit `fe53629`*
+*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, `B2_manifests.txt`, commit `7bcb945`*
