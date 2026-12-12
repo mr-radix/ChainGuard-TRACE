@@ -1,7 +1,7 @@
 # Chapter 1: Purpose and Scope
 
 ## 1.1 Research & Engineering Mission
-ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transaction-graph risk-lead workbench. It demonstrates how calibrated tabular models, abstention policies, structural heuristics, and evidence-linked reporting behave under temporal evaluation—and documents honestly where they fail.
+ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transaction-graph risk-lead workbench. It shows how calibrated tabular models, abstention policies, structural heuristics, and evidence-linked reporting behave under temporal evaluation, and it documents where they fail.
 
 ## 1.2 Explicit Scope vs. Non-Goals
 
@@ -15,4 +15,4 @@ ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transactio
 ## 1.3 Target Personas & Guardrails
 Every output in the API and UI is wrapped in an `EvidenceObject` containing provenance, limitations, and standing non-claims so neither researchers nor analysts can confuse a statistical anomaly with legal proof.
 
-*Evidence: `PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `b77c4e2`*
+*Evidence: `PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `c0c80de`*

@@ -15,4 +15,4 @@
 - Heuristics **never** output `"safe"`, `"clean"`, `"low risk"`, or `"illicit"`.
 - `"not_matched"` is always paired with `"does not indicate safety"`, and `"matched"` carries CoinJoin/truncation cautions and the detector's `E11` Evaluation Card.
 
-*Evidence: `experiments/phase5_explain_actors/manifest.json`, `B5_explain_heuristics.txt`, commit `b77c4e2`*
+*Evidence: `experiments/phase5_explain_actors/manifest.json`, `B5_explain_heuristics.txt`, commit `c0c80de`*

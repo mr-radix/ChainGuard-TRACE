@@ -10,4 +10,4 @@
 - **Inductive Graph Upload (`D-29`):** Remains deferred until an audited inductive GNN outperforms or matches the tuned tabular baseline without leakage.
 - **Grounded Reporting (`H6`):** Enable only after `>=2` real LLM families pass on `>=30` archived cases and all adversarial verifier probes.
 
-*Evidence: `docs/readiness/RELEASE_CHECKLIST.md`, `docs/DECISIONS.md`, commit `b77c4e2`*
+*Evidence: `docs/readiness/RELEASE_CHECKLIST.md`, `docs/DECISIONS.md`, commit `c0c80de`*

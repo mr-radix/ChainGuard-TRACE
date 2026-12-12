@@ -6,4 +6,4 @@
 - **Acceptable Use Restrictions:** Prohibited uses include harassment, doxxing, discrimination, extortion, automated enforcement/asset freezes, and bulk scraping (`TERMS_DRAFT.md`).
 - **Takedown & Grievance Process:** Any party believing an identifier result causes harm can submit a takedown request via `/legal` (`Takedown & Misuse`), with monitored contact finalization tracked in `RELEASE_CHECKLIST.md`.
 
-*Evidence: `docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `b77c4e2`*
+*Evidence: `docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `c0c80de`*

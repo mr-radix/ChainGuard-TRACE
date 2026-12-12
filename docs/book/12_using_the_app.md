@@ -21,4 +21,4 @@
 - **`unreliable_period`:** Post-shift / drifted regime (e.g., Elliptic steps `43..49`).
 - **`pattern_only`:** Live On-Chain Check output (facts + structural heuristics only; live ML model disabled).
 
-*Evidence: `B8_4`, `web/src/pages/CheckCenter.tsx`, commit `b77c4e2`*
+*Evidence: `B8_4`, `web/src/pages/CheckCenter.tsx`, commit `c0c80de`*

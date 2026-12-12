@@ -59,7 +59,7 @@ export function LegalAndPrivacyPage({
       {sec === "privacy" && (
         <section className="section tab-panel-enter" style={{ borderBottom: 0 }}>
           <div className="card" style={{ display: "grid", gap: 14 }}>
-            <h2 className="section-title">Privacy Notice (DRAFT — Requires Legal Review)</h2>
+            <h2 className="section-title">Privacy Notice (DRAFT: Requires Legal Review)</h2>
             <div className="banner banner-info">
               <strong>Ephemeral by Default:</strong> Anonymous queries, uploaded CSV/JSON rows, and graph inputs are processed in memory and are <strong>never stored, never logged, and never used to train, tune, or calibrate any model</strong>.
             </div>

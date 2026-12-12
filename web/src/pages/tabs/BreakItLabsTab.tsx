@@ -7,7 +7,7 @@ const MISSINGNESS_LEVELS = [
   { pct: "0% (Clean)", ap: claimsData.robustness_e15.clean_ap, note: "Baseline clean test set" },
   { pct: "10% Missing", ap: 0.6042, note: "Moderate degradation" },
   { pct: "30% Missing", ap: 0.3961, note: "Severe degradation" },
-  { pct: "50% Missing", ap: claimsData.robustness_e15.missing_50pct_ap, note: "Collapse — triggers missing_features_abstain" },
+  { pct: "50% Missing", ap: claimsData.robustness_e15.missing_50pct_ap, note: "Collapse: triggers missing_features_abstain" },
 ];
 
 const CALIBRATION_METHODS = [
@@ -82,7 +82,7 @@ export function BreakItLabsTab() {
           ))}
         </div>
         <div className="banner banner-warn" style={{ marginTop: 10 }}>
-          <strong>{curMiss.pct}:</strong> AP <span className="mono">{curMiss.ap.toFixed(4)}</span> — {curMiss.note}
+          <strong>{curMiss.pct}:</strong> AP <span className="mono">{curMiss.ap.toFixed(4)}</span> ({curMiss.note})
         </div>
         <MissingnessChart activeIdx={missIdx} />
       </div>
@@ -98,7 +98,7 @@ export function BreakItLabsTab() {
           ))}
         </div>
         <div className="banner banner-info" style={{ marginTop: 10 }}>
-          <strong>{curCal.name}:</strong> Pooled ECE <span className="mono">{curCal.ece.toFixed(4)}</span> · Brier <span className="mono">{curCal.brier.toFixed(4)}</span> — {curCal.note}
+          <strong>{curCal.name}:</strong> Pooled ECE <span className="mono">{curCal.ece.toFixed(4)}</span> · Brier <span className="mono">{curCal.brier.toFixed(4)}</span> ({curCal.note})
         </div>
         <CalibrationChart activeIdx={calIdx} />
       </div>

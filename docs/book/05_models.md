@@ -20,4 +20,4 @@
 1. **H1 Refuted:** Static 2-layer GraphSAGE (`0.4235`) trails tuned tabular XGBoost (`0.6744`) by `0.2509` AP because Elliptic's 165 native features already encode 1-hop neighborhood aggregates.
 2. **H2 Not Supported:** Across rolling windows `w1..w4`, `hybrid_full` (`0.7282 / 0.8887 / 0.5994 / 0.4663`) outperforms static GraphSAGE (`0.6939 / 0.8283 / 0.5769 / 0.4057`), but fails to beat its own `hybrid_static_no_temporal` ablation outside 1 standard deviation on **`0/4`** windows.
 
-*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, commit `b77c4e2`*
+*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, commit `c0c80de`*

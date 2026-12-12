@@ -13,4 +13,4 @@
 ## 15.2 Git History Cleanup Gate (`F-02`)
 Pre-cleanup repository history contains `exported_models/*.joblib` and `elliptic_graphsage.pt` blobs. Target `T1` (Public GitHub) is **NOT READY** until the fresh-clone cleanup script in `docs/readiness/HISTORY_CLEANUP.md` is executed before pushing.
 
-*Evidence: `LICENSE`, `NOTICE`, `DATA_LICENSES.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `b77c4e2`*
+*Evidence: `LICENSE`, `NOTICE`, `DATA_LICENSES.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `c0c80de`*

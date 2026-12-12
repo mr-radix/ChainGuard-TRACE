@@ -210,7 +210,7 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {apiKeys.map((k) => (
               <li key={k.id} style={{ marginBottom: 6 }}>
-                <span className="mono">{k.key_prefix}…</span> ({k.scope}) —{" "}
+                <span className="mono">{k.key_prefix}…</span> ({k.scope}):{" "}
                 {k.revoked ? (
                   <span className="muted">Revoked</span>
                 ) : (

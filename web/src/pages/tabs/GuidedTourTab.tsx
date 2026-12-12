@@ -6,7 +6,7 @@ import type { TabId } from "../CheckCenter";
 const TOUR_STEPS = [
   {
     title: "1. What a Risk Score Means (SYNTHETIC)",
-    body: "A score is a calibrated probability estimate in the historical benchmark space — an investigative lead for human review, never proof of crime or entity ownership.",
+    body: "A score is a calibrated probability estimate in the historical benchmark space: an investigative lead for human review, never proof of crime or entity ownership.",
   },
   {
     title: "2. What Abstention Means",
@@ -29,12 +29,12 @@ const TOUR_STEPS = [
 const QUIZ = [
   {
     q: "If a heuristic returns 'not_matched', does that mean the address is safe?",
-    options: ["Yes, it means clean", "No — 'not_matched' never indicates safety"],
+    options: ["Yes, it means clean", "No: 'not_matched' never indicates safety"],
     correct: 1,
   },
   {
     q: "Can ChainGuard-TRACE tell you which person or exchange owns a wallet?",
-    options: ["No — never makes identity/ownership claims", "Yes, via common-input clustering"],
+    options: ["No: never makes identity/ownership claims", "Yes, via common-input clustering"],
     correct: 0,
   },
 ];
@@ -94,7 +94,7 @@ export function GuidedTourTab({ onJumpTab }: { onJumpTab: (tab: TabId) => void }
               </div>
               {picked !== undefined && (
                 <div className="muted" style={{ fontSize: "0.82rem", marginTop: 4 }}>
-                  {picked === item.correct ? "Correct." : "Not quite — review the non-claims above."}
+                  {picked === item.correct ? "Correct." : "Not quite; review the non-claims above."}
                 </div>
               )}
             </div>

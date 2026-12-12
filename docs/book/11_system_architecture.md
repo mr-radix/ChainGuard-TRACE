@@ -10,4 +10,4 @@
 | **Live Provider Adapter** | `src/chainguard_trace/live/provider.py` | Single configured `CHAINGUARD_ESPLORA_URL`, SSRF host lock, timeouts, response-size caps, circuit breaker, TTL cache |
 | **Storage** | SQLite (local) / PostgreSQL (prod) | Ephemeral by default (`store_history_opt_in=0`); PBKDF2-HMAC-SHA256 (`200k` iters); hashed/scoped API keys |
 
-*Evidence: `docs/WEBSITE_ARCHITECTURE.md`, `B7_B8_api_web_integration.txt`, commit `b77c4e2`*
+*Evidence: `docs/WEBSITE_ARCHITECTURE.md`, `B7_B8_api_web_integration.txt`, commit `c0c80de`*

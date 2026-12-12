@@ -92,7 +92,7 @@ def generate_book() -> list[Path]:
         ("01_purpose_and_scope.md", f"""# Chapter 1: Purpose and Scope
 
 ## 1.1 Research & Engineering Mission
-ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transaction-graph risk-lead workbench. It demonstrates how calibrated tabular models, abstention policies, structural heuristics, and evidence-linked reporting behave under temporal evaluation—and documents honestly where they fail.
+ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transaction-graph risk-lead workbench. It shows how calibrated tabular models, abstention policies, structural heuristics, and evidence-linked reporting behave under temporal evaluation, and it documents where they fail.
 
 ## 1.2 Explicit Scope vs. Non-Goals
 

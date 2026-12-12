@@ -17,4 +17,4 @@
 | `evidence_records` | `list[EvidenceRecord]` | Must resolve to real identifiers (`txId` / `address`); synthetic/fabricated IDs rejected |
 | `limitations` & `non_claims` | `list[str]` | Always populated with `D-26` leakage caveats and standing non-claims |
 
-*Evidence: `docs/EVAL_REPORT_phase5_explain_actors.md`, `tests/contract/test_evidence_schema.py`, `B4_evidence_50.txt`, commit `b77c4e2`*
+*Evidence: `docs/EVAL_REPORT_phase5_explain_actors.md`, `tests/contract/test_evidence_schema.py`, `B4_evidence_50.txt`, commit `c0c80de`*

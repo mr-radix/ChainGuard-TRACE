@@ -10,7 +10,7 @@ interface Props {
 const TOOL_TAB_MAP: Record<string, TabId | undefined> = {
   "Benchmark Explorer": "benchmark",
   "Model Lab": "model-lab",
-  "Try Your Own Data — Rows": "rows",
+  "Try Your Own Data (Rows)": "rows",
   "Heuristics Lab": "heuristics",
   "Live On-Chain Check": "live",
 };

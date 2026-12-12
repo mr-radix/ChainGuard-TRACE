@@ -115,7 +115,7 @@ export function ModelLabTab() {
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {data.negative_results.map((nr) => (
             <li key={nr.id} style={{ marginBottom: 6 }}>
-              <strong>{nr.id} — {nr.title}:</strong> {nr.summary}
+              <strong>{nr.id} ({nr.title}):</strong> {nr.summary}
             </li>
           ))}
           <li style={{ marginBottom: 6 }}>

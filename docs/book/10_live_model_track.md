@@ -11,4 +11,4 @@
 3. Lower bound of time-block bootstrap 95% CI for test AP above a declared multiple of base rate, ECE below bound, and `>=5` seeds without collapse.
 4. Enforced **validated-horizon** rule: scores automatically disable (`model_stale`) outside `N` weeks or when drift/period monitors fail.
 
-*Evidence: `docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`, `D-26`), commit `b77c4e2`*
+*Evidence: `docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`, `D-26`), commit `c0c80de`*

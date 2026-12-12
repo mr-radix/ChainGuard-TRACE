@@ -13,4 +13,4 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 - `tests/unit/test_reporting.py` tests `14+` adversarial probes: wrong units, changed `txId`, **Cyrillic homoglyph** spoofing, mismatched `case_id`, and fabricated metrics.
 - **Why Hidden in Web UI (`H6 UNVERIFIED`):** Under `PROTOCOL.md` Amendment `A6`, enabling the Reports tab requires evaluation across `>=2` real LLM families on `>=30` archived cases. Because `E14` used deterministic synthetic templates (`0` real LLM families), **H6 remains `UNVERIFIED`** and the Reports UI stays hidden.
 
-*Evidence: `experiments/phase6_reporting/manifest.json`, `B6_reporting_verifier.txt`, commit `b77c4e2`*
+*Evidence: `experiments/phase6_reporting/manifest.json`, `B6_reporting_verifier.txt`, commit `c0c80de`*

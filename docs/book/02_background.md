@@ -11,4 +11,4 @@ Unlike account-based ledgers, Bitcoin uses an **Unspent Transaction Output (UTXO
 | **Non-Stationary Regimes** | Elliptic collapses at step 43 (`0.8870` -> `0.0387`) | Random/k-fold CV hides regime collapse; chronological splits are mandatory |
 | **Heuristic Ambiguity** | Common-input clustering breaks under CoinJoin, PayJoin, custodial batching | Structural heuristics cannot establish common ownership or intent |
 
-*Evidence: `docs/CLAIMS.md`, `experiments/phase2_baselines/manifest.json`, commit `b77c4e2`*
+*Evidence: `docs/CLAIMS.md`, `experiments/phase2_baselines/manifest.json`, commit `c0c80de`*

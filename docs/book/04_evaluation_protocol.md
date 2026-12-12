@@ -18,4 +18,4 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8) defined in `con
 ## 4.3 Protocol Amendments Log (`A1–A8`)
 Amendments `A1–A8` were recorded with dates and rationales before running the experiments they govern (e.g., `A2` rolling-window rule for `H2`, `A6` deterministic verifier + 2 LLM families for `H6`, `A8` heuristic validation-only tuning for `E11`).
 
-*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `b77c4e2`*
+*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `c0c80de`*

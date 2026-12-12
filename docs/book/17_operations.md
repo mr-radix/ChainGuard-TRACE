@@ -14,4 +14,4 @@
 - **Containerization:** Multi-stage non-root Dockerfiles (`Dockerfile.api`, `Dockerfile.web`), `docker-compose.yml`, and Caddy reverse proxy with automatic TLS (`docs/DEPLOY.md`).
 - **Demo Banner Gate:** The `"DEMO, NOT LAUNCHED"` banner remains active until all human sign-offs in `docs/readiness/RELEASE_CHECKLIST.md` are completed.
 
-*Evidence: `docs/DEPLOY.md`, `B12`, commit `b77c4e2`*
+*Evidence: `docs/DEPLOY.md`, `B12`, commit `c0c80de`*

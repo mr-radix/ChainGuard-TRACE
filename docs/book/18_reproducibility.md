@@ -18,4 +18,4 @@ cd web && npm run build
 - Clean test AP **`0.6710`** degrades to `0.6042` (`10%` missing), `0.3961` (`30%` missing), and **`0.2237`** (`50%` missing, triggering `missing_features_abstain`).
 - Batch inference latency: `0.014` ms/tx on CPU.
 
-*Evidence: `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `b77c4e2`*
+*Evidence: `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `c0c80de`*

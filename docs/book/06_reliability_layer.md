@@ -20,4 +20,4 @@ Abstention (`insufficient_evidence`) is a first-class decision triggered by conf
 - **H3 Negative:** Unsupervised feature-mean drift did **not** fire before step 43 (`first_alert_step = None`), providing **0-step lead time** before the step-43 collapse; Score PSI crossed its alert threshold at step `43` (simultaneous with collapse).
 - **State-Aware Fusion (`E9`):** Replaces fixed weights with validation-fitted stacking over active components, achieving F1 **`0.7193`** and ECE **`0.0174`**, abstaining on component conflict or `unreliable_period`.
 
-*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `b77c4e2`*
+*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `c0c80de`*

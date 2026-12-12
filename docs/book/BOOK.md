@@ -1,6 +1,6 @@
 # ChainGuard-TRACE: Technical & Operational Reference Book
 
-**Version:** `v0.1.1-trace` | **Commit:** `b77c4e2` | **Date:** 2026-12-12  
+**Version:** `v0.1.1-trace` | **Commit:** `c0c80de` | **Date:** 2026-12-12  
 **Licence:** Non-Commercial Personal & Educational Use License (`LICENSE`; see `DATA_LICENSES.md` & `NOTICE`)
 
 ## 0.1 Standing Non-Claims
@@ -27,14 +27,14 @@
 | **Negative Result** | Feature Drift (`H3`), Heuristics (`E11`), Engine W | Drift `first_alert_step=None`; heuristics `0.0000`/`0.0000`; Engine W `0.0318` | Reported plainly; Engine W retired |
 | **Disabled / Deferred** | Live 2026 ML Scoring (`D-25`), Elliptic++ (`D-27`) | No validated model for live 2026 chain data | Disabled (`Experimental live model: not enabled`) |
 
-*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `b77c4e2`*
+*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `c0c80de`*
 
 ---
 
 # Chapter 1: Purpose and Scope
 
 ## 1.1 Research & Engineering Mission
-ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transaction-graph risk-lead workbench. It demonstrates how calibrated tabular models, abstention policies, structural heuristics, and evidence-linked reporting behave under temporal evaluation—and documents honestly where they fail.
+ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transaction-graph risk-lead workbench. It shows how calibrated tabular models, abstention policies, structural heuristics, and evidence-linked reporting behave under temporal evaluation, and it documents where they fail.
 
 ## 1.2 Explicit Scope vs. Non-Goals
 
@@ -48,7 +48,7 @@ ChainGuard-TRACE is a **free, non-commercial, research-only** Bitcoin transactio
 ## 1.3 Target Personas & Guardrails
 Every output in the API and UI is wrapped in an `EvidenceObject` containing provenance, limitations, and standing non-claims so neither researchers nor analysts can confuse a statistical anomaly with legal proof.
 
-*Evidence: `PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `b77c4e2`*
+*Evidence: `PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `c0c80de`*
 
 ---
 
@@ -65,7 +65,7 @@ Unlike account-based ledgers, Bitcoin uses an **Unspent Transaction Output (UTXO
 | **Non-Stationary Regimes** | Elliptic collapses at step 43 (`0.8870` -> `0.0387`) | Random/k-fold CV hides regime collapse; chronological splits are mandatory |
 | **Heuristic Ambiguity** | Common-input clustering breaks under CoinJoin, PayJoin, custodial batching | Structural heuristics cannot establish common ownership or intent |
 
-*Evidence: `docs/CLAIMS.md`, `experiments/phase2_baselines/manifest.json`, commit `b77c4e2`*
+*Evidence: `docs/CLAIMS.md`, `experiments/phase2_baselines/manifest.json`, commit `c0c80de`*
 
 ---
 
@@ -108,7 +108,7 @@ Per Safar et al. (DFRWS USA 2026), Elliptic local features include address-level
 ## 3.5 SHA-256 Verified Dataset Checksums (`12/12` Local Files)
 All `12` dataset files under `Dataset/` are verified against `configs/data/dataset_manifest.json` (`A2_dataset_sha256.txt`), including `elliptic_txs_features.csv` (`689,683,771` bytes), `elliptic_txs_classes.csv`, `elliptic_txs_edgelist.csv`, all `9` Elliptic++ CSVs, and `BitcoinHeistData.csv` (`235,882,597` bytes). Raw datasets are git-ignored and never redistributed.
 
-*Evidence: `A2_dataset_sha256.txt`, `docs/data/MANIFEST.md`, `docs/data/E0_DATA_AUDIT.md`, `docs/CLAIMS.md`, `docs/LIVE_MODEL_FEASIBILITY.md`, commit `b77c4e2`*
+*Evidence: `A2_dataset_sha256.txt`, `docs/data/MANIFEST.md`, `docs/data/E0_DATA_AUDIT.md`, `docs/CLAIMS.md`, `docs/LIVE_MODEL_FEASIBILITY.md`, commit `c0c80de`*
 
 ---
 
@@ -132,7 +132,7 @@ All experiments follow `PROTOCOL.md` (v1.0 + Amendments A1–A8) defined in `con
 ## 4.3 Protocol Amendments Log (`A1–A8`)
 Amendments `A1–A8` were recorded with dates and rationales before running the experiments they govern (e.g., `A2` rolling-window rule for `H2`, `A6` deterministic verifier + 2 LLM families for `H6`, `A8` heuristic validation-only tuning for `E11`).
 
-*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `b77c4e2`*
+*Evidence: `B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `c0c80de`*
 
 ---
 
@@ -158,7 +158,7 @@ Amendments `A1–A8` were recorded with dates and rationales before running the 
 1. **H1 Refuted:** Static 2-layer GraphSAGE (`0.4235`) trails tuned tabular XGBoost (`0.6744`) by `0.2509` AP because Elliptic's 165 native features already encode 1-hop neighborhood aggregates.
 2. **H2 Not Supported:** Across rolling windows `w1..w4`, `hybrid_full` (`0.7282 / 0.8887 / 0.5994 / 0.4663`) outperforms static GraphSAGE (`0.6939 / 0.8283 / 0.5769 / 0.4057`), but fails to beat its own `hybrid_static_no_temporal` ablation outside 1 standard deviation on **`0/4`** windows.
 
-*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, commit `b77c4e2`*
+*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, commit `c0c80de`*
 
 ---
 
@@ -184,7 +184,7 @@ Abstention (`insufficient_evidence`) is a first-class decision triggered by conf
 - **H3 Negative:** Unsupervised feature-mean drift did **not** fire before step 43 (`first_alert_step = None`), providing **0-step lead time** before the step-43 collapse; Score PSI crossed its alert threshold at step `43` (simultaneous with collapse).
 - **State-Aware Fusion (`E9`):** Replaces fixed weights with validation-fitted stacking over active components, achieving F1 **`0.7193`** and ECE **`0.0174`**, abstaining on component conflict or `unreliable_period`.
 
-*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `b77c4e2`*
+*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `c0c80de`*
 
 ---
 
@@ -207,7 +207,7 @@ Abstention (`insufficient_evidence`) is a first-class decision triggered by conf
 | `evidence_records` | `list[EvidenceRecord]` | Must resolve to real identifiers (`txId` / `address`); synthetic/fabricated IDs rejected |
 | `limitations` & `non_claims` | `list[str]` | Always populated with `D-26` leakage caveats and standing non-claims |
 
-*Evidence: `docs/EVAL_REPORT_phase5_explain_actors.md`, `tests/contract/test_evidence_schema.py`, `B4_evidence_50.txt`, commit `b77c4e2`*
+*Evidence: `docs/EVAL_REPORT_phase5_explain_actors.md`, `tests/contract/test_evidence_schema.py`, `B4_evidence_50.txt`, commit `c0c80de`*
 
 ---
 
@@ -228,7 +228,7 @@ Abstention (`insufficient_evidence`) is a first-class decision triggered by conf
 - Heuristics **never** output `"safe"`, `"clean"`, `"low risk"`, or `"illicit"`.
 - `"not_matched"` is always paired with `"does not indicate safety"`, and `"matched"` carries CoinJoin/truncation cautions and the detector's `E11` Evaluation Card.
 
-*Evidence: `experiments/phase5_explain_actors/manifest.json`, `B5_explain_heuristics.txt`, commit `b77c4e2`*
+*Evidence: `experiments/phase5_explain_actors/manifest.json`, `B5_explain_heuristics.txt`, commit `c0c80de`*
 
 ---
 
@@ -247,7 +247,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 - `tests/unit/test_reporting.py` tests `14+` adversarial probes: wrong units, changed `txId`, **Cyrillic homoglyph** spoofing, mismatched `case_id`, and fabricated metrics.
 - **Why Hidden in Web UI (`H6 UNVERIFIED`):** Under `PROTOCOL.md` Amendment `A6`, enabling the Reports tab requires evaluation across `>=2` real LLM families on `>=30` archived cases. Because `E14` used deterministic synthetic templates (`0` real LLM families), **H6 remains `UNVERIFIED`** and the Reports UI stays hidden.
 
-*Evidence: `experiments/phase6_reporting/manifest.json`, `B6_reporting_verifier.txt`, commit `b77c4e2`*
+*Evidence: `experiments/phase6_reporting/manifest.json`, `B6_reporting_verifier.txt`, commit `c0c80de`*
 
 ---
 
@@ -264,7 +264,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 3. Lower bound of time-block bootstrap 95% CI for test AP above a declared multiple of base rate, ECE below bound, and `>=5` seeds without collapse.
 4. Enforced **validated-horizon** rule: scores automatically disable (`model_stale`) outside `N` weeks or when drift/period monitors fail.
 
-*Evidence: `docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`, `D-26`), commit `b77c4e2`*
+*Evidence: `docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`, `D-26`), commit `c0c80de`*
 
 ---
 
@@ -280,7 +280,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 | **Live Provider Adapter** | `src/chainguard_trace/live/provider.py` | Single configured `CHAINGUARD_ESPLORA_URL`, SSRF host lock, timeouts, response-size caps, circuit breaker, TTL cache |
 | **Storage** | SQLite (local) / PostgreSQL (prod) | Ephemeral by default (`store_history_opt_in=0`); PBKDF2-HMAC-SHA256 (`200k` iters); hashed/scoped API keys |
 
-*Evidence: `docs/WEBSITE_ARCHITECTURE.md`, `B7_B8_api_web_integration.txt`, commit `b77c4e2`*
+*Evidence: `docs/WEBSITE_ARCHITECTURE.md`, `B7_B8_api_web_integration.txt`, commit `c0c80de`*
 
 ---
 
@@ -307,7 +307,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 - **`unreliable_period`:** Post-shift / drifted regime (e.g., Elliptic steps `43..49`).
 - **`pattern_only`:** Live On-Chain Check output (facts + structural heuristics only; live ML model disabled).
 
-*Evidence: `B8_4`, `web/src/pages/CheckCenter.tsx`, commit `b77c4e2`*
+*Evidence: `B8_4`, `web/src/pages/CheckCenter.tsx`, commit `c0c80de`*
 
 ---
 
@@ -327,7 +327,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 ## 13.2 Residual Risks & Open Security Gates
 - Staging `pip-audit` / `npm audit` online scans, production TLS termination (Caddy), and live-host penetration checklist remain in `docs/readiness/RELEASE_CHECKLIST.md`.
 
-*Evidence: `docs/SECURITY.md`, `B9_B11_history_scan.txt`, commit `b77c4e2`*
+*Evidence: `docs/SECURITY.md`, `B9_B11_history_scan.txt`, commit `c0c80de`*
 
 ---
 
@@ -346,7 +346,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 | **Third-Party Provider Disclosure** | Queried live BTC address/txid sent to configured `CHAINGUARD_ESPLORA_URL` | Disclosed in `PRIVACY_DRAFT.md` |
 | **Cookies & Trackers** | Essential auth/session cookies only; **zero** third-party analytics or trackers | Session TTL `24h` |
 
-*Evidence: `docs/DPDP_COMPLIANCE_MAP.md`, `docs/PRIVACY_DRAFT.md`, `B10_B11_B12_docs_check.txt`, commit `b77c4e2`*
+*Evidence: `docs/DPDP_COMPLIANCE_MAP.md`, `docs/PRIVACY_DRAFT.md`, `B10_B11_B12_docs_check.txt`, commit `c0c80de`*
 
 ---
 
@@ -365,7 +365,7 @@ Every generated narrative statement must cite a valid `evidence_id` from the und
 ## 15.2 Git History Cleanup Gate (`F-02`)
 Pre-cleanup repository history contains `exported_models/*.joblib` and `elliptic_graphsage.pt` blobs. Target `T1` (Public GitHub) is **NOT READY** until the fresh-clone cleanup script in `docs/readiness/HISTORY_CLEANUP.md` is executed before pushing.
 
-*Evidence: `LICENSE`, `NOTICE`, `DATA_LICENSES.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `b77c4e2`*
+*Evidence: `LICENSE`, `NOTICE`, `DATA_LICENSES.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `c0c80de`*
 
 ---
 
@@ -377,7 +377,7 @@ Pre-cleanup repository history contains `exported_models/*.joblib` and `elliptic
 - **Acceptable Use Restrictions:** Prohibited uses include harassment, doxxing, discrimination, extortion, automated enforcement/asset freezes, and bulk scraping (`TERMS_DRAFT.md`).
 - **Takedown & Grievance Process:** Any party believing an identifier result causes harm can submit a takedown request via `/legal` (`Takedown & Misuse`), with monitored contact finalization tracked in `RELEASE_CHECKLIST.md`.
 
-*Evidence: `docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `b77c4e2`*
+*Evidence: `docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `c0c80de`*
 
 ---
 
@@ -397,7 +397,7 @@ Pre-cleanup repository history contains `exported_models/*.joblib` and `elliptic
 - **Containerization:** Multi-stage non-root Dockerfiles (`Dockerfile.api`, `Dockerfile.web`), `docker-compose.yml`, and Caddy reverse proxy with automatic TLS (`docs/DEPLOY.md`).
 - **Demo Banner Gate:** The `"DEMO, NOT LAUNCHED"` banner remains active until all human sign-offs in `docs/readiness/RELEASE_CHECKLIST.md` are completed.
 
-*Evidence: `docs/DEPLOY.md`, `B12`, commit `b77c4e2`*
+*Evidence: `docs/DEPLOY.md`, `B12`, commit `c0c80de`*
 
 ---
 
@@ -421,7 +421,7 @@ cd web && npm run build
 - Clean test AP **`0.6710`** degrades to `0.6042` (`10%` missing), `0.3961` (`30%` missing), and **`0.2237`** (`50%` missing, triggering `missing_features_abstain`).
 - Batch inference latency: `0.014` ms/tx on CPU.
 
-*Evidence: `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `b77c4e2`*
+*Evidence: `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `c0c80de`*
 
 ---
 
@@ -437,7 +437,7 @@ cd web && npm run build
 | **Live Model Disabled (`D-25`)** | Live 2026 chain data | No validated live model exists; live scoring disabled |
 | **Reporting `H6` Unverified** | Reports UI | `0` real LLM families evaluated (`E14` synthetic only); UI stays hidden |
 
-*Evidence: `docs/CLAIMS.md`, `docs/readiness/final_readiness_report.md`, commit `b77c4e2`*
+*Evidence: `docs/CLAIMS.md`, `docs/readiness/final_readiness_report.md`, commit `c0c80de`*
 
 ---
 
@@ -453,4 +453,4 @@ cd web && npm run build
 - **Inductive Graph Upload (`D-29`):** Remains deferred until an audited inductive GNN outperforms or matches the tuned tabular baseline without leakage.
 - **Grounded Reporting (`H6`):** Enable only after `>=2` real LLM families pass on `>=30` archived cases and all adversarial verifier probes.
 
-*Evidence: `docs/readiness/RELEASE_CHECKLIST.md`, `docs/DECISIONS.md`, commit `b77c4e2`*
+*Evidence: `docs/readiness/RELEASE_CHECKLIST.md`, `docs/DECISIONS.md`, commit `c0c80de`*

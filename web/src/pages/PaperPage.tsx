@@ -260,23 +260,23 @@ export function PaperPage() {
             <div className="grid-2">
               <figure style={{ margin: 0 }}>
                 <img src="/paper-figures/fig1_model_ladder.png" alt="Figure 1: Model Ladder Comparison" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
-                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 1 — Model ladder AP on Elliptic test steps 40–49 (base rate 0.0569).</figcaption>
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 1: Model ladder AP on Elliptic test steps 40–49 (base rate 0.0569).</figcaption>
               </figure>
               <figure style={{ margin: 0 }}>
                 <img src="/paper-figures/fig2_step43_shift.png" alt="Figure 2: Step 43 Collapse" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
-                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 2 — Per-step XGBoost AP &amp; F1 showing step-43 collapse.</figcaption>
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 2: Per-step XGBoost AP &amp; F1 showing step-43 collapse.</figcaption>
               </figure>
               <figure style={{ margin: 0 }}>
                 <img src="/paper-figures/fig3_drift_psi.png" alt="Figure 3: Feature Drift vs Score PSI" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
-                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 3 — Feature drift (no pre-43 alert) vs Score PSI (alert at step 43).</figcaption>
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 3: Feature drift (no pre-43 alert) vs Score PSI (alert at step 43).</figcaption>
               </figure>
               <figure style={{ margin: 0 }}>
                 <img src="/paper-figures/fig4_calibration_abstention.png" alt="Figure 4: Calibration and Abstention" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
-                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 4 — Calibration ECE/Brier (E7) and selective risk with 95% CIs (H4).</figcaption>
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 4: Calibration ECE/Brier (E7) and selective risk with 95% CIs (H4).</figcaption>
               </figure>
               <figure style={{ margin: 0 }}>
                 <img src="/paper-figures/fig5_missingness_e15.png" alt="Figure 5: Missingness and Reporting" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
-                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 5 — Feature missingness (E15) and deterministic verification unsupported-claim rates (E14).</figcaption>
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 5: Feature missingness (E15) and deterministic verification unsupported-claim rates (E14).</figcaption>
               </figure>
             </div>
           </div>

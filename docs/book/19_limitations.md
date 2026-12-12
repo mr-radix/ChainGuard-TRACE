@@ -10,4 +10,4 @@
 | **Live Model Disabled (`D-25`)** | Live 2026 chain data | No validated live model exists; live scoring disabled |
 | **Reporting `H6` Unverified** | Reports UI | `0` real LLM families evaluated (`E14` synthetic only); UI stays hidden |
 
-*Evidence: `docs/CLAIMS.md`, `docs/readiness/final_readiness_report.md`, commit `b77c4e2`*
+*Evidence: `docs/CLAIMS.md`, `docs/readiness/final_readiness_report.md`, commit `c0c80de`*

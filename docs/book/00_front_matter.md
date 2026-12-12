@@ -1,6 +1,6 @@
 # ChainGuard-TRACE: Technical & Operational Reference Book
 
-**Version:** `v0.1.1-trace` | **Commit:** `b77c4e2` | **Date:** 2026-12-12  
+**Version:** `v0.1.1-trace` | **Commit:** `c0c80de` | **Date:** 2026-12-12  
 **Licence:** Non-Commercial Personal & Educational Use License (`LICENSE`; see `DATA_LICENSES.md` & `NOTICE`)
 
 ## 0.1 Standing Non-Claims
@@ -27,4 +27,4 @@
 | **Negative Result** | Feature Drift (`H3`), Heuristics (`E11`), Engine W | Drift `first_alert_step=None`; heuristics `0.0000`/`0.0000`; Engine W `0.0318` | Reported plainly; Engine W retired |
 | **Disabled / Deferred** | Live 2026 ML Scoring (`D-25`), Elliptic++ (`D-27`) | No validated model for live 2026 chain data | Disabled (`Experimental live model: not enabled`) |
 
-*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `b77c4e2`*
+*Evidence: `B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `c0c80de`*

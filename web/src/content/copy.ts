@@ -3,10 +3,10 @@ import type { EvidenceObject } from "../types/evidence";
 export const SITE_COPY = {
   githubUrl: "https://github.com/mr-radix/ChainGuard-TRACE",
   demoBanner:
-    "DEMO, NOT LAUNCHED — Free research demo for testing only. Outputs are risk assessments and leads for human review, never findings of fact.",
+    "DEMO, NOT LAUNCHED: Free research demo for testing only. Outputs are risk assessments and leads for human review, never findings of fact.",
   hero: {
     eyebrow: "FREE · NON-COMMERCIAL · BITCOIN-ONLY RESEARCH DEMO",
-    title: "Calibrated Bitcoin Graph Risk Leads — With Honest Limits",
+    title: "Calibrated Bitcoin Graph Risk Leads, With Honest Limits",
     subtitle:
       "Test temporal evaluation, Platt calibration, abstention policies, and structural heuristics on audited historical benchmarks. Every number maps to our claims register; negative results are shown alongside positive ones.",
     primaryCta: "Try Check Center",
@@ -15,7 +15,7 @@ export const SITE_COPY = {
       "Free research demo for testing. Outputs are leads for human review, not findings of fact.",
   },
   whatItIs: {
-    title: "What ChainGuard-TRACE Is — and Is Not",
+    title: "What ChainGuard-TRACE Is (and Is Not)",
     is: [
       "A free, non-commercial research platform demonstrating calibrated tabular risk scoring, abstention under uncertainty, and step-level drift monitoring on Bitcoin transaction graphs.",
       "An evidence-linked workspace where every output carries provenance pointers, data-quality flags, and standing non-claims.",
@@ -37,7 +37,7 @@ export const SITE_COPY = {
       desc: "Compare tabular baselines, lower-performing GraphSAGE/hybrid comparisons, calibration curves, risk-coverage trade-offs, and step-43 shift collapse.",
     },
     {
-      name: "Try Your Own Data — Rows",
+      name: "Try Your Own Data (Rows)",
       desc: "Score CSV or pasted rows in the benchmark feature schema with strict OOD abstention and downloadable JSON/CSV output.",
     },
     {
@@ -100,7 +100,7 @@ export const SITE_COPY = {
     },
     {
       q: "Can I upload a transaction graph?",
-      a: "Graph Upload for GNN scoring is currently deferred until an audited inductive GNN artifact exists (Decision D-29). You can test small graphs with descriptive structural detectors in Heuristics Lab or score tabular rows in Try Your Own Data — Rows.",
+      a: "Graph Upload for GNN scoring is currently deferred until an audited inductive GNN artifact exists (Decision D-29). You can test small graphs with descriptive structural detectors in Heuristics Lab or score tabular rows in Try Your Own Data (Rows).",
     },
   ],
   attribution: {
@@ -116,7 +116,7 @@ export const SITE_COPY = {
     privacySummary:
       "DRAFT (aligned with DPDP Act 2023 / Rules 2025; core obligations effective 13 May 2027, subject to Gazette verification): 18+ only. Inputs are processed ephemerally by default and never logged, stored without explicit opt-in, or used to train/tune/calibrate models. Live results have no public share links.",
     takedownContact:
-      "Takedown & misuse contact: research-takedown@chainguard-trace.example (placeholder — confirm monitored address in the Release Checklist).",
+      "Takedown & misuse contact: research-takedown@chainguard-trace.example (placeholder: confirm monitored address in the Release Checklist).",
   },
 };
 

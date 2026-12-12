@@ -13,4 +13,4 @@
 | **Third-Party Provider Disclosure** | Queried live BTC address/txid sent to configured `CHAINGUARD_ESPLORA_URL` | Disclosed in `PRIVACY_DRAFT.md` |
 | **Cookies & Trackers** | Essential auth/session cookies only; **zero** third-party analytics or trackers | Session TTL `24h` |
 
-*Evidence: `docs/DPDP_COMPLIANCE_MAP.md`, `docs/PRIVACY_DRAFT.md`, `B10_B11_B12_docs_check.txt`, commit `b77c4e2`*
+*Evidence: `docs/DPDP_COMPLIANCE_MAP.md`, `docs/PRIVACY_DRAFT.md`, `B10_B11_B12_docs_check.txt`, commit `c0c80de`*

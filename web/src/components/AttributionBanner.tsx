@@ -8,7 +8,7 @@ export function AttributionBanner() {
       <a href={SITE_COPY.attribution.url} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
         Source Link
       </a>{" "}
-      — {SITE_COPY.attribution.statement}
+      : {SITE_COPY.attribution.statement}
     </aside>
   );
 }

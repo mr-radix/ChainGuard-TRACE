@@ -14,4 +14,4 @@
 ## 13.2 Residual Risks & Open Security Gates
 - Staging `pip-audit` / `npm audit` online scans, production TLS termination (Caddy), and live-host penetration checklist remain in `docs/readiness/RELEASE_CHECKLIST.md`.
 
-*Evidence: `docs/SECURITY.md`, `B9_B11_history_scan.txt`, commit `b77c4e2`*
+*Evidence: `docs/SECURITY.md`, `B9_B11_history_scan.txt`, commit `c0c80de`*
