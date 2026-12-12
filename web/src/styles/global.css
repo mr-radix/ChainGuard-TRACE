@@ -119,9 +119,9 @@ body {
 
 .container {
   width: 100%;
-  max-width: 1180px;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 0 18px;
+  padding: 0 clamp(16px, 2.4vw, 36px);
 }
 
 .demo-banner {
@@ -334,7 +334,7 @@ pre {
 }
 
 .docs-prose {
-  max-width: 78ch;
+  max-width: 100%;
   line-height: 1.68;
 }
 
