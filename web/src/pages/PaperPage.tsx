@@ -63,6 +63,7 @@ export function PaperPage() {
             <a href="#sec-reporting" className="btn btn-sm">5. Reporting</a>
             <a href="#sec-limitations" className="btn btn-sm">6. Limitations</a>
             <a href="#sec-references" className="btn btn-sm">7. References</a>
+            <a href="#sec-appendices" className="btn btn-sm">Appendices A–C</a>
           </div>
           <div className="panel" style={{ borderLeft: "4px solid var(--warn)", marginTop: 10, fontSize: "0.86rem" }}>
             <strong>Negative Results Summary Box:</strong>
@@ -326,6 +327,7 @@ export function PaperPage() {
           <li>Akcora, C. G., Gel, Y. R., &amp; Kantarcioglu, M. (2020). <em>BitcoinHeist: Topological Data Analysis for Ransomware Prediction on the Bitcoin Blockchain.</em> IEEE TKDE (<a href="https://arxiv.org/abs/1906.07852" target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>arXiv:1906.07852</a>).</li>
           <li>Meiklejohn, S., et al. (2013). <em>A Fistful of Bitcoins: Characterizing Payments Among Men with No Names.</em> ACM IMC (<a href="https://doi.org/10.1145/2504730.2504747" target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>DOI:10.1145/2504730.2504747</a>).</li>
           <li>Chen, T., &amp; Guestrin, C. (2016). <em>XGBoost: A Scalable Tree Boosting System.</em> ACM KDD (<a href="https://arxiv.org/abs/1603.02754" target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>arXiv:1603.02754</a>).</li>
+          <li>Safar, M., Pluskal, J., Vesely, V., &amp; Rysavy, O. (2026). <em>The Enemy of Reproducibility is Opacity.</em> DFRWS USA 2026 (<a href="https://dfrws.org/wp-content/uploads/2026/04/DFRWS_USA_2026_Camera_Ready_Paper_65.pdf" target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>PDF</a>).</li>
         </ol>
 
         <div className="card">
@@ -336,6 +338,57 @@ export function PaperPage() {
             </button>
           </div>
           <pre className="mono" style={{ margin: 0, overflowX: "auto", fontSize: "0.78rem" }}>{BIBTEX}</pre>
+        </div>
+      </section>
+
+      {/* Appendices A-C */}
+      <section id="sec-appendices" className="section" style={{ borderBottom: 0 }}>
+        <h2 className="section-title">Appendices A–C: Primary-Source Verification Dossier</h2>
+        <div style={{ display: "grid", gap: 14, marginTop: 12 }}>
+          <div className="card">
+            <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Appendix A: Claims-to-Primary-Sources Map</h3>
+            <div style={{ overflowX: "auto" }}>
+              <table>
+                <thead>
+                  <tr><th>Experiment / Claim</th><th>Primary Manifest</th><th>Verified Value</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>E2 XGBoost (Engineered)</td><td className="mono">phase2_baselines/manifest.json</td><td className="mono">AP 0.6744 (F1 0.7078)</td><td>Verified</td></tr>
+                  <tr><td>E2 XGBoost (Native 165)</td><td className="mono">phase2_baselines/manifest.json</td><td className="mono">AP 0.6719 (F1 0.7165)</td><td>Verified</td></tr>
+                  <tr><td>E2 Random Forest / LogReg</td><td className="mono">phase2_baselines/manifest.json</td><td className="mono">AP 0.6644 / 0.2086</td><td>Verified</td></tr>
+                  <tr><td>E3 GraphSAGE (H1 Negative)</td><td className="mono">phase3_graph_temporal/manifest.json</td><td className="mono">AP 0.4235 ± 0.0365</td><td>Verified</td></tr>
+                  <tr><td>E6 Hybrid Gated (H2 Not Supported)</td><td className="mono">phase3_graph_temporal/manifest.json</td><td className="mono">AP 0.5248 ± 0.0533 (0/4 windows)</td><td>Verified</td></tr>
+                  <tr><td>E5 Pre/Post Step-43 Shift</td><td className="mono">phase2_baselines/manifest.json</td><td className="mono">0.8870 → 0.0387</td><td>Verified</td></tr>
+                  <tr><td>E7 Calibration / E9 Fusion</td><td className="mono">phase4_reliability/manifest.json</td><td className="mono">ECE 0.0479 → 0.0242 (Platt) / F1 0.7193</td><td>Verified</td></tr>
+                  <tr><td>E8 Drift (H3) / Abstention (H4)</td><td className="mono">phase4_reliability/manifest.json</td><td className="mono">Drift None (PSI 43) / Cov 0.50: 0.0073</td><td>Verified</td></tr>
+                  <tr><td>E10 Explainability / E11 Heuristics</td><td className="mono">phase5_explain_actors/manifest.json</td><td className="mono">+0.8030 gap / Prec 0.0000, Rec 0.0000</td><td>Verified</td></tr>
+                  <tr><td>E13 Actor XGBoost (Private)</td><td className="mono">phase5_explain_actors/manifest.json</td><td className="mono">AP 0.2693 (base rate 0.0595)</td><td>Verified</td></tr>
+                  <tr><td>E14 Grounded Reporting (n=30)</td><td className="mono">phase6_reporting/manifest.json</td><td className="mono">S1 1.0000 / S2 0.9056 → S3 0.0000</td><td>Verified</td></tr>
+                  <tr><td>E15 Missing-Attribute Robustness</td><td className="mono">phase7_robustness/manifest.json</td><td className="mono">0.6710 → 0.2237 (50% missing)</td><td>Verified</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="grid-2">
+            <div className="card">
+              <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Appendix B: Splits, Seeds &amp; Hyperparameters</h3>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.85rem", display: "grid", gap: 6 }}>
+                <li><strong>Splits:</strong> Fixed chronological (<span className="mono">1..34 / 35..39 / 40..49</span>), rolling <span className="mono">w1..w4</span>, E13 address-disjoint (<span className="mono">245,667 / 30,756 / 82,998</span>). Unknown (<span className="mono">-1</span>) excluded.</li>
+                <li><strong>Seeds &amp; Bootstrap:</strong> <span className="mono">[42..46]</span> with <span className="mono">500</span> time-block bootstraps (E2, E3, E4, E6, E12, E13); seed <span className="mono">42</span> for deterministic runs (E7–E10, E14, E15).</li>
+                <li><strong>Models:</strong> <span className="mono">baselines.py</span> XGBoost (<span className="mono">n_estimators=150, max_depth=6, lr=0.08, aucpr</span> + Platt); GNNs (<span className="mono">hidden=64, dropout=0.2, lr=0.005</span>); E14 LLMs (<span className="mono">gemma3:4b, qwen3.5:4b, temp=0.0</span>).</li>
+              </ul>
+            </div>
+
+            <div className="card">
+              <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Appendix C: Primary Citations &amp; Author Notes</h3>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.85rem", display: "grid", gap: 6 }}>
+                <li><strong>Verified in Repo Docs:</strong> <span className="mono">weber2019anti</span> (arXiv:1908.02591) and <span className="mono">safar2026opacity</span> (DFRWS USA 2026).</li>
+                <li><strong>External Cross-Check Queue:</strong> <span className="mono">elmougy2023demystifying</span>, <span className="mono">bellei2024elliptic2</span> (expand <span className="mono">and others</span> co-authors), <span className="mono">akcora2020bitcoinheist</span>, <span className="mono">hamilton2017inductive</span>, <span className="mono">chen2016xgboost</span>.</li>
+                <li><strong>Config Note:</strong> <span className="mono">tabular_baselines.json</span> lists <span className="mono">n_estimators: 100</span> while <span className="mono">baselines.py</span> runs <span className="mono">150</span> with early stopping.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
     </article>
