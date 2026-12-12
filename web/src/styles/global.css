@@ -288,18 +288,91 @@ pre {
 
 .docs-layout {
   display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
 .docs-sidebar {
-  max-height: 74vh;
+  max-height: calc(100vh - 110px);
   overflow-y: auto;
   position: sticky;
-  top: 82px;
+  top: 84px;
+  padding: 14px;
   scrollbar-width: thin;
   scrollbar-color: var(--glass-border) transparent;
+}
+
+.docs-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.docs-nav-item:hover {
+  background: var(--glass-alt);
+  color: var(--fg);
+}
+
+.docs-nav-item.active {
+  background: var(--glass-strong);
+  color: var(--fg);
+  font-weight: 700;
+  border-color: var(--glass-border);
+  border-left: 3px solid var(--accent-strong);
+}
+
+.docs-prose {
+  max-width: 78ch;
+  line-height: 1.68;
+}
+
+.docs-pager-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.pg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  margin-bottom: 18px;
+}
+
+.pg-featured {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--glass-strong), var(--glass));
+  border: 1px solid var(--glass-border-hover);
+  box-shadow: var(--glass-shadow);
+}
+
+.pg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
 }
 
 @media (max-width: 860px) {
@@ -309,6 +382,9 @@ pre {
   .docs-sidebar {
     position: static;
     max-height: 260px;
+  }
+  .docs-pager-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

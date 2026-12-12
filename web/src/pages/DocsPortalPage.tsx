@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import docsIndex from "../generated/docsIndex.json";
 import { SITE_COPY } from "../content/copy";
 import { SafeMarkdown } from "../components/SafeMarkdown";
@@ -20,6 +20,18 @@ export function DocsPortalPage() {
   const [activeSlug, setActiveSlug] = useState<string>(pages[0]?.slug ?? "00_front_matter");
   const [query, setQuery] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<string>("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const filteredPages = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -43,112 +55,162 @@ export function DocsPortalPage() {
 
   return (
     <div className="tab-panel-enter" style={{ padding: "22px 0" }}>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+      {/* Focused Search & Reader-Path Header */}
+      <div className="card" style={{ marginBottom: 18, padding: "18px 20px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div>
-            <div className="muted mono" style={{ fontSize: "0.78rem" }}>
-              DOCS PORTAL · {docsIndex.version} · Commit {docsIndex.commit} · Last Verified {docsIndex.last_verified}
+            <div className="muted mono" style={{ fontSize: "0.76rem", letterSpacing: "0.03em" }}>
+              DOCUMENTATION · {docsIndex.version} · COMMIT {docsIndex.commit} · VERIFIED {docsIndex.last_verified}
             </div>
-            <h1 style={{ margin: "4px 0 0", fontSize: "1.45rem" }}>ChainGuard-TRACE Documentation</h1>
+            <h1 style={{ margin: "4px 0 4px", fontSize: "1.55rem", letterSpacing: "-0.02em" }}>
+              ChainGuard-TRACE Reference Book
+            </h1>
+            <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+              Offline-indexed technical, protocol, governance, and operations documentation.
+            </p>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="no-print">
-            <a href="/downloads/BOOK.md" download="chainguard_trace_reference_book.md" className="btn btn-sm">Download Full Reference Book</a>
-            <a href="/downloads/CITATION.cff" download className="btn btn-sm">CITATION.cff</a>
+            <a href="/downloads/BOOK.md" download="chainguard_trace_reference_book.md" className="btn btn-sm">
+              Download Full Book
+            </a>
+            <a href="/downloads/CITATION.cff" download className="btn btn-sm">
+              CITATION.cff
+            </a>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, alignItems: "center" }} className="no-print">
-          <input
-            type="search"
-            aria-label="Search documentation"
-            placeholder="Search docs (offline full-text)..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid var(--glass-border)", background: "var(--glass-alt)", color: "var(--fg)", minWidth: 220 }}
-          />
-          <span className="muted" style={{ fontSize: "0.8rem" }}>Reader path:</span>
-          <button type="button" className={`btn btn-sm ${selectedRole === "" ? "btn-primary" : ""}`} onClick={() => setSelectedRole("")}>
-            All
-          </button>
-          {docsIndex.reader_paths.map((rp) => (
-            <button
-              key={rp.role}
-              type="button"
-              className={`btn btn-sm ${selectedRole === rp.role ? "btn-primary" : ""}`}
-              onClick={() => {
-                setSelectedRole(rp.role);
-                if (rp.slugs[0]) setActiveSlug(rp.slugs[0]);
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14, alignItems: "center" }} className="no-print">
+          <div style={{ position: "relative", flex: "1 1 240px", maxWidth: 340 }}>
+            <input
+              ref={searchRef}
+              type="search"
+              aria-label="Search documentation"
+              placeholder="Search docs (press / to focus)..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: "1px solid var(--glass-border)",
+                background: "var(--glass-alt)",
+                color: "var(--fg)",
+                fontSize: "0.86rem",
               }}
-            >
-              {rp.role}
+            />
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="muted" style={{ fontSize: "0.78rem", fontWeight: 600 }}>Reader path:</span>
+            <button type="button" className={`btn btn-sm ${selectedRole === "" ? "btn-primary" : ""}`} onClick={() => setSelectedRole("")}>
+              All ({pages.length})
             </button>
-          ))}
+            {docsIndex.reader_paths.map((rp) => (
+              <button
+                key={rp.role}
+                type="button"
+                className={`btn btn-sm ${selectedRole === rp.role ? "btn-primary" : ""}`}
+                onClick={() => {
+                  setSelectedRole(rp.role);
+                  if (rp.slugs[0]) setActiveSlug(rp.slugs[0]);
+                }}
+              >
+                {rp.role}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="docs-layout">
-        {/* Sidebar Tree */}
+        {/* Left Chapter Sidebar */}
         <aside className="card no-print docs-sidebar" aria-label="Documentation chapters">
-          <div className="muted" style={{ fontSize: "0.78rem", fontWeight: 700, marginBottom: 8 }}>
+          <div className="muted" style={{ fontSize: "0.74rem", fontWeight: 700, letterSpacing: "0.05em", marginBottom: 8, padding: "0 6px" }}>
             CHAPTERS ({filteredPages.length})
           </div>
-          <nav style={{ display: "grid", gap: 4 }}>
-            {filteredPages.map((p) => (
-              <button
-                key={p.slug}
-                type="button"
-                className={`btn btn-sm ${p.slug === activePage.slug ? "btn-primary" : ""}`}
-                style={{ justifyContent: "flex-start", textAlign: "left" }}
-                onClick={() => setActiveSlug(p.slug)}
-              >
-                {p.title}
-              </button>
-            ))}
-          </nav>
+          {filteredPages.length === 0 ? (
+            <p className="muted" style={{ fontSize: "0.82rem", padding: "6px" }}>
+              No chapters match "{query}".
+            </p>
+          ) : (
+            <nav style={{ display: "grid", gap: 2 }}>
+              {filteredPages.map((p) => (
+                <button
+                  key={p.slug}
+                  type="button"
+                  className={`docs-nav-item ${p.slug === activePage.slug ? "active" : ""}`}
+                  onClick={() => {
+                    setActiveSlug(p.slug);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <span>{p.title}</span>
+                </button>
+              ))}
+            </nav>
+          )}
         </aside>
 
-        {/* Main Document Pane */}
-        <article className="card tab-panel-enter" key={activePage.slug}>
-          <div className="muted mono" style={{ fontSize: "0.76rem", marginBottom: 8 }}>
-            Docs / {activePage.title} · {activePage.version} · {activePage.commit} · Verified {activePage.last_verified}
+        {/* Right Article Reader */}
+        <article className="card tab-panel-enter" key={activePage.slug} style={{ padding: "24px 26px" }}>
+          <div className="muted mono" style={{ fontSize: "0.75rem", marginBottom: 10, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <span>Docs / {activePage.title}</span>
+            <span>{activePage.version} · {activePage.commit} · Verified {activePage.last_verified}</span>
           </div>
 
           {activePage.headings.length > 1 && (
-            <div className="banner banner-info" style={{ marginBottom: 14, fontSize: "0.8rem" }}>
-              <strong>On this page:</strong>{" "}
-              {activePage.headings.slice(0, 6).map((h, i) => (
-                <span key={h.slug}>
-                  {i > 0 && " · "}
-                  <a href={`#${h.slug}`} style={{ color: "var(--accent-strong)" }}>{h.title}</a>
-                </span>
+            <div className="banner banner-info" style={{ marginBottom: 16, fontSize: "0.8rem", display: "flex", flexWrap: "wrap", gap: "4px 10px", alignItems: "center" }}>
+              <strong>On this page:</strong>
+              {activePage.headings.slice(0, 7).map((h) => (
+                <a key={h.slug} href={`#${h.slug}`} style={{ color: "var(--accent-strong)", textDecoration: "none" }}>
+                  {h.title}
+                </a>
               ))}
             </div>
           )}
 
-          <SafeMarkdown markdown={activePage.markdown} />
+          <div className="docs-prose">
+            <SafeMarkdown markdown={activePage.markdown} />
+          </div>
 
-          <div className="banner banner-info" style={{ marginTop: 18, fontSize: "0.8rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <div className="banner banner-info" style={{ marginTop: 22, fontSize: "0.8rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <div style={{ minWidth: 0 }}>
               <SafeMarkdown markdown={`**Evidence Footer:** ${activePage.evidence_footer}`} />
             </div>
-            <span style={{ display: "flex", gap: 10 }}>
-              <a href={`${SITE_COPY.githubUrl}/issues`} target="_blank" rel="noreferrer" className="btn btn-sm">
-                Report an Issue ↗
-              </a>
-            </span>
+            <a href={`${SITE_COPY.githubUrl}/issues`} target="_blank" rel="noreferrer" className="btn btn-sm no-print">
+              Report an Issue ↗
+            </a>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, gap: 10, flexWrap: "wrap" }} className="no-print">
+          {/* VitePress-style Previous / Next Cards */}
+          <div className="docs-pager-grid no-print">
             {prevPage ? (
-              <button type="button" className="btn btn-sm" onClick={() => setActiveSlug(prevPage.slug)}>
-                ← {prevPage.title}
+              <button
+                type="button"
+                className="panel"
+                style={{ textAlign: "left", cursor: "pointer" }}
+                onClick={() => {
+                  setActiveSlug(prevPage.slug);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <div className="muted" style={{ fontSize: "0.74rem", marginBottom: 2 }}>← Previous</div>
+                <strong style={{ fontSize: "0.88rem" }}>{prevPage.title}</strong>
               </button>
             ) : <span />}
-            {nextPage && (
-              <button type="button" className="btn btn-sm" onClick={() => setActiveSlug(nextPage.slug)}>
-                {nextPage.title} →
+            {nextPage ? (
+              <button
+                type="button"
+                className="panel"
+                style={{ textAlign: "right", cursor: "pointer" }}
+                onClick={() => {
+                  setActiveSlug(nextPage.slug);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <div className="muted" style={{ fontSize: "0.74rem", marginBottom: 2 }}>Next →</div>
+                <strong style={{ fontSize: "0.88rem" }}>{nextPage.title}</strong>
               </button>
-            )}
+            ) : <span />}
           </div>
         </article>
       </div>
