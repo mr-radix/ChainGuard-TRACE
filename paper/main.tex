@@ -5,7 +5,7 @@
 \usepackage{hyperref}
 \title{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}
 \author{ChainGuard-TRACE Contributors \\ \small{Placeholder for author names, affiliations, and ORCID prior to submission}}
-\date{2026-12-12 (Version v0.1.1-trace, Commit b7cc574)}
+\date{2026-12-12 (Version v0.1.1-trace, Commit fc4131d)}
 
 \begin{document}
 \maketitle
@@ -32,7 +32,7 @@ Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, 
 \section{Experiments and Results}
 \begin{table}[h]
 \centering
-\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit b7cc574.}
+\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit fc4131d.}
 \input{tables/results_summary.tex}
 \end{table}
 
@@ -90,8 +90,24 @@ Code released under Non-Commercial Personal \& Educational Use License; raw data
 All results trace to clean-HEAD manifests (\texttt{dirty=false}). Acknowledgements, funding, competing interests, CRediT roles, and AI-assistance disclosure are placeholders to be completed by the human author prior to submission.
 
 \appendix
-\section{Split Definitions and Manifests}
-See \texttt{configs/splits/elliptic\_splits.json} and \texttt{docs/readiness/EVIDENCE\_INDEX.md}.
+\section{Primary-Source Verification and Claims-to-Manifests Map}
+Every quantitative claim in this paper traces to clean-HEAD manifests (\texttt{dirty=false}) in \texttt{experiments/phase*/manifest.json}:
+\begin{itemize}
+\item \textbf{E2 Tabular Baselines} (\texttt{phase2\_baselines}): XGBoost engineered AP 0.6744 (F1 0.7078), XGBoost native AP 0.6719 (F1 0.7165), Random Forest engineered AP 0.6644 (F1 0.7177), Logistic Regression native AP 0.2086 (F1 0.3604), Elliptic test base rate 0.0569 ($n=11,184$, 636 illicit).
+\item \textbf{E3 / E6 Graph \& Hybrid} (\texttt{phase3\_graph\_temporal}): Static GraphSAGE 2-layer both AP 0.4235 $\pm$ 0.0365 (H1 refuted); Hybrid Gated full AP 0.5248 $\pm$ 0.0533, beating \texttt{hybrid\_static\_no\_temporal} outside 1-std on 0/4 rolling windows \texttt{w1..w4} (H2 not supported).
+\item \textbf{E5 / E7 / E8 / E9 Reliability} (\texttt{phase2}, \texttt{phase4\_reliability}): Pre-shift (40--42) AP 0.8870 collapses to 0.0387 post-shift (43--49); raw ECE 0.0479 drops to 0.0242 (Platt) and 0.0183 (Isotonic); feature drift \texttt{first\_alert\_step=None} vs Score PSI step 43 (H3 negative); selective risk at 0.50 cov 0.0073 [0.0024, 0.0154] vs always-predict 0.0281 [0.0182, 0.0422] (H4 supported at 0.50, inconclusive at 0.9874); Fusion F1 0.7193, ECE 0.0174.
+\item \textbf{E10 / E11 / E13 / E14 / E15}: Deletion gap +0.8030 vs random / +0.0988 vs global ($n=100$); \texttt{fanout\_ge\_10} Prec 0.0000 / Rec 0.0000; Elliptic++ Actor XGBoost (private) AP 0.2693 (base rate 0.0595); Grounded reporting ($n=30$, \texttt{gemma3:4b}, \texttt{qwen3.5:4b}) S1 1.0000 / S2 0.9056 $\to$ S3 0.0000; Missingness clean 0.6710 $\to$ 50\% 0.2237; Engine W BitcoinHeist PR-AUC 0.0318 vs 0.0256 base rate.
+\end{itemize}
+
+\section{Split Definitions, Seeds, and Hyperparameters}
+\begin{itemize}
+\item \textbf{Splits} (\texttt{configs/splits/elliptic\_splits.json}): Fixed chronological (train 1--34, val 35--39, test 40--49); pre/post shift (40--42 vs 43--49); rolling windows \texttt{w1..w4}; E13 address-disjoint (train 245,667, val 30,756, test 82,998; overlapping excluded: val 8,222, test 18,567). Unknown labels (\texttt{-1}) excluded.
+\item \textbf{Seeds \& Bootstrap}: Seeds \texttt{[42..46]} with 500 time-block bootstraps for E2, E3, E4, E6, E12, E13; single seed 42 for deterministic runs in E7--E10, E14, E15.
+\item \textbf{Model Configs}: \texttt{baselines.py} uses XGBoost \texttt{n\_estimators=150}, \texttt{max\_depth=6}, \texttt{learning\_rate=0.08}, \texttt{early\_stopping\_rounds=20}, \texttt{eval\_metric="aucpr"} + \texttt{PlattCalibrator}; Phase 4/7 scripts use \texttt{n\_estimators=100}, \texttt{eval\_metric="logloss"}. GNNs use \texttt{hidden\_dim=64}, \texttt{dropout=0.2}, \texttt{lr=0.005}, 40 epochs fixed / 30 rolling. Reliability policy uses Platt scaling, abstention band [0.25, 0.65], \texttt{max\_missing\_fraction=0.20}, \texttt{psi\_threshold=0.25}. E14 uses \texttt{gemma3:4b} and \texttt{qwen3.5:4b} at \texttt{temperature=0.0}.
+\end{itemize}
+
+\section{Primary Citations and Open Author Notes}
+Verified against local repository docs: \texttt{weber2019anti} (arXiv:1908.02591) and \texttt{safar2026opacity} (DFRWS USA 2026). Tracked in \texttt{docs/paper/LITERATURE\_TO\_VERIFY.md} for external cross-check before submission: \texttt{elmougy2023demystifying}, \texttt{bellei2024elliptic2} (expand \texttt{and others} co-authors), \texttt{akcora2020bitcoinheist}, \texttt{hamilton2017inductive}, and \texttt{chen2016xgboost}. Full verification ledger: \texttt{docs/paper/PAPER\_PRIMARY\_SOURCES\_RESEARCH.md}.
 
 \bibliographystyle{plain}
 \bibliography{refs}

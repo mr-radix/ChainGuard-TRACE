@@ -446,8 +446,24 @@ Code released under Non-Commercial Personal \& Educational Use License; raw data
 All results trace to clean-HEAD manifests (\texttt{{dirty=false}}). Acknowledgements, funding, competing interests, CRediT roles, and AI-assistance disclosure are placeholders to be completed by the human author prior to submission.
 
 \appendix
-\section{{Split Definitions and Manifests}}
-See \texttt{{configs/splits/elliptic\_splits.json}} and \texttt{{docs/readiness/EVIDENCE\_INDEX.md}}.
+\section{{Primary-Source Verification and Claims-to-Manifests Map}}
+Every quantitative claim in this paper traces to clean-HEAD manifests (\texttt{{dirty=false}}) in \texttt{{experiments/phase*/manifest.json}}:
+\begin{{itemize}}
+\item \textbf{{E2 Tabular Baselines}} (\texttt{{phase2\_baselines}}): XGBoost engineered AP {xgb_eng:.4f} (F1 0.7078), XGBoost native AP {xgb_nat:.4f} (F1 0.7165), Random Forest engineered AP {rf_eng:.4f} (F1 0.7177), Logistic Regression native AP {lr_nat:.4f} (F1 0.3604), Elliptic test base rate 0.0569 ($n=11,184$, 636 illicit).
+\item \textbf{{E3 / E6 Graph \& Hybrid}} (\texttt{{phase3\_graph\_temporal}}): Static GraphSAGE 2-layer both AP {gs_ap:.4f} $\pm$ {gs_std:.4f} (H1 refuted); Hybrid Gated full AP {hyb_ap:.4f} $\pm$ {hyb_std:.4f}, beating \texttt{{hybrid\_static\_no\_temporal}} outside 1-std on 0/4 rolling windows \texttt{{w1..w4}} (H2 not supported).
+\item \textbf{{E5 / E7 / E8 / E9 Reliability}} (\texttt{{phase2}}, \texttt{{phase4\_reliability}}): Pre-shift (40--42) AP {pre_ap:.4f} collapses to {post_ap:.4f} post-shift (43--49); raw ECE {raw_ece:.4f} drops to {platt_ece:.4f} (Platt) and {iso_ece:.4f} (Isotonic); feature drift \texttt{{first\_alert\_step=None}} vs Score PSI step 43 (H3 negative); selective risk at 0.50 cov 0.0073 [0.0024, 0.0154] vs always-predict 0.0281 [0.0182, 0.0422] (H4 supported at 0.50, inconclusive at 0.9874); Fusion F1 {fus_f1:.4f}, ECE {fus_ece:.4f}.
+\item \textbf{{E10 / E11 / E13 / E14 / E15}}: Deletion gap +{e10_rand:.4f} vs random / +{e10_glob:.4f} vs global ($n=100$); \texttt{{fanout\_ge\_10}} Prec {e11_prec:.4f} / Rec {e11_rec:.4f}; Elliptic++ Actor XGBoost (private) AP {e13_ap:.4f} (base rate 0.0595); Grounded reporting ($n=30$, \texttt{{gemma3:4b}}, \texttt{{qwen3.5:4b}}) S1 {s1_unsup:.4f} / S2 {s2_unsup:.4f} $\to$ S3 {s3_unsup:.4f}; Missingness clean {e15_clean:.4f} $\to$ 50\% {e15_50:.4f}; Engine W BitcoinHeist PR-AUC 0.0318 vs 0.0256 base rate.
+\end{{itemize}}
+
+\section{{Split Definitions, Seeds, and Hyperparameters}}
+\begin{{itemize}}
+\item \textbf{{Splits}} (\texttt{{configs/splits/elliptic\_splits.json}}): Fixed chronological (train 1--34, val 35--39, test 40--49); pre/post shift (40--42 vs 43--49); rolling windows \texttt{{w1..w4}}; E13 address-disjoint (train 245,667, val 30,756, test 82,998; overlapping excluded: val 8,222, test 18,567). Unknown labels (\texttt{{-1}}) excluded.
+\item \textbf{{Seeds \& Bootstrap}}: Seeds \texttt{{[42..46]}} with 500 time-block bootstraps for E2, E3, E4, E6, E12, E13; single seed 42 for deterministic runs in E7--E10, E14, E15.
+\item \textbf{{Model Configs}}: \texttt{{baselines.py}} uses XGBoost \texttt{{n\_estimators=150}}, \texttt{{max\_depth=6}}, \texttt{{learning\_rate=0.08}}, \texttt{{early\_stopping\_rounds=20}}, \texttt{{eval\_metric="aucpr"}} + \texttt{{PlattCalibrator}}; Phase 4/7 scripts use \texttt{{n\_estimators=100}}, \texttt{{eval\_metric="logloss"}}. GNNs use \texttt{{hidden\_dim=64}}, \texttt{{dropout=0.2}}, \texttt{{lr=0.005}}, 40 epochs fixed / 30 rolling. Reliability policy uses Platt scaling, abstention band [0.25, 0.65], \texttt{{max\_missing\_fraction=0.20}}, \texttt{{psi\_threshold=0.25}}. E14 uses \texttt{{gemma3:4b}} and \texttt{{qwen3.5:4b}} at \texttt{{temperature=0.0}}.
+\end{{itemize}}
+
+\section{{Primary Citations and Open Author Notes}}
+Verified against local repository docs: \texttt{{weber2019anti}} (arXiv:1908.02591) and \texttt{{safar2026opacity}} (DFRWS USA 2026). Tracked in \texttt{{docs/paper/LITERATURE\_TO\_VERIFY.md}} for external cross-check before submission: \texttt{{elmougy2023demystifying}}, \texttt{{bellei2024elliptic2}} (expand \texttt{{and others}} co-authors), \texttt{{akcora2020bitcoinheist}}, \texttt{{hamilton2017inductive}}, and \texttt{{chen2016xgboost}}. Full verification ledger: \texttt{{docs/paper/PAPER\_PRIMARY\_SOURCES\_RESEARCH.md}}.
 
 \bibliographystyle{{plain}}
 \bibliography{{refs}}
@@ -505,6 +521,26 @@ Chronological split (`train 1..34`, `val 35..39`, `test 40..49`), 5 seeds (`42..
 - E15 Robustness: Clean `{e15_clean:.4f}` -> 50% missing `{e15_50:.4f}`
 
 *Evidence: `experiments/phase2_baselines`..`phase7_robustness`, `docs/CLAIMS.md`, commit `{head}`*
+
+---
+
+## Appendices (Primary-Source Verification Dossier)
+
+### Appendix A: Claims-to-Primary-Sources Map
+- **E2 Tabular (`experiments/phase2_baselines/manifest.json`):** XGBoost engineered AP `{xgb_eng:.4f}` (F1 `0.7078`), XGBoost native AP `{xgb_nat:.4f}` (F1 `0.7165`), RF engineered AP `{rf_eng:.4f}` (F1 `0.7177`), LogReg native AP `{lr_nat:.4f}` (F1 `0.3604`), test base rate `0.0569` (`n=11,184`, `636` illicit).
+- **E3 / E6 Graph & Hybrid (`experiments/phase3_graph_temporal/manifest.json`):** GraphSAGE AP `{gs_ap:.4f} ± {gs_std:.4f}` (H1 refuted); Hybrid Gated AP `{hyb_ap:.4f} ± {hyb_std:.4f}`, beating `hybrid_static_no_temporal` outside 1-std on `0/4` rolling windows (`H2` not supported).
+- **E5 / E7 / E8 / E9 (`phase2`, `phase4_reliability`):** Pre-shift (`40..42`) `{pre_ap:.4f}` -> post-shift (`43..49`) `{post_ap:.4f}`; ECE raw `{raw_ece:.4f}` -> Platt `{platt_ece:.4f}` -> Isotonic `{iso_ece:.4f}`; feature drift `first_alert_step=None` vs Score PSI step `43` (`H3` negative); selective risk at `0.50` cov `0.0073 [0.0024, 0.0154]` vs always-predict `0.0281 [0.0182, 0.0422]`; Fusion F1 `{fus_f1:.4f}`, ECE `{fus_ece:.4f}`.
+- **E10 / E11 / E13 / E14 / E15 / Engine W:** Deletion gap `+{e10_rand:.4f}` vs random / `+{e10_glob:.4f}` vs global (`n=100`); `fanout_ge_10` Prec `{e11_prec:.4f}` / Rec `{e11_rec:.4f}`; E13 Actor XGBoost (private) AP `{e13_ap:.4f}` (base rate `0.0595`); E14 (`gemma3:4b`, `qwen3.5:4b`, `n=30`) S1 `{s1_unsup:.4f}` / S2 `{s2_unsup:.4f}` -> S3 `{s3_unsup:.4f}`; E15 clean `{e15_clean:.4f}` -> 50% `{e15_50:.4f}`; Engine W PR-AUC `0.0318` vs `0.0256` base rate.
+
+### Appendix B: Split Definitions, Seeds, and Hyperparameters
+- **Splits (`configs/splits/elliptic_splits.json`):** Fixed chronological (`1..34` / `35..39` / `40..49`), pre/post shift (`40..42` / `43..49`), rolling windows `w1..w4`, E13 address-disjoint (`train=245,667`, `val=30,756`, `test=82,998`; overlapping excluded: `val=8,222`, `test=18,567`). Unknown (`-1`) excluded.
+- **Seeds & Bootstrap:** `seeds=[42..46]`, `n_bootstraps=500` (E2, E3, E4, E6, E12, E13); seed `42` for deterministic runs (E7–E10, E14, E15).
+- **Hyperparameters:** `baselines.py` XGBoost (`n_estimators=150`, `max_depth=6`, `learning_rate=0.08`, `early_stopping_rounds=20`, `eval_metric="aucpr"` + `PlattCalibrator`); Phase 4/7 scripts (`n_estimators=100`, `eval_metric="logloss"`). GNNs (`hidden_dim=64`, `dropout=0.2`, `lr=0.005`, `40` epochs fixed / `30` rolling). Reliability (`[0.25, 0.65]` band, `max_missing_fraction=0.20`, `psi_threshold=0.25`). E14 LLMs (`gemma3:4b`, `qwen3.5:4b`, `temperature=0.0`).
+
+### Appendix C: Primary Citations & Author Notes
+- **Verified in Repo Docs:** `weber2019anti` (`arXiv:1908.02591`), `safar2026opacity` (DFRWS USA 2026).
+- **Tracked for External Cross-Check (`docs/paper/LITERATURE_TO_VERIFY.md`):** `elmougy2023demystifying`, `bellei2024elliptic2` (expand `and others` co-authors), `akcora2020bitcoinheist`, `hamilton2017inductive`, `chen2016xgboost`.
+- **Full Verification Dossier:** `docs/paper/PAPER_PRIMARY_SOURCES_RESEARCH.md`.
 """
     (paper_dir / "main.md").write_text(main_md, encoding="utf-8")
 
