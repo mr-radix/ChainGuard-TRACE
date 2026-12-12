@@ -86,7 +86,8 @@ export function EvidenceView({ evidence, title }: Props) {
 
       <div style={{ marginTop: 16 }}>
         <h4 style={{ margin: "0 0 8px", fontSize: "0.95rem" }}>Evidence Records & Source Pointers</h4>
-        <table>
+        <div style={{ overflowX: "auto", maxWidth: "100%" }}>
+          <table>
           <thead>
             <tr>
               <th>ID</th>
@@ -106,8 +107,9 @@ export function EvidenceView({ evidence, title }: Props) {
                 <td className="mono">{rec.source_pointers.join(", ")}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="grid-2" style={{ marginTop: 16 }}>

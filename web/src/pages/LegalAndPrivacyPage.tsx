@@ -124,7 +124,7 @@ export function LegalAndPrivacyPage({
           <div className="card" style={{ display: "grid", gap: 14 }}>
             <h2 className="section-title">DPDP Act 2023 / DPDP Rules 2025 Compliance Map (DRAFT)</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Built to full standard now (`Decision D-30`); core obligations apply from <strong>13 May 2027</strong> (verify exact commencement dates in the official Gazette before launch).
+              Built to full standard now (<code className="mono">Decision D-30</code>); core obligations apply from <strong>13 May 2027</strong> (verify exact commencement dates in the official Gazette before launch).
             </p>
             <table>
               <thead>

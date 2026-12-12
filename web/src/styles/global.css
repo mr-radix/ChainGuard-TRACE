@@ -251,16 +251,71 @@ body {
   font-size: 0.8125rem;
 }
 
-.card {
+.card,
+.panel {
   background: var(--glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   padding: 20px;
-  box-shadow: var(--glass-shadow);
-  animation: fadeSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
-  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  color: var(--fg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+button.panel {
+  padding: 16px;
+  font-family: inherit;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+button.panel:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-hover);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+[role="tabpanel"] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.docs-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.docs-sidebar {
+  max-height: 74vh;
+  overflow-y: auto;
+  position: sticky;
+  top: 82px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-border) transparent;
+}
+
+@media (max-width: 860px) {
+  .docs-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-sidebar {
+    position: static;
+    max-height: 260px;
+  }
+}
+
+@media (max-width: 720px) {
+  .site-header {
+    position: static;
+  }
 }
 
 .card:hover {
@@ -429,6 +484,11 @@ body {
 .mono {
   font-family: var(--font-mono);
   font-size: 0.85em;
+}
+
+code.mono {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 table {

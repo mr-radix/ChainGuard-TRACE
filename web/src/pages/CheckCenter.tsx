@@ -142,7 +142,7 @@ export function CheckCenter({
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                     <strong style={{ fontSize: "0.98rem" }}>{p.title}</strong>
-                    <span className="badge">{p.tag}</span>
+                    <span className="badge" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{p.tag}</span>
                   </div>
                   <span className="muted" style={{ fontSize: "0.84rem", lineHeight: 1.45 }}>{p.desc}</span>
                 </button>

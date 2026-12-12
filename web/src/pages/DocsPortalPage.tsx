@@ -35,9 +35,11 @@ export function DocsPortalPage({
       if (rp) list = list.filter((p) => rp.slugs.includes(p.slug));
     }
     if (!q) return list;
-    return list.filter(
-      (p) => p.title.toLowerCase().includes(q) || p.markdown.toLowerCase().includes(q)
-    );
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return list.filter((p) => {
+      const hay = `${p.title}\n${p.markdown}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    });
   }, [pages, query, selectedRole]);
 
   const currentIdx = Math.max(0, pages.findIndex((p) => p.slug === activeSlug));
@@ -93,9 +95,9 @@ export function DocsPortalPage({
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 280px) 1fr", gap: 16, alignItems: "start" }}>
+      <div className="docs-layout">
         {/* Sidebar Tree */}
-        <aside className="card no-print" aria-label="Documentation chapters" style={{ maxHeight: "74vh", overflowY: "auto" }}>
+        <aside className="card no-print docs-sidebar" aria-label="Documentation chapters">
           <div className="muted" style={{ fontSize: "0.78rem", fontWeight: 700, marginBottom: 8 }}>
             CHAPTERS ({filteredPages.length})
           </div>
@@ -134,10 +136,10 @@ export function DocsPortalPage({
 
           <SafeMarkdown markdown={activePage.markdown} />
 
-          <div className="banner banner-info" style={{ marginTop: 18, fontSize: "0.8rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-            <span>
-              <strong>Evidence Footer:</strong> <span className="mono">{activePage.evidence_footer}</span>
-            </span>
+          <div className="banner banner-info" style={{ marginTop: 18, fontSize: "0.8rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <div style={{ minWidth: 0 }}>
+              <SafeMarkdown markdown={`**Evidence Footer:** ${activePage.evidence_footer}`} />
+            </div>
             <span style={{ display: "flex", gap: 10 }}>
               <button type="button" className="btn btn-sm" onClick={onOpenEvidence}>Evidence &amp; Claims</button>
               <a href={`${SITE_COPY.githubUrl}/issues`} target="_blank" rel="noreferrer" className="btn btn-sm">

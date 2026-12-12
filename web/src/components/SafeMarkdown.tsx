@@ -8,7 +8,7 @@ function sanitizeHref(href: string): string | null {
 
 function renderInline(text: string): ReactNode[] {
   const tokens: ReactNode[] = [];
-  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
   let last = 0;
   let idx = 0;
   for (const m of text.matchAll(pattern)) {
@@ -18,7 +18,9 @@ function renderInline(text: string): ReactNode[] {
     if (tok.startsWith("`") && tok.endsWith("`")) {
       tokens.push(<code key={idx++} className="mono">{tok.slice(1, -1)}</code>);
     } else if (tok.startsWith("**") && tok.endsWith("**")) {
-      tokens.push(<strong key={idx++}>{tok.slice(2, -2)}</strong>);
+      tokens.push(<strong key={idx++}>{renderInline(tok.slice(2, -2))}</strong>);
+    } else if (tok.startsWith("*") && tok.endsWith("*")) {
+      tokens.push(<em key={idx++}>{renderInline(tok.slice(1, -1))}</em>);
     } else {
       const lm = tok.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (lm) {
