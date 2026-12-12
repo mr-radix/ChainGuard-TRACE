@@ -15,14 +15,36 @@ from src.chainguard_trace.schema.evidence import (
 PROHIBITED_TERMS = (
     "criminal",
     "launderer",
+    "scammer",
     "guilty",
     "proven",
+    "verified",
     "court-ready",
     "enterprise-grade",
+    "asset freeze",
+    "detects fraud",
+    "catches criminals",
+    "99% accurate",
     "owner is",
     "owned by",
+    "belongs to",
     "intent",
+    "safe",
+    "clean",
+    "illicit",
 )
+
+_HOMOGLYPH_MAP = str.maketrans({
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c",
+    "\u0443": "y", "\u0445": "x", "\u0456": "i", "\u0455": "s", "\u0458": "j",
+    "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M",
+    "\u041d": "H", "\u041e": "O", "\u0420": "P", "\u0421": "C", "\u0422": "T",
+    "\u0425": "X",
+})
+
+_UNIT_TOKENS_RE = re.compile(r"\b(btc|satoshi|satoshis|sats|usd|eur|eth)\b", re.IGNORECASE)
+_CASE_REF_RE = re.compile(r"\bcase-[A-Za-z0-9_-]+\b", re.IGNORECASE)
+_TX_REF_RE = re.compile(r"\btx-[A-Za-z0-9_-]+\b", re.IGNORECASE)
 
 _CITE_RE = re.compile(r"\[([A-Za-z0-9_.:-]+)\]")
 _NUM_RE = re.compile(r"(?<![A-Za-z0-9_.-])(-?\d+(?:\.\d+)?)(?![A-Za-z0-9_.-])")
@@ -123,7 +145,7 @@ def _default_grounded_draft(ctx: dict[str, Any]) -> list[str]:
 def verify_report(
     sentences: list[str],
     ev: EvidenceObject,
-    tolerance: float = 1e-2,
+    tolerance: float = 5e-5,
 ) -> dict[str, Any]:
     """
     Hardened deterministic claim verifier:
@@ -157,7 +179,7 @@ def verify_report(
         s_clean = unicodedata.normalize("NFKC", sent).strip()
         if not s_clean:
             continue
-        low = s_clean.lower()
+        low = s_clean.translate(_HOMOGLYPH_MAP).lower()
 
         def _reject(reason: str, sent_text: str = s_clean) -> None:
             rejected.append({"sentence": sent_text, "reason": reason})
@@ -166,6 +188,21 @@ def verify_report(
         prohibited_hit = next((term for term in PROHIBITED_TERMS if term in low), None)
         if prohibited_hit is not None:
             _reject(f"prohibited_term:{prohibited_hit}")
+            continue
+
+        unit_hit = _UNIT_TOKENS_RE.search(s_clean)
+        if unit_hit and unit_hit.group(1).lower() not in allowed_text_corpus:
+            _reject(f"ungrounded_unit:{unit_hit.group(1)}")
+            continue
+
+        bad_case = next((c for c in _CASE_REF_RE.findall(s_clean) if c != str(ctx["case_id"])), None)
+        if bad_case is not None:
+            _reject(f"case_id_mismatch:{bad_case}")
+            continue
+
+        bad_tx = next((t for t in _TX_REF_RE.findall(s_clean) if t != str(ctx["subject_id"])), None)
+        if bad_tx is not None:
+            _reject(f"subject_id_mismatch:{bad_tx}")
             continue
 
         cites = _CITE_RE.findall(s_clean)

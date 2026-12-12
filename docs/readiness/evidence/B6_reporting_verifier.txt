@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.3, pluggy-1.6.0 -- /home/mrradix/Projects/ChainGuard/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/mrradix/Projects/ChainGuard
+configfile: pytest.ini
+collecting ... collected 4 items
+
+tests/unit/test_reporting.py::test_grounded_report_passes_verifier PASSED [ 25%]
+tests/unit/test_reporting.py::test_verifier_rejects_uncited_prohibited_and_mismatched_claims PASSED [ 50%]
+tests/unit/test_reporting.py::test_verifier_rejects_full_adversarial_suite PASSED [ 75%]
+tests/unit/test_reporting.py::test_verifier_rejects_extended_bypass_and_new_probes PASSED [100%]
+
+============================== 4 passed in 0.01s ===============================

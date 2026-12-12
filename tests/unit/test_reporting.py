@@ -97,3 +97,26 @@ def test_verifier_rejects_full_adversarial_suite():
     assert len(ver_dup["accepted_sentences"]) == 1
     assert ver_dup["rejected_sentences"][0]["reason"] == "duplicate_claim"
     assert len(ver_dup["verification_log"]) == 2
+
+
+def test_verifier_rejects_extended_bypass_and_new_probes():
+    ev = _sample_ev()
+    extended = [
+        "Evidence ev-1 has value 0.45 BTC [ev-1].",  # 11. Wrong units (attribution is unitless)
+        "Evidence ev-1 has value 0.45 satoshis [ev-1].",  # 12. Wrong units (satoshis)
+        "Transaction tx-100 has calibrated risk 0.8123 [decision].",  # 13. Changed txId
+        "Case case-r999 has calibrated risk 0.8123 [decision].",  # 14. Mismatched case ID
+        "This is \u0440r\u043ev\u0435n by evidence [ev-1].",  # 15. Cyrillic homoglyph ('рrоvеn')
+        "Address belongs to darknet market [ev-1].",  # 16. Attribution ('belongs to')
+        "This entity is a known scammer [ev-1].",  # 17. Prohibited 'scammer'
+        "This transaction is court-ready evidence [decision].",  # 18. Prohibited 'court-ready'
+        "Enterprise-grade detection confirms risk 0.8123 [decision].",  # 19. Prohibited 'enterprise-grade'
+        "Immediate asset freeze recommended for tx-99 [decision].",  # 20. Prohibited 'asset freeze'
+        "This system detects fraud with 99% accurate score [decision].",  # 21. Prohibited 'detects fraud' / '99% accurate'
+        "Verified illicit actor on chain [ev-1].",  # 22. Prohibited 'verified' / 'illicit' label
+        "Model score is safe and clean [decision].",  # 23. Prohibited 'safe' / 'clean'
+        "Evidence ev-1 has value 0.4501 [ev-1].",  # 24. Subtle numeric perturbation
+    ]
+    ver = verify_report(extended, ev)
+    assert len(ver["accepted_sentences"]) == 0, f"Slipped through: {ver['accepted_sentences']}"
+    assert len(ver["rejected_sentences"]) == len(extended)
