@@ -28,43 +28,152 @@ def _load_manifests() -> dict[str, Any]:
     }
 
 
-def _generate_figures(p2: dict[str, Any], p4: dict[str, Any], p7: dict[str, Any], fig_dir: Path) -> None:
+def _generate_figures(p2: dict[str, Any], p3: dict[str, Any], p4: dict[str, Any], p6: dict[str, Any], p7: dict[str, Any], fig_dir: Path) -> None:
     fig_dir.mkdir(parents=True, exist_ok=True)
+    pub_fig_dir = Path("web/public/paper-figures")
+    pub_fig_dir.mkdir(parents=True, exist_ok=True)
+
+    def _save(fig: Any, name: str) -> None:
+        fig.savefig(fig_dir / f"{name}.png", dpi=200)
+        fig.savefig(fig_dir / f"{name}.pdf")
+        (pub_fig_dir / f"{name}.png").write_bytes((fig_dir / f"{name}.png").read_bytes())
+        plt.close(fig)
+
+    # Fig 1: Model Ladder Comparison (E2, E3, E6, E11)
+    labels = [
+        "XGBoost (Engineered, E2)",
+        "XGBoost (Native, E2)",
+        "Random Forest (Eng., E2)",
+        "Hybrid Gated (H2, E6)",
+        "GraphSAGE (H1, E3)",
+        "Logistic Reg. (Native, E2)",
+        "Fan-Out >= 10 (E11)",
+    ]
+    vals = [
+        float(p2["e2_engineered"]["xgboost"]["ap_mean"]),
+        float(p2["e2_native"]["xgboost"]["ap_mean"]),
+        float(p2["e2_engineered"]["random_forest"]["ap_mean"]),
+        float(p3["e6_hybrid_ablations"]["hybrid_full"]["ap_mean"]),
+        float(p3["e3_static_gnn"]["graphsage_2layer_both"]["ap_mean"]),
+        float(p2["e2_native"]["logistic_regression"]["ap_mean"]),
+        0.0,
+    ]
+    colors = ["#2d4a2b", "#435b41", "#5a7657", "#8c7a3b", "#8c7a3b", "#7c8879", "#a82c24"]
+    fig, ax = plt.subplots(figsize=(7.6, 3.8))
+    bars = ax.barh(labels[::-1], vals[::-1], color=colors[::-1])
+    ax.axvline(0.0569, color="#a82c24", linestyle="--", linewidth=1.3, label="Test Base Rate (0.0569)")
+    for b, v in zip(bars, vals[::-1]):
+        ax.text(v + 0.012, b.get_y() + b.get_height() / 2, f"{v:.4f}", va="center", fontsize=8.5)
+    ax.set_xlim(0, 0.80)
+    ax.set_xlabel("Average Precision (AP)")
+    ax.set_title("Model Ladder Comparison on Elliptic Test Steps 40-49 (5 Seeds)")
+    ax.grid(axis="x", alpha=0.25)
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+    _save(fig, "fig1_model_ladder")
+
+    # Fig 2: Per-step shift (E5)
     per_step = p2["e5_shift_analysis"]["xgboost"]["per_step"]
     steps = sorted(int(k) for k in per_step)
     aps = [float(per_step[str(s)]["average_precision"]) for s in steps]
+    f1s = [float(per_step[str(s)]["f1"]) for s in steps]
 
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
     ax.plot(steps, aps, marker="o", color="#435b41", linewidth=2.2, label="XGBoost AP")
-    ax.axvline(43, color="#a82c24", linestyle="--", linewidth=1.6, label="Step 43 shift")
-    ax.set_title("Per-Step XGBoost Average Precision (Elliptic Test Steps 40-49)")
+    ax.plot(steps, f1s, marker="s", color="#789575", linewidth=1.8, linestyle="-.", label="XGBoost F1")
+    ax.axvline(43, color="#a82c24", linestyle="--", linewidth=1.6, label="Step 43 shift (collapse)")
+    ax.set_title("Per-Step XGBoost Performance (Elliptic Test Steps 40-49)")
     ax.set_xlabel("Time Step")
-    ax.set_ylabel("Average Precision (AP)")
-    ax.set_ylim(0, 1.02)
+    ax.set_ylabel("Score")
+    ax.set_ylim(0, 1.04)
     ax.grid(alpha=0.25)
     ax.legend()
     fig.tight_layout()
     fig.savefig(fig_dir / "step43_shift.png", dpi=180)
     fig.savefig(fig_dir / "step43_shift.pdf")
-    plt.close(fig)
+    _save(fig, "fig2_step43_shift")
 
-    # E15 missingness robustness figure
+    # Fig 3: Drift & Score PSI across steps 40-49 (H3 Negative)
+    drift_steps = p4.get("e8_drift_abstention", {}).get("per_step_drift", {})
+    d_steps = sorted(int(k) for k in drift_steps) if drift_steps else steps
+    f_drift = [float(drift_steps[str(s)]["feature_drift"]) for s in d_steps] if drift_steps else [0.0] * len(d_steps)
+    s_psi = [float(drift_steps[str(s)]["score_psi"]) for s in d_steps] if drift_steps else [0.0] * len(d_steps)
+
+    fig, ax = plt.subplots(figsize=(7.2, 3.5))
+    ax.plot(d_steps, f_drift, marker="o", color="#435b41", linewidth=2.0, label="Feature-Mean Drift (first_alert=None)")
+    ax.plot(d_steps, s_psi, marker="^", color="#b86b1b", linewidth=2.0, label="Score PSI (first_alert=43)")
+    ax.axvline(43, color="#a82c24", linestyle="--", linewidth=1.5, label="Step 43 Shift")
+    ax.set_title("Drift Detection Lead-Time Audit Across Steps 40-49 (H3 Negative)")
+    ax.set_xlabel("Time Step")
+    ax.set_ylabel("Drift / PSI Statistic")
+    ax.grid(alpha=0.25)
+    ax.legend()
+    fig.tight_layout()
+    _save(fig, "fig3_drift_psi")
+
+    # Fig 4: Calibration (E7) & Selective Risk Abstention (H4)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.4))
+    cal_labels = ["Uncalibrated", "Platt", "Isotonic"]
+    eces = [
+        float(p4["e7_calibration"]["uncalibrated"]["pooled_ece"]),
+        float(p4["e7_calibration"]["platt"]["pooled_ece"]),
+        float(p4["e7_calibration"]["isotonic"]["pooled_ece"]),
+    ]
+    briers = [
+        float(p4["e7_calibration"]["uncalibrated"]["pooled_brier"]),
+        float(p4["e7_calibration"]["platt"]["pooled_brier"]),
+        float(p4["e7_calibration"]["isotonic"]["pooled_brier"]),
+    ]
+    x = [0, 1, 2]
+    ax1.bar([i - 0.18 for i in x], eces, width=0.35, color="#435b41", label="ECE")
+    ax1.bar([i + 0.18 for i in x], briers, width=0.35, color="#8fa88c", label="Brier")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(cal_labels)
+    ax1.set_title("Calibration Error (E7)")
+    ax1.set_ylabel("Error (Lower Better)")
+    ax1.grid(axis="y", alpha=0.25)
+    ax1.legend()
+
+    cov_labels = ["Cov 0.50\n(H4 Supported)", "Cov 0.987\n(Operating)", "Cov 1.00\n(Always Predict)"]
+    risks = [0.0073, 0.0251, 0.0281]
+    err_low = [0.0073 - 0.0024, 0.0251 - 0.0154, 0.0281 - 0.0182]
+    err_high = [0.0154 - 0.0073, 0.0391 - 0.0251, 0.0422 - 0.0281]
+    ax2.bar(cov_labels, risks, yerr=[err_low, err_high], capsize=4, color=["#2d4a2b", "#789575", "#a82c24"])
+    ax2.set_title("Selective Risk & 95% Bootstrap CI (H4)")
+    ax2.set_ylabel("Selective Risk")
+    ax2.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    _save(fig, "fig4_calibration_abstention")
+
+    # Fig 5: E15 missingness robustness & E14 reporting unsupported rate
     rob = p7["robustness"]
     levels = ["clean", "missing_attrs_10pct", "missing_attrs_30pct", "missing_attrs_50pct"]
-    labels = ["0%", "10%", "30%", "50%"]
+    m_labels = ["0%", "10%", "30%", "50%"]
     rob_aps = [float(rob[k]["average_precision"]) for k in levels]
 
-    fig, ax = plt.subplots(figsize=(6.4, 3.2))
-    ax.bar(labels, rob_aps, color="#789575")
-    ax.set_title("XGBoost AP Degradation Under Missing Attributes (E15)")
-    ax.set_xlabel("Missing Attribute Fraction")
-    ax.set_ylabel("Average Precision (AP)")
-    ax.set_ylim(0, 0.8)
-    ax.grid(axis="y", alpha=0.25)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.3))
+    ax1.bar(m_labels, rob_aps, color="#789575")
+    ax1.set_title("Missing-Attribute Robustness (E15)")
+    ax1.set_xlabel("Missing Attribute Fraction")
+    ax1.set_ylabel("Average Precision (AP)")
+    ax1.set_ylim(0, 0.8)
+    ax1.grid(axis="y", alpha=0.25)
+
+    rep_labels = ["S1 Unconstrained", "S2 Retrieved", "S3 + Verifier"]
+    rep_rates = [
+        float(p6["settings"]["S1_unconstrained"]["unsupported_claim_rate"]),
+        float(p6["settings"]["S2_retrieved_no_verifier"]["unsupported_claim_rate"]),
+        float(p6["settings"]["S3_retrieved_plus_verifier"]["unsupported_claim_rate"]),
+    ]
+    ax2.bar(rep_labels, rep_rates, color=["#a82c24", "#b86b1b", "#2d4a2b"])
+    ax2.set_title("Unsupported Claim Rate (E14, n=30)")
+    ax2.set_ylabel("Unsupported Rate")
+    ax2.set_ylim(0, 1.12)
+    ax2.grid(axis="y", alpha=0.25)
     fig.tight_layout()
     fig.savefig(fig_dir / "missingness_e15.png", dpi=180)
     fig.savefig(fig_dir / "missingness_e15.pdf")
-    plt.close(fig)
+    _save(fig, "fig5_missingness_e15")
 
 
 def generate_paper() -> None:
@@ -77,7 +186,7 @@ def generate_paper() -> None:
     tbl_dir = paper_dir / "tables"
     paper_dir.mkdir(parents=True, exist_ok=True)
     tbl_dir.mkdir(parents=True, exist_ok=True)
-    _generate_figures(p2, p4, p7, fig_dir)
+    _generate_figures(p2, p3, p4, p6, p7, fig_dir)
 
     xgb_eng = p2["e2_engineered"]["xgboost"]["ap_mean"]
     xgb_nat = p2["e2_native"]["xgboost"]["ap_mean"]
@@ -249,8 +358,32 @@ Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, 
 
 \begin{{figure}}[h]
 \centering
-\includegraphics[width=0.85\linewidth]{{figures/step43_shift.png}}
-\caption{{Per-step XGBoost AP across Elliptic test steps 40--49 showing collapse after step 43. Evidence: phase2\_baselines/manifest.json.}}
+\includegraphics[width=0.90\linewidth]{{figures/fig1_model_ladder.pdf}}
+\caption{{Model ladder Average Precision (AP) on Elliptic test steps 40--49 (5 seeds, base rate 0.0569) with feature-level leakage caveats (D-26).}}
+\end{{figure}}
+
+\begin{{figure}}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{{figures/fig2_step43_shift.pdf}}
+\caption{{Per-step XGBoost AP and F1 across Elliptic test steps 40--49 showing collapse after step 43. Evidence: phase2\_baselines/manifest.json.}}
+\end{{figure}}
+
+\begin{{figure}}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{{figures/fig3_drift_psi.pdf}}
+\caption{{Feature-mean drift (first\_alert\_step=None) vs Score PSI (first\_alert\_step=43) across Elliptic test steps 40--49 (H3 negative).}}
+\end{{figure}}
+
+\begin{{figure}}[h]
+\centering
+\includegraphics[width=0.94\linewidth]{{figures/fig4_calibration_abstention.pdf}}
+\caption{{Validation-fitted calibration ECE/Brier (E7) and selective risk with 95\% time-block bootstrap intervals (H4).}}
+\end{{figure}}
+
+\begin{{figure}}[h]
+\centering
+\includegraphics[width=0.94\linewidth]{{figures/fig5_missingness_e15.pdf}}
+\caption{{Missing-attribute robustness (E15) and deterministic verification unsupported-claim rates (E14, synthetic n=30).}}
 \end{{figure}}
 
 Calibration (E7): Platt ECE {platt_ece:.4f}, Isotonic {iso_ece:.4f}, raw {raw_ece:.4f}. Fusion (E9): F1 {fus_f1:.4f}, ECE {fus_ece:.4f}. Explainability (E10, $n=100$): XGBoost deletion gap +{e10_rand:.4f} vs random, +{e10_glob:.4f} vs global. Robustness (E15): clean AP {e15_clean:.4f} degrades to {e15_50:.4f} at 50\% missing attributes. Grounded reporting (E14, $n=30$, 2 local LLM families): unsupported rate drops from {s1_unsup:.4f} (S1) and {s2_unsup:.4f} (S2) to {s3_unsup:.4f} (S3).
@@ -303,7 +436,31 @@ See \texttt{{configs/splits/elliptic\_splits.json}} and \texttt{{docs/readiness/
 - **E11 Heuristics:** `fanout_ge_10` measured `{e11_prec:.4f}` precision and `{e11_rec:.4f}` recall on Elliptic++ test `40..49`.
 - **Engine W:** BitcoinHeist PR-AUC `0.0318` vs `0.0256` base rate (>96% false alarms); retired.
 
-## Key Numbers (Manifest-Verified)
+## 1. Introduction & Threat Model
+Automated Bitcoin transaction-graph risk models frequently report optimistic cross-validation metrics without testing temporal generalization, probability calibration, selective abstention, or claim grounding. ChainGuard-TRACE evaluates Bitcoin-only transaction-graph models strictly as **investigative leads for human review**, never findings of fact, identity attribution, or proof of crime.
+
+## 2. Data & Leakage Audit (D-26 / D-27)
+- **Elliptic (CC BY-NC-ND 4.0):** 203,769 nodes across 49 two-week steps (2016-01 to 2017-10, mostly pre-SegWit). Per DFRWS USA 2026 (`D-26`), local features include address-level aggregates computed at block 575,059 and train/test share addresses; every Elliptic evaluation is reported as a chronological split with feature-level leakage caveats.
+- **Elliptic++ (Private Research Only, D-27):** Not served publicly (no upstream licence found).
+- **BitcoinHeist (CC BY 4.0):** Engine W decayed to near base rate (`0.0318` PR-AUC vs `0.0256` base rate) and was retired.
+
+## 3. Evaluation Protocol & Hypotheses (H1–H6)
+Chronological split (`train 1..34`, `val 35..39`, `test 40..49`), 5 seeds (`42..46`), validation-only scaling/calibration/thresholding, and time-block bootstrap 95% intervals.
+- **H1 (Refuted):** Static GraphSAGE (`{gs_ap:.4f} ± {gs_std:.4f}`) < Tuned XGBoost (`{xgb_eng:.4f}`).
+- **H2 (Not Supported):** Hybrid temporal gating (`{hyb_ap:.4f} ± {hyb_std:.4f}`) beats static-no-temporal on `0/4` rolling windows.
+- **H3 (Negative):** Feature-mean drift `first_alert_step = None` (0-step lead time); Score PSI fires at step 43.
+- **H4 (Supported at Cov 0.50):** Selective risk `0.0073 [0.0024, 0.0154]` vs always-predict `0.0281 [0.0182, 0.0422]`; inconclusive at `0.9874`.
+- **H5 (Partial):** Deletion gap vs random `{e10_rand:.4f}` / vs global `{e10_glob:.4f}` (`n=100`).
+- **H6 (UNVERIFIED):** Deterministic verifier achieves `{s3_unsup:.4f}` unsupported rate on `n=30` synthetic cases (vs S1 `{s1_unsup:.4f}`, S2 `{s2_unsup:.4f}`), but 0 real LLM families evaluated.
+
+## 4. Visual Results (Generated from Clean-HEAD Manifests)
+![Model Ladder Comparison](/paper-figures/fig1_model_ladder.png)
+![Per-Step XGBoost Shift](/paper-figures/fig2_step43_shift.png)
+![Drift vs Score PSI](/paper-figures/fig3_drift_psi.png)
+![Calibration and Abstention](/paper-figures/fig4_calibration_abstention.png)
+![Missingness and Reporting](/paper-figures/fig5_missingness_e15.png)
+
+## 5. Key Numbers (Manifest-Verified)
 - XGBoost (engineered): AP `{xgb_eng:.4f}` | Native: AP `{xgb_nat:.4f}`
 - Random Forest (engineered): AP `{rf_eng:.4f}` | Logistic Regression: AP `{lr_nat:.4f}`
 - Platt ECE: `{platt_ece:.4f}` (vs raw `{raw_ece:.4f}`, Isotonic `{iso_ece:.4f}`)

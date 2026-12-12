@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import docsIndex from "../generated/docsIndex.json";
+import claimsData from "../generated/claimsData.json";
 import { SITE_COPY } from "../content/copy";
 import { SafeMarkdown } from "../components/SafeMarkdown";
+import {
+  CalibrationChart,
+  DriftAndPsiChart,
+  MissingnessChart,
+  ModelComparisonChart,
+} from "../components/ManifestCharts";
+import { PerStepShiftChart } from "../components/PerStepShiftChart";
 
 interface DocPage {
   slug: string;
@@ -171,6 +179,26 @@ export function DocsPortalPage() {
           <div className="docs-prose">
             <SafeMarkdown markdown={activePage.markdown} />
           </div>
+
+          {(activePage.slug === "00_front_matter" || activePage.slug === "05_models") && (
+            <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
+              <ModelComparisonChart />
+              <PerStepShiftChart series={claimsData.per_step_series} />
+            </div>
+          )}
+
+          {activePage.slug === "06_reliability_layer" && (
+            <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
+              <DriftAndPsiChart />
+              <CalibrationChart activeIdx={1} />
+            </div>
+          )}
+
+          {(activePage.slug === "18_reproducibility" || activePage.slug === "21_appendices") && (
+            <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
+              <MissingnessChart activeIdx={0} />
+            </div>
+          )}
 
           <div className="banner banner-info" style={{ marginTop: 22, fontSize: "0.8rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <div style={{ minWidth: 0 }}>

@@ -585,7 +585,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
         if (
             req_path in spa_routes
             or req_path in ("/robots.txt", "/sitemap.xml", "/social-card.svg")
-            or req_path.startswith(("/assets/", "/downloads/"))
+            or req_path.startswith(("/assets/", "/downloads/", "/paper-figures/"))
         ):
             dist_root = Path("web/dist").resolve()
             rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
@@ -596,6 +596,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                     else "application/javascript; charset=utf-8" if candidate.suffix == ".js"
                     else "text/css; charset=utf-8" if candidate.suffix == ".css"
                     else "image/svg+xml" if candidate.suffix == ".svg"
+                    else "image/png" if candidate.suffix == ".png"
                     else "application/xml" if candidate.suffix == ".xml"
                     else "application/pdf" if candidate.suffix == ".pdf"
                     else "text/markdown; charset=utf-8" if candidate.suffix == ".md"

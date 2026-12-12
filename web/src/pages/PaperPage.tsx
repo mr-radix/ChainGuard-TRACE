@@ -1,4 +1,10 @@
 import { useState } from "react";
+import {
+  CalibrationChart,
+  DriftAndPsiChart,
+  MissingnessChart,
+  ModelComparisonChart,
+} from "../components/ManifestCharts";
 import claimsData from "../generated/claimsData.json";
 import { PerStepShiftChart } from "../components/PerStepShiftChart";
 
@@ -230,12 +236,47 @@ export function PaperPage() {
           </table>
         </div>
 
-        <PerStepShiftChart series={claimsData.per_step_series} />
+        <div style={{ display: "grid", gap: 16 }}>
+          <ModelComparisonChart />
+          <PerStepShiftChart series={claimsData.per_step_series} />
+        </div>
       </section>
 
       {/* 4. Reliability & Explainability */}
       <section id="sec-reliability" className="section">
         <h2 className="section-title">4. Calibration, Abstention &amp; Explainability</h2>
+        <div style={{ display: "grid", gap: 16, marginBottom: 16 }}>
+          <DriftAndPsiChart />
+          <div className="card">
+            <h3 style={{ margin: "0 0 6px", fontSize: "1rem" }}>Calibration Comparison (E7)</h3>
+            <CalibrationChart activeIdx={1} />
+          </div>
+          <div className="card">
+            <h3 style={{ margin: "0 0 6px", fontSize: "1rem" }}>Missing-Attribute Robustness (E15)</h3>
+            <MissingnessChart activeIdx={0} />
+          </div>
+          <div className="card">
+            <h3 style={{ margin: "0 0 10px", fontSize: "1rem" }}>Generated Publication Figures (200 DPI, Clean-HEAD Manifests)</h3>
+            <div className="grid-2">
+              <figure style={{ margin: 0 }}>
+                <img src="/paper-figures/fig1_model_ladder.png" alt="Figure 1: Model Ladder Comparison" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 1 — Model ladder AP on Elliptic test steps 40–49 (base rate 0.0569).</figcaption>
+              </figure>
+              <figure style={{ margin: 0 }}>
+                <img src="/paper-figures/fig2_step43_shift.png" alt="Figure 2: Step 43 Collapse" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 2 — Per-step XGBoost AP &amp; F1 showing step-43 collapse.</figcaption>
+              </figure>
+              <figure style={{ margin: 0 }}>
+                <img src="/paper-figures/fig3_drift_psi.png" alt="Figure 3: Feature Drift vs Score PSI" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 3 — Feature drift (no pre-43 alert) vs Score PSI (alert at step 43).</figcaption>
+              </figure>
+              <figure style={{ margin: 0 }}>
+                <img src="/paper-figures/fig4_calibration_abstention.png" alt="Figure 4: Calibration and Abstention" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 4 — Calibration ECE/Brier (E7) and selective risk with 95% CIs (H4).</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
         <div className="grid-2" style={{ marginTop: 12 }}>
           <div className="card">
             <h3 style={{ margin: "0 0 6px", fontSize: "0.98rem" }}>Calibration &amp; Fusion (E7, E9)</h3>

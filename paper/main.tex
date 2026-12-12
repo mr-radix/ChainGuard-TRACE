@@ -5,7 +5,7 @@
 \usepackage{hyperref}
 \title{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}
 \author{ChainGuard-TRACE Contributors \\ \small{Placeholder for author names, affiliations, and ORCID prior to submission}}
-\date{2026-12-12 (Version v0.1.1-trace, Commit 4b09f87)}
+\date{2026-12-12 (Version v0.1.1-trace, Commit 78865d5)}
 
 \begin{document}
 \maketitle
@@ -32,14 +32,38 @@ Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, 
 \section{Experiments and Results}
 \begin{table}[h]
 \centering
-\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit 4b09f87.}
+\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit 78865d5.}
 \input{tables/results_summary.tex}
 \end{table}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/step43_shift.png}
-\caption{Per-step XGBoost AP across Elliptic test steps 40--49 showing collapse after step 43. Evidence: phase2\_baselines/manifest.json.}
+\includegraphics[width=0.90\linewidth]{figures/fig1_model_ladder.pdf}
+\caption{Model ladder Average Precision (AP) on Elliptic test steps 40--49 (5 seeds, base rate 0.0569) with feature-level leakage caveats (D-26).}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig2_step43_shift.pdf}
+\caption{Per-step XGBoost AP and F1 across Elliptic test steps 40--49 showing collapse after step 43. Evidence: phase2\_baselines/manifest.json.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig3_drift_psi.pdf}
+\caption{Feature-mean drift (first\_alert\_step=None) vs Score PSI (first\_alert\_step=43) across Elliptic test steps 40--49 (H3 negative).}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/fig4_calibration_abstention.pdf}
+\caption{Validation-fitted calibration ECE/Brier (E7) and selective risk with 95\% time-block bootstrap intervals (H4).}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/fig5_missingness_e15.pdf}
+\caption{Missing-attribute robustness (E15) and deterministic verification unsupported-claim rates (E14, synthetic n=30).}
 \end{figure}
 
 Calibration (E7): Platt ECE 0.0242, Isotonic 0.0183, raw 0.0479. Fusion (E9): F1 0.7193, ECE 0.0174. Explainability (E10, $n=100$): XGBoost deletion gap +0.8030 vs random, +0.0988 vs global. Robustness (E15): clean AP 0.6710 degrades to 0.2237 at 50\% missing attributes. Grounded reporting (E14, $n=30$, 2 local LLM families): unsupported rate drops from 1.0000 (S1) and 0.9056 (S2) to 0.0000 (S3).
