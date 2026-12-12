@@ -158,8 +158,11 @@ def test_live_scoring_with_release_artifact():
     try:
         st, _, m_res = _req(f"{base}/v1/models", headers={"Authorization": "Bearer analyst-tok"})
         assert st == 200
-        assert len(m_res["models"]) == 1
-        assert m_res["models"][0]["model_id"] == "elliptic_xgb_platt_champion"
+        model_ids = {m["model_id"] for m in m_res["models"]}
+        assert "elliptic_xgb_platt_champion" in model_ids
+        if "elliptic_graphsage_2layer_both" in model_ids:
+            gs = next(m for m in m_res["models"] if m["model_id"] == "elliptic_graphsage_2layer_both")
+            assert gs["role"] == "lower_performing_comparison"
 
         # Score a real Elliptic transaction ID from the indexed store
         real_tx = str(next(iter(state.runtime.tx_to_idx.keys())))
