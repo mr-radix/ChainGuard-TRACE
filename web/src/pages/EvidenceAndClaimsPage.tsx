@@ -61,7 +61,7 @@ export function EvidenceAndClaimsPage({ onOpenPlayground }: { onOpenPlayground: 
           </h1>
           <p className="muted" style={{ maxWidth: 740, margin: "0 0 14px" }}>
             Every numeric claim below is generated directly from clean-HEAD experiment manifests and mapped to{" "}
-            <span className="mono">docs/CLAIMS.md</span>.
+            the manifest-synced Claims Register.
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <a href="#measured" className="btn btn-sm">Evaluation Cards</a>

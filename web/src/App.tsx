@@ -192,18 +192,8 @@ export function App() {
             onOpenEvidence={() => navigate("evidence")}
           />
         )}
-        {view === "docs" && (
-          <DocsPortalPage
-            onOpenPlayground={() => navigate("playground", "home")}
-            onOpenEvidence={() => navigate("evidence")}
-          />
-        )}
-        {view === "playground" && (
-          <CheckCenter
-            initialTab={activeToolTab}
-            onNavigate={(target) => navigate(target)}
-          />
-        )}
+        {view === "docs" && <DocsPortalPage />}
+        {view === "playground" && <CheckCenter initialTab={activeToolTab} />}
         {view === "evidence" && (
           <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
         )}
@@ -220,15 +210,6 @@ export function App() {
         <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
           <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use · Bitcoin only</span>
           <nav aria-label="Footer legal navigation" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <button type="button" className="btn btn-sm" onClick={() => navigate("docs")}>
-              Docs
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => navigate("playground")}>
-              Playground
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => navigate("paper")}>
-              Paper
-            </button>
             <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "privacy")}>
               Privacy Policy (DRAFT)
             </button>
@@ -241,9 +222,6 @@ export function App() {
             <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "takedown")}>
               Takedown &amp; Misuse
             </button>
-            <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
-              GitHub ↗
-            </a>
           </nav>
         </div>
       </footer>

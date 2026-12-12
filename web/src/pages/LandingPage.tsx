@@ -42,9 +42,6 @@ export function LandingPage({ onOpenPlayground, onOpenEvidence }: Props) {
             <button type="button" className="btn" onClick={onOpenEvidence}>
               Full Evidence &amp; Claims →
             </button>
-            <a href={SITE_COPY.githubUrl} target="_blank" rel="noreferrer" className="btn">
-              GitHub ↗
-            </a>
           </div>
         </div>
       </section>
@@ -91,19 +88,11 @@ export function LandingPage({ onOpenPlayground, onOpenEvidence }: Props) {
         </div>
       </section>
 
-      {/* Concise Status & Navigation Footer Card */}
+      {/* Concise Status Card */}
       <section className="section" style={{ borderBottom: 0 }}>
-        <div className="banner banner-warn" style={{ marginBottom: 14 }}>
+        <div className="banner banner-warn">
           <strong>Live Model Status ({claimsData.live_model_status.decision}):</strong>{" "}
           {claimsData.live_model_status.label}
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-          <span className="muted" style={{ fontSize: "0.86rem" }}>
-            Want the Evaluation Cards, step-43 shift chart, negative results, and EvidenceObject schema?
-          </span>
-          <button type="button" className="btn btn-sm" onClick={onOpenEvidence}>
-            Go to Full Evidence &amp; Claims →
-          </button>
         </div>
       </section>
     </div>

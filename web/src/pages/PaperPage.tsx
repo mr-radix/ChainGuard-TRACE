@@ -82,7 +82,7 @@ export function PaperPage() {
       <section id="sec-protocol" className="section">
         <h2 className="section-title">1. Pre-Registered Protocol &amp; Hypotheses</h2>
         <p className="muted">
-          All experiments follow <span className="mono">PROTOCOL.md</span> (v1.0 + Amendments A1–A8): scalers, calibrators, and operating thresholds are fit strictly on training/validation steps; unknown (<span className="mono">-1</span>) labels are excluded from metric computation; stochastic models run across 5 seeds (<span className="mono">[42..46]</span>) with time-block bootstrap 95% intervals.
+          All experiments follow the Evaluation Protocol (v1.0 + Amendments A1–A8): scalers, calibrators, and operating thresholds are fit strictly on training/validation steps; unknown (<span className="mono">-1</span>) labels are excluded from metric computation; stochastic models run across 5 seeds (<span className="mono">[42..46]</span>) with time-block bootstrap 95% intervals.
         </p>
         <div style={{ overflowX: "auto" }}>
           <table>

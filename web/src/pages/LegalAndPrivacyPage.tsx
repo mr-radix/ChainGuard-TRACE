@@ -22,7 +22,7 @@ export function LegalAndPrivacyPage({
   function handleTakedownPreview() {
     if (!takedownId.trim() || !takedownReason.trim()) return;
     setSubmittedNotice(
-      `Draft takedown request prepared locally for identifier "${takedownId.trim()}". Please send this request to the monitored takedown contact once finalized in LAUNCH_CHECKLIST.md.`
+      `Draft takedown request prepared locally for identifier "${takedownId.trim()}". Please send this request to the monitored takedown contact once finalized in the Release Checklist.`
     );
   }
 
@@ -37,7 +37,7 @@ export function LegalAndPrivacyPage({
             Privacy Policy, DPDP Compliance &amp; Terms (DRAFT)
           </h1>
           <p className="muted" style={{ margin: "0 0 14px", maxWidth: 740 }}>
-            All legal notices below are marked <strong>DRAFT</strong> and require formal legal review before public launch (<span className="mono">docs/LAUNCH_CHECKLIST.md</span>). Built to full DPDP Act 2023 / Rules 2025 standards now (core obligations apply from 13 May 2027, subject to Gazette verification).
+            All legal notices below are marked <strong>DRAFT</strong> and require formal legal review before public launch (tracked in the Release Checklist). Built to full DPDP Act 2023 / Rules 2025 standards now (core obligations apply from 13 May 2027, subject to Gazette verification).
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className={`btn btn-sm ${sec === "privacy" ? "btn-primary" : ""}`} onClick={() => setSec("privacy")}>
@@ -158,12 +158,12 @@ export function LegalAndPrivacyPage({
                 <tr>
                   <td>Breach Notification Runbook</td>
                   <td><span className="badge badge-ok">Documented</span></td>
-                  <td><span className="mono">docs/SECURITY.md</span> Section 2</td>
+                  <td>Security Architecture (Section 2)</td>
                 </tr>
                 <tr>
                   <td>Grievance / Takedown Officer Contact</td>
                   <td><span className="badge badge-warn">Placeholder</span></td>
-                  <td>Tracked in <span className="mono">docs/LAUNCH_CHECKLIST.md</span></td>
+                  <td>Tracked in the Release Checklist</td>
                 </tr>
               </tbody>
             </table>

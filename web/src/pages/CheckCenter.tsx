@@ -62,10 +62,8 @@ function resolveInitialTab(fallback: TabId): TabId {
 
 export function CheckCenter({
   initialTab = "home",
-  onNavigate,
 }: {
   initialTab?: TabId;
-  onNavigate?: (view: "docs" | "paper" | "evidence") => void;
 }) {
   const [activeTab, setActiveTab] = useState<TabId>(() => resolveInitialTab(initialTab));
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -99,12 +97,6 @@ export function CheckCenter({
             <button type="button" className="btn btn-sm" onClick={copyShareLink}>
               {copiedLink ? "Link Copied ✓" : "Share View Link"}
             </button>
-          )}
-          {onNavigate && (
-            <>
-              <button type="button" className="btn btn-sm" onClick={() => onNavigate("docs")}>Docs Portal</button>
-              <button type="button" className="btn btn-sm" onClick={() => onNavigate("paper")}>Research Paper</button>
-            </>
           )}
           {username && <span className="badge badge-ok">Signed in: {username}</span>}
         </div>

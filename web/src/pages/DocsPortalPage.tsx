@@ -15,13 +15,7 @@ interface DocPage {
   markdown: string;
 }
 
-export function DocsPortalPage({
-  onOpenPlayground,
-  onOpenEvidence,
-}: {
-  onOpenPlayground: () => void;
-  onOpenEvidence: () => void;
-}) {
+export function DocsPortalPage() {
   const pages = docsIndex.pages as DocPage[];
   const [activeSlug, setActiveSlug] = useState<string>(pages[0]?.slug ?? "00_front_matter");
   const [query, setQuery] = useState<string>("");
@@ -58,11 +52,8 @@ export function DocsPortalPage({
             <h1 style={{ margin: "4px 0 0", fontSize: "1.45rem" }}>ChainGuard-TRACE Documentation</h1>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="no-print">
-            <a href="/downloads/BOOK.md" download className="btn btn-sm">Download BOOK.md</a>
+            <a href="/downloads/BOOK.md" download="chainguard_trace_reference_book.md" className="btn btn-sm">Download Full Reference Book</a>
             <a href="/downloads/CITATION.cff" download className="btn btn-sm">CITATION.cff</a>
-            <button type="button" className="btn btn-sm btn-primary" onClick={onOpenPlayground}>
-              Open Playground
-            </button>
           </div>
         </div>
 
@@ -119,7 +110,7 @@ export function DocsPortalPage({
         {/* Main Document Pane */}
         <article className="card tab-panel-enter" key={activePage.slug}>
           <div className="muted mono" style={{ fontSize: "0.76rem", marginBottom: 8 }}>
-            Docs / {activePage.source_path} · {activePage.version} · {activePage.commit} · Verified {activePage.last_verified}
+            Docs / {activePage.title} · {activePage.version} · {activePage.commit} · Verified {activePage.last_verified}
           </div>
 
           {activePage.headings.length > 1 && (
@@ -141,7 +132,6 @@ export function DocsPortalPage({
               <SafeMarkdown markdown={`**Evidence Footer:** ${activePage.evidence_footer}`} />
             </div>
             <span style={{ display: "flex", gap: 10 }}>
-              <button type="button" className="btn btn-sm" onClick={onOpenEvidence}>Evidence &amp; Claims</button>
               <a href={`${SITE_COPY.githubUrl}/issues`} target="_blank" rel="noreferrer" className="btn btn-sm">
                 Report an Issue ↗
               </a>
