@@ -24,5 +24,9 @@ All automated engineering checks on `release/readiness` are complete. The items 
 - [ ] **Remove `"DEMO, NOT LAUNCHED"` banner** only after all items above are signed off.
 
 ## 3. Before Paper / Preprint Submission (Target T3)
+- [ ] **Author details & affiliations:** Replace placeholders in `paper/main.tex`, `paper/main.md`, and `paper/CITATION.cff` with final author names, affiliations, ORCID, and competing-interests statement.
+- [ ] **AI-assistance disclosure:** Complete the AI-assistance disclosure section truthfully per target venue policy.
+- [ ] **Literature verification:** Verify and complete optional references in `docs/paper/LITERATURE_TO_VERIFY.md` before adding any citations beyond the verified `paper/refs.bib` set.
+- [ ] **Venue selection & PDF build:** Select venue template (if applicable) and compile `paper/main.tex` to PDF using `pdflatex` + `bibtex` (see `paper/README_BUILD.md`; `pdflatex`/`pandoc` were unavailable offline).
 - [ ] **Ethics & disclosure review:** Confirm `docs/ETHICS_AND_RELEASE.md` and `D-26` Elliptic leakage caveats are accurately stated in the camera-ready PDF.
 - [ ] **Repository release tag:** Tag `v0.1.1-trace` on the cleaned public repository.

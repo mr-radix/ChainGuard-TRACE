@@ -580,9 +580,15 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         req_id = str(uuid.uuid4())
-        if self.path in ("/", "/dashboard", "/robots.txt", "/sitemap.xml", "/social-card.svg") or self.path.startswith("/assets/"):
+        req_path = self.path.split("?", 1)[0]
+        spa_routes = ("/", "/dashboard", "/docs", "/playground", "/paper", "/evidence", "/legal")
+        if (
+            req_path in spa_routes
+            or req_path in ("/robots.txt", "/sitemap.xml", "/social-card.svg")
+            or req_path.startswith(("/assets/", "/downloads/"))
+        ):
             dist_root = Path("web/dist").resolve()
-            rel = "index.html" if self.path in ("/", "/dashboard") else self.path.lstrip("/")
+            rel = "index.html" if req_path in spa_routes else req_path.lstrip("/")
             candidate = (dist_root / rel).resolve()
             if candidate.is_relative_to(dist_root) and candidate.is_file():
                 ctype = (
@@ -591,6 +597,8 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                     else "text/css; charset=utf-8" if candidate.suffix == ".css"
                     else "image/svg+xml" if candidate.suffix == ".svg"
                     else "application/xml" if candidate.suffix == ".xml"
+                    else "application/pdf" if candidate.suffix == ".pdf"
+                    else "text/markdown; charset=utf-8" if candidate.suffix == ".md"
                     else "text/plain; charset=utf-8"
                 )
                 body = candidate.read_bytes()
@@ -604,7 +612,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             dash_path = Path("dashboard/index.html")
-            if self.path in ("/", "/dashboard") and dash_path.is_file():
+            if req_path in ("/", "/dashboard") and dash_path.is_file():
                 html = dash_path.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")

@@ -2,16 +2,34 @@ import { useEffect, useState } from "react";
 import { NetworkBackdrop } from "./components/NetworkBackdrop";
 import { SITE_COPY } from "./content/copy";
 import { CheckCenter, type TabId } from "./pages/CheckCenter";
+import { DocsPortalPage } from "./pages/DocsPortalPage";
 import { EvidenceAndClaimsPage } from "./pages/EvidenceAndClaimsPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LegalAndPrivacyPage, type LegalSection } from "./pages/LegalAndPrivacyPage";
 import { PaperPage } from "./pages/PaperPage";
 
-type View = "landing" | "playground" | "evidence" | "paper" | "legal";
+type View = "landing" | "docs" | "playground" | "evidence" | "paper" | "legal";
+
+function viewFromPath(pathname: string): View {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  if (p === "/docs") return "docs";
+  if (p === "/playground") return "playground";
+  if (p === "/evidence") return "evidence";
+  if (p === "/paper") return "paper";
+  if (p === "/legal") return "legal";
+  return "landing";
+}
+
+function pathForView(v: View): string {
+  if (v === "landing") return "/";
+  return `/${v}`;
+}
 
 export function App() {
-  const [view, setView] = useState<View>("landing");
-  const [activeToolTab, setActiveToolTab] = useState<TabId>("benchmark");
+  const [view, setView] = useState<View>(() =>
+    typeof window !== "undefined" ? viewFromPath(window.location.pathname) : "landing",
+  );
+  const [activeToolTab, setActiveToolTab] = useState<TabId>("home");
   const [legalSection, setLegalSection] = useState<LegalSection>("privacy");
   const [scrollPct, setScrollPct] = useState<number>(0);
   const [lightMode, setLightMode] = useState<boolean>(() => {
@@ -21,6 +39,14 @@ export function App() {
       return true;
     }
   });
+
+  useEffect(() => {
+    const onPopState = () => {
+      setView(viewFromPath(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -48,6 +74,14 @@ export function App() {
     if (tab) setActiveToolTab(tab);
     if (legal) setLegalSection(legal);
     setView(next);
+    if (typeof window !== "undefined") {
+      const targetPath = pathForView(next);
+      const search = next === "playground" && tab ? `?tab=${encodeURIComponent(tab)}` : "";
+      const nextUrl = `${targetPath}${search}`;
+      if (window.location.pathname + window.location.search !== nextUrl) {
+        window.history.pushState({}, "", nextUrl);
+      }
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -89,6 +123,13 @@ export function App() {
               onClick={() => navigate("landing")}
             >
               Overview
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${view === "docs" ? "btn-primary" : ""}`}
+              onClick={() => navigate("docs")}
+            >
+              Docs
             </button>
             <button
               type="button"
@@ -151,7 +192,18 @@ export function App() {
             onOpenEvidence={() => navigate("evidence")}
           />
         )}
-        {view === "playground" && <CheckCenter initialTab={activeToolTab} />}
+        {view === "docs" && (
+          <DocsPortalPage
+            onOpenPlayground={() => navigate("playground", "home")}
+            onOpenEvidence={() => navigate("evidence")}
+          />
+        )}
+        {view === "playground" && (
+          <CheckCenter
+            initialTab={activeToolTab}
+            onNavigate={(target) => navigate(target)}
+          />
+        )}
         {view === "evidence" && (
           <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
         )}
@@ -168,6 +220,15 @@ export function App() {
         <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
           <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use · Bitcoin only</span>
           <nav aria-label="Footer legal navigation" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("docs")}>
+              Docs
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("playground")}>
+              Playground
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => navigate("paper")}>
+              Paper
+            </button>
             <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "privacy")}>
               Privacy Policy (DRAFT)
             </button>

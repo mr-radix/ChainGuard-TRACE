@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use ChainGuard-TRACE in research, please cite it as below."
+title: "ChainGuard-TRACE: Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models"
+version: "0.1.1-trace"
+date-released: "2026-12-12"
+url: "https://github.com/mr-radix/ChainGuard-TRACE"
+license: "NOASSERTION"
+authors:
+  - name: "ChainGuard-TRACE Contributors (see repository)"

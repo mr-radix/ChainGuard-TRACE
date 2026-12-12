@@ -45,6 +45,10 @@ export function PaperPage() {
             <button type="button" className="btn btn-sm" onClick={copyBibtex}>
               {copiedBib ? "Copied BibTeX ✓" : "Copy BibTeX"}
             </button>
+            <a href="/downloads/main.tex" download="chainguard_trace_paper.tex" className="btn btn-sm">Download LaTeX</a>
+            <a href="/downloads/main.md" download="chainguard_trace_paper.md" className="btn btn-sm">Download Markdown</a>
+            <a href="/downloads/refs.bib" download="refs.bib" className="btn btn-sm">BibTeX (.bib)</a>
+            <a href="/downloads/CITATION.cff" download="CITATION.cff" className="btn btn-sm">CITATION.cff</a>
             <a href="#sec-abstract" className="btn btn-sm">Abstract</a>
             <a href="#sec-protocol" className="btn btn-sm">1. Protocol</a>
             <a href="#sec-datasets" className="btn btn-sm">2. Datasets</a>
@@ -53,6 +57,13 @@ export function PaperPage() {
             <a href="#sec-reporting" className="btn btn-sm">5. Reporting</a>
             <a href="#sec-limitations" className="btn btn-sm">6. Limitations</a>
             <a href="#sec-references" className="btn btn-sm">7. References</a>
+          </div>
+          <div className="panel" style={{ borderLeft: "4px solid var(--warn)", marginTop: 10, fontSize: "0.86rem" }}>
+            <strong>Negative Results Summary Box:</strong>
+            {" "}Static GraphSAGE (AP 0.4235 ± 0.0365) and hybrid temporal gating (AP 0.5248 ± 0.0533, 0/4 rolling windows) did not outperform the tuned tabular XGBoost baseline (AP 0.6744 engineered) (H1/H2 not supported).
+            {" "}Drift detection did not fire before the step-43 collapse (0.8870 → 0.0387; H3 negative).
+            {" "}Heuristic baselines measured 0.0000 precision and 0.0000 recall on Elliptic++ test 40–49 (E11).
+            {" "}BitcoinHeist (Engine W) decayed to near base rate (PR-AUC 0.0318 vs 0.0256 base rate).
           </div>
         </div>
       </section>

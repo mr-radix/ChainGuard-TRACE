@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\title{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}
+\author{ChainGuard-TRACE Contributors \\ \small{Placeholder for author names, affiliations, and ORCID prior to submission}}
+\date{2026-12-12 (Version v0.1.1-trace, Commit 4b09f87)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Automated Bitcoin transaction-graph risk models frequently report optimistic cross-validation metrics without testing temporal generalization, probability calibration, selective abstention, or claim grounding. We introduce ChainGuard-TRACE, a pre-registered evaluation, calibration, and abstention protocol evaluated across Elliptic, Elliptic++ (private research use), and BitcoinHeist. Under chronological splits (train 1--34, validation 35--39, test 40--49) with documented feature-level leakage caveats (block 575,059 address aggregates and train/test address overlap), tuned tabular XGBoost (AP 0.6744 engineered, 0.6719 native) outperforms static GraphSAGE (AP 0.4235 +/- 0.0365, H1 refuted) and temporal hybrid gating (AP 0.5248 +/- 0.0533, H2 not supported on 0/4 rolling windows). Pre-shift XGBoost AP (0.8870) collapses to 0.0387 after step 43 without early feature-mean drift alerts (H3 negative), and standalone degree heuristics measure 0.0000 precision and 0.0000 recall. Validation-fitted Platt scaling reduces ECE from 0.0479 to 0.0242 (Isotonic 0.0183), abstention lowers selective risk at 0.50 coverage (0.0073 vs 0.0281), and deterministic verification reduces unsupported LLM claims from 1.0000 (S1) and 0.9056 (S2) to 0.0000 (S3).
+\end{abstract}
+
+\section{Introduction}
+Forensic risk-lead tools on Bitcoin UTXO graphs must produce calibrated probabilities, abstain when evidence is insufficient, and degrade transparently under distribution shift. Crucially, model outputs are investigative leads for human review, never findings of fact or identity/guilt attributions.
+
+\section{Related Work}
+We ground our benchmarks in Weber et al.~\cite{weber2019anti} (Elliptic), Elmougy and Liu~\cite{elmougy2023demystifying} (Elliptic++), Bellei et al.~\cite{bellei2024elliptic2} (Elliptic2 context), Akcora et al.~\cite{akcora2020bitcoinheist} (BitcoinHeist), GraphSAGE~\cite{hamilton2017inductive}, XGBoost~\cite{chen2016xgboost}, and Safar et al.~\cite{safar2026opacity} (DFRWS USA 2026 opacity and leakage audit). Additional literature awaiting author verification is tracked in \texttt{docs/paper/LITERATURE\_TO\_VERIFY.md}.
+
+\section{Data and Leakage Audit}
+Elliptic contains 203,769 transactions across 49 time steps (2016-01 to 2017-10, mostly pre-SegWit). Per Safar et al.~\cite{safar2026opacity}, local features include address-level aggregates computed at block 575,059 and train/test splits share addresses. Elliptic++ is restricted to private local research (`Decision D-27`). BitcoinHeist (Engine W) decayed to PR-AUC 0.0318 vs 0.0256 base rate on 2016--2017 held-out data.
+
+\section{Evaluation Protocol}
+Fixed chronological split (train 1--34, val 35--39, test 40--49), rolling windows $w_1..w_4$, validation-only fitting of scalers/calibrators/thresholds, exclusion of unknown (-1) labels, 5 seeds ($[42..46]$), and time-block bootstrap 95\% CIs (\texttt{PROTOCOL.md} Amendments A1--A8).
+
+\section{Methods}
+Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, GraphSAGE, GAT), \texttt{HybridGatedModel}, Platt/Isotonic/Temperature calibration, \texttt{AbstentionPolicy}, \texttt{FeatureDriftDetector} + \texttt{ScoreDriftDetector}, \texttt{StateAwareFusion}, \texttt{LocalPerturbationExplainer}, 6 structural heuristics, \texttt{EvidenceObject} v1.1.0, and deterministic \texttt{verify\_report}.
+
+\section{Experiments and Results}
+\begin{table}[h]
+\centering
+\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit 4b09f87.}
+\input{tables/results_summary.tex}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/step43_shift.png}
+\caption{Per-step XGBoost AP across Elliptic test steps 40--49 showing collapse after step 43. Evidence: phase2\_baselines/manifest.json.}
+\end{figure}
+
+Calibration (E7): Platt ECE 0.0242, Isotonic 0.0183, raw 0.0479. Fusion (E9): F1 0.7193, ECE 0.0174. Explainability (E10, $n=100$): XGBoost deletion gap +0.8030 vs random, +0.0988 vs global. Robustness (E15): clean AP 0.6710 degrades to 0.2237 at 50\% missing attributes. Grounded reporting (E14, $n=30$, 2 local LLM families): unsupported rate drops from 1.0000 (S1) and 0.9056 (S2) to 0.0000 (S3).
+
+\section{Hypotheses Table (H1--H6)}
+H1 (Negative), H2 (Not Supported), H3 (Negative), H4 (Supported at 0.50 cov / Inconclusive at 0.9874 cov), H5 (Supported for XGBoost), H6 (Supported).
+
+\section{System Description}
+SHA-256 allowlisted API (\texttt{api/server.py}), public playground, documentation portal, and disabled Live Model (\texttt{Decision D-25}).
+
+\section{Discussion}
+Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats underscore the need for point-in-time raw chain benchmarks.
+
+\section{Limitations}
+Feature-level leakage caveats, 2016--2017 pre-SegWit era, step-43 collapse, unverified provider labels, unvalidated heuristics, and disabled live 2026 scoring.
+
+\section{Ethics and Responsible Release}
+Research-only non-commercial scope; zero attribution/ownership/guilt claims; takedown process documented.
+
+\section{Data and Code Availability}
+Code released under Non-Commercial Personal \& Educational Use License; raw datasets and trained weights withheld pending permissions.
+
+\section{Reproducibility, Acknowledgements, and Placeholders}
+All results trace to clean-HEAD manifests (\texttt{dirty=false}). Acknowledgements, funding, competing interests, CRediT roles, and AI-assistance disclosure are placeholders to be completed by the human author prior to submission.
+
+\appendix
+\section{Split Definitions and Manifests}
+See \texttt{configs/splits/elliptic\_splits.json} and \texttt{docs/readiness/EVIDENCE\_INDEX.md}.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
