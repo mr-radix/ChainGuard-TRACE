@@ -1,0 +1,18 @@
+=== B10: DPDP & PRIVACY FILES ===
+docs/DPDP_COMPLIANCE_MAP.md exists= False
+docs/PRIVACY_DRAFT.md exists= True
+docs/TERMS_DRAFT.md exists= True
+
+=== B11: WORKING TREE LICENCE / NOTICE ===
+LICENSE exists= True
+NOTICE exists= False
+DATA_LICENSES.md exists= False
+docs/DATA_LICENSES.md exists= False
+
+=== B12: DOCS LINKS & DOCKERFILE ===
+README.md exists= True
+docs/DEPLOY.md exists= True
+docs/SECURITY.md exists= True
+docs/WEBSITE_ARCHITECTURE.md exists= True
+deployment/Dockerfile.web exists= True
+docker-compose.yml exists= True

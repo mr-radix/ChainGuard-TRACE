@@ -1,0 +1,31 @@
+=== B3: BANNED WORD & CAVEAT SCAN ===
+FILE README.md: 3 matches -> [('\\bleakage-free\\b', 'Leakage-free', 'ly (`research/engine_w/`)** | Leakage-free temporal eval (`2016–2017`) y'), ('\\bverified\\b', 'Verified', '`pytest`, `ruff`, `mypy`)** | Verified via `.venv/bin/pytest -q`, `r'), ('\\bverified\\b', 'verified', '` | List allowlisted, SHA-256 verified models | | `POST` | `/v1/scor')]
+FILE PROTOCOL.md: 1 matches -> [('\\bleakage-free\\b', 'leakage-free', 'lliptic result may be called "leakage-free"**; describe all Elliptic eva')]
+FILE docs/CLAIMS.md: 5 matches -> [('\\bcourt-ready\\b', 'court-ready', '|---| | "enterprise-grade" / "court-ready" / "immediate asset freeze / '), ('\\benterprise-grade\\b', 'enterprise-grade', 'idence | |---|---|---|---| | "enterprise-grade" / "court-ready" / "immediate'), ('\\basset freeze\\b', 'asset freeze', ' / "court-ready" / "immediate asset freeze / FIU escalation" | `README.m')]
+FILE docs/MODEL_CARD_elliptic_trace.md: 1 matches -> [('\\bleakage-free\\b', 'leakage-free', 're-level leakage caveats, not leakage-free. - **Step-43 Distribution Shi')]
+FILE web/src/App.tsx: 0 matches
+FILE web/src/main.tsx: 0 matches
+FILE web/src/types/evidence.ts: 0 matches
+FILE web/src/content/copy.ts: 1 matches -> [('\\bverified\\b', 'verified', ' drift.",     "3. Run SHA-256 verified tabular model + validation-fi')]
+FILE web/src/components/EvaluationCard.tsx: 0 matches
+FILE web/src/components/ReliabilityBanner.tsx: 0 matches
+FILE web/src/components/AttributionBanner.tsx: 0 matches
+FILE web/src/components/EvidenceView.tsx: 0 matches
+FILE web/src/components/PerStepShiftChart.tsx: 0 matches
+FILE web/src/components/NetworkBackdrop.tsx: 0 matches
+FILE web/src/components/AnimatedNumber.tsx: 0 matches
+FILE web/src/components/InteractiveGraphView.tsx: 0 matches
+FILE web/src/pages/LandingPage.tsx: 0 matches
+FILE web/src/pages/CheckCenter.tsx: 0 matches
+FILE web/src/pages/EvidenceAndClaimsPage.tsx: 0 matches
+FILE web/src/pages/PaperPage.tsx: 0 matches
+FILE web/src/pages/LegalAndPrivacyPage.tsx: 0 matches
+FILE web/src/hooks/useRevealOnScroll.ts: 0 matches
+FILE web/src/pages/tabs/BenchmarkExplorerTab.tsx: 0 matches
+FILE web/src/pages/tabs/ModelLabTab.tsx: 0 matches
+FILE web/src/pages/tabs/RowUploadTab.tsx: 0 matches
+FILE web/src/pages/tabs/HeuristicsLabTab.tsx: 0 matches
+FILE web/src/pages/tabs/LiveCheckTab.tsx: 0 matches
+FILE web/src/pages/tabs/MethodologyTab.tsx: 0 matches
+FILE web/src/pages/tabs/AccountTab.tsx: 0 matches
+FILE web/src/pages/tabs/GraphUploadTab.tsx: 1 matches -> [('\\bverified\\b', 'verified', '(bidirectional edges, SHA-256 verified <span className="mono">weight')]

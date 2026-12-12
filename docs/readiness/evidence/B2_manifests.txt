@@ -1,0 +1,8 @@
+=== B2: CLEAN-HEAD MANIFEST AUDIT ===
+experiments/phase2_baselines/manifest.json: commit=f1d70fad dirty=False seeds=[42, 43, 44, 45, 46] split=None
+experiments/phase3_graph_temporal/manifest.json: commit=9b68ebaf dirty=False seeds=[42, 43, 44, 45, 46] split=fixed_chronological
+experiments/phase4_reliability/manifest.json: commit=249cd6be dirty=False seeds=[42] split=fixed_chronological
+experiments/phase5_explain_actors/manifest.json: commit=a8eb296a dirty=False seeds=[42, 43, 44, 45, 46] split=fixed_chronological
+experiments/phase6_reporting/manifest.json: commit=80cb9c33 dirty=False seeds=None split=fixed_chronological
+experiments/phase7_robustness/manifest.json: commit=ce5c78be dirty=False seeds=None split=None
+champion_metadata: ce5c78be dirty= False
