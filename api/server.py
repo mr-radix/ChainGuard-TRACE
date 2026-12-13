@@ -1018,6 +1018,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8090, state: TraceService
 
 
 if __name__ == "__main__":
+    from src.chainguard_trace.ops.launch_guards import enforce_launch_guards
+
+    enforce_launch_guards()
     cfg_path = Path("configs/serving/serving.json")
     cfg = json.loads(cfg_path.read_text()) if cfg_path.is_file() else {}
     srv = create_server(
