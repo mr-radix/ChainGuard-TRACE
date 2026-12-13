@@ -153,11 +153,45 @@ class BookPDFBuilder:
         self.fig_entries: list[tuple[str, int]] = []
         self.tbl_entries: list[tuple[str, int]] = []
         self.page_num = 0
+        self.total_pages = 0
         self.fig: Any = None
         self.ax: Any = None
         self.y = 0.0
         self.pdf: PdfPages | None = None
         self.collect_only = True
+
+    def _draw_constellation_backdrop(self, alpha_scale: float = 1.0) -> None:
+        """Draw the subtle network constellation + glowing black hole accretion ring in top-right."""
+        # Network constellation nodes & edges (top-center to top-right)
+        nodes = [
+            (36, 134), (44, 137), (52, 132), (61, 136), (70, 138), (79, 133),
+            (41, 125), (50, 122), (59, 126), (68, 123), (76, 127), (86, 129),
+            (48, 114), (58, 116), (67, 113), (94, 136), (92, 120),
+        ]
+        edges = [
+            (0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 6), (1, 6), (2, 7),
+            (2, 8), (3, 8), (4, 9), (5, 10), (5, 11), (6, 7), (7, 8), (8, 9),
+            (9, 10), (10, 11), (6, 12), (7, 12), (7, 13), (8, 13), (8, 14),
+            (9, 14), (4, 15), (5, 15), (11, 16), (10, 16),
+        ]
+        for a, b in edges:
+            x1, y1 = nodes[a]
+            x2, y2 = nodes[b]
+            self.ax.plot([x1, x2], [y1, y2], color=BORDER, linewidth=0.55, alpha=0.42 * alpha_scale)
+        for idx, (nx, ny) in enumerate(nodes):
+            col = SAND if idx in (2, 8, 10, 15) else SILVER
+            self.ax.scatter([nx], [ny], s=7.0 if col == SAND else 4.5, color=col, alpha=0.55 * alpha_scale, zorder=2)
+
+        # Tilted black hole + accretion rings (right side)
+        bx, by = 81.5, 114.5
+        from matplotlib.patches import Circle, Ellipse
+        for ew, eh, lw, col, al in [
+            (36, 11.5, 1.5, SAND, 0.28 * alpha_scale),
+            (31, 9.5, 1.2, INK, 0.40 * alpha_scale),
+            (25, 7.6, 1.0, SILVER, 0.30 * alpha_scale),
+        ]:
+            self.ax.add_patch(Ellipse((bx, by), width=ew, height=eh, angle=19, facecolor="none", edgecolor=col, linewidth=lw, alpha=al))
+        self.ax.add_patch(Circle((bx, by), 7.2, facecolor="#050507", edgecolor=INK, linewidth=1.2, alpha=0.85 * alpha_scale))
 
     def _new_page(self, is_cover: bool = False) -> None:
         if self.fig is not None and not self.collect_only and self.pdf is not None:
@@ -173,13 +207,19 @@ class BookPDFBuilder:
         self.ax.axis("off")
 
         if not is_cover:
-            self.ax.text(8, 134.8, "CHAINGUARD-TRACE  //  COMPLETE TECHNICAL DOCUMENTATION", color=MUTED, fontsize=7.4, family="monospace", fontweight="bold")
-            self.ax.text(92, 134.8, f"v0.1.1-trace  ({self.facts['head']})", color=SAND, fontsize=7.4, family="monospace", ha="right")
-            self.ax.plot([8, 92], [133.2, 133.2], color=BORDER, linewidth=0.7)
-            self.ax.plot([8, 92], [7.2, 7.2], color=BORDER, linewidth=0.7)
-            self.ax.text(8, 4.8, "Free Non-Commercial Research Demo  |  Bitcoin Only  |  Author: Mr Radix", color=MUTED, fontsize=7.2, family="sans-serif")
-            self.ax.text(92, 4.8, f"Page {self.page_num}", color=SILVER, fontsize=7.4, family="monospace", ha="right")
-            self.y = 128.5
+            self._draw_constellation_backdrop(alpha_scale=0.35)
+            draw_emblem(self.ax, 9.6, 134.8, 3.2, theme="dark", stamp=False)
+            self.ax.text(12.2, 134.5, "CHAINGUARD", color=INK, fontsize=8.0, fontweight="bold", family="sans-serif")
+            self.ax.add_patch(FancyBboxPatch((25.8, 133.4), 7.4, 2.6, boxstyle="round,pad=0.1,rounding_size=0.8", fc=SURFACE, ec=SAND, lw=0.7))
+            self.ax.text(29.5, 134.6, "TRACE", color=SAND, fontsize=6.4, fontweight="bold", family="monospace", ha="center", va="center")
+            self.ax.text(92, 134.6, f"DOC REF  CG-TRACE-v0.1.1 ({self.facts['head']})", color=MUTED, fontsize=7.0, family="monospace", ha="right")
+            self.ax.plot([8, 92], [131.8, 131.8], color=BORDER, linewidth=0.55)
+            # Footer
+            self.ax.plot([8, 92], [7.2, 7.2], color=BORDER, linewidth=0.55)
+            self.ax.text(8, 4.8, "ChainGuard-TRACE · Complete Technical Documentation · Author: Mr Radix", color=MUTED, fontsize=7.1, family="sans-serif")
+            pg_lbl = f"Page {self.page_num} of {self.total_pages}" if self.total_pages else f"Page {self.page_num}"
+            self.ax.text(92, 4.8, pg_lbl, color=SILVER, fontsize=7.2, family="monospace", ha="right")
+            self.y = 127.5
         else:
             self.y = 125.0
 
@@ -189,48 +229,63 @@ class BookPDFBuilder:
 
     def add_cover(self) -> None:
         self._new_page(is_cover=True)
-        self.ax.add_patch(FancyBboxPatch((5, 5), 90, 130, boxstyle="round,pad=0,rounding_size=1.8", fc=BG_ALT, ec=BORDER, lw=1.2))
-        self.ax.plot([10, 90], [108, 108], color=SAND, linewidth=1.1, alpha=0.8)
+        self._draw_constellation_backdrop(alpha_scale=1.0)
+        # Top brand bar matching reference PDF
+        draw_emblem(self.ax, 11.0, 131.5, 5.6, theme="dark", stamp=False)
+        self.ax.text(15.5, 130.9, "CHAINGUARD", color=INK, fontsize=13.5, fontweight="bold", family="sans-serif")
+        self.ax.add_patch(FancyBboxPatch((35.5, 129.6), 9.6, 3.6, boxstyle="round,pad=0.1,rounding_size=1.2", fc=SURFACE, ec=SAND, lw=0.9))
+        self.ax.text(40.3, 131.4, "TRACE", color=SAND, fontsize=8.0, fontweight="bold", family="monospace", ha="center", va="center")
+        self.ax.text(92, 131.2, f"DOC REF  CG-TRACE-v0.1.1", color=MUTED, fontsize=7.8, family="monospace", ha="right")
 
-        draw_emblem(self.ax, 50, 119, 16, theme="dark", stamp=False)
-        self.ax.text(50, 101.5, "CHAINGUARD-TRACE", color=INK, fontsize=24, fontweight="bold", ha="center", family="sans-serif")
-        self.ax.text(50, 95.5, "Complete Book-Style Technical & Research Documentation", color=SAND, fontsize=12.2, ha="center", family="sans-serif")
+        # Title block (left-aligned editorial style)
+        self.ax.text(8, 120.5, "COMPLETE TECHNICAL DOSSIER  ·  RESEARCH & ENGINEERING", color=SAND, fontsize=8.0, family="monospace", fontweight="bold")
+        self.ax.text(8, 114.0, "ChainGuard-TRACE:\nFull Project Documentation", color=INK, fontsize=23.5, fontweight="bold", va="top", linespacing=1.18, family="sans-serif")
         self.ax.text(
-            50, 89.5,
-            "End-to-End Architecture, Data Provenance, Leakage-Aware Evaluation,\n"
-            "Reliability Layer, Module Walkthroughs, API, Security & Operations",
-            color=SILVER, fontsize=9.6, ha="center", va="top", family="sans-serif", linespacing=1.45,
+            8, 99.5,
+            "A comprehensive book-style reference covering leakage-aware temporal evaluation,\n"
+            "calibration, abstention, architecture, module walkthroughs, API, security & operations.",
+            color=SILVER, fontsize=9.2, va="top", linespacing=1.45, family="sans-serif",
         )
 
-        self.ax.add_patch(FancyBboxPatch((11, 52), 78, 26, boxstyle="round,pad=0.3,rounding_size=1.2", fc=SURFACE, ec=BORDER, lw=1.0))
-        meta_rows = [
-            ("Author", "Mr Radix"),
-            ("Version / Commit", f"v0.1.1-trace  ({self.facts['head']})"),
-            ("Date", "2026-12-13"),
-            ("Scope", "Bitcoin Benchmark Research Demo (Elliptic, Elliptic++, BitcoinHeist)"),
-            ("Licence", "Non-Commercial Personal & Educational Use License (Source-Available)"),
-            ("Status", "Free Non-Commercial Demo — Live ML Disabled (D-25)"),
+        # 2x2 Rounded Metadata Grid matching reference PDF
+        cards = [
+            (8, 80, "VERSION", f"v0.1.1-trace ({self.facts['head']})"),
+            (51, 80, "AUTHOR", "Mr Radix"),
+            (8, 67, "CLASSIFICATION", "Non-Commercial Bitcoin Risk Research Demo"),
+            (51, 67, "DATE OF ISSUE", "2026-12-13"),
         ]
-        yy = 74.0
-        for k, v in meta_rows:
-            self.ax.text(14, yy, k.upper(), color=SAND, fontsize=7.6, family="monospace", fontweight="bold")
-            self.ax.text(36, yy, v, color=INK, fontsize=8.2, family="sans-serif")
-            yy -= 3.8
+        for cx, cy, lbl, val in cards:
+            self.ax.add_patch(FancyBboxPatch((cx, cy), 41, 10.5, boxstyle="round,pad=0.2,rounding_size=1.2", fc=BG_ALT, ec=BORDER, lw=0.8))
+            self.ax.text(cx + 2.5, cy + 7.2, lbl, color=MUTED, fontsize=7.2, family="monospace", fontweight="bold")
+            self.ax.text(cx + 2.5, cy + 3.2, val, color=INK, fontsize=8.8, family="sans-serif")
 
-        self.ax.text(50, 44.5, "SYSTEM CAPABILITIES & TOOLS", color=MUTED, fontsize=8.0, family="monospace", ha="center", fontweight="bold")
-        tool_ids = ["benchmark", "model-lab", "break-it", "rows", "heuristics", "live", "api-sandbox", "methodology"]
-        xs = [15 + i * 10 for i in range(len(tool_ids))]
-        for x_pos, tid in zip(xs, tool_ids):
-            draw_tool_icon(self.ax, x_pos, 37.5, 6.2, tid)
-
-        self.ax.add_patch(FancyBboxPatch((12, 12), 76, 17, boxstyle="round,pad=0.3,rounding_size=1.0", fc="#1a1518", ec=ROSE, lw=1.0))
-        self.ax.text(15, 25.2, "STANDING NON-CLAIMS", color=ROSE, fontsize=8.2, family="monospace", fontweight="bold")
-        nonclaims = (
-            "1. Outputs are probabilistic investigative leads for human review, never findings of fact.\n"
-            "2. Dataset labels are provider annotations, not ground truth about legal guilt or identity.\n"
-            "3. Only Bitcoin on listed historical benchmarks is validated; live ML scoring is disabled."
+        # 1. Purpose
+        self.ax.text(8, 60.0, "1. PURPOSE", color=INK, fontsize=8.6, family="monospace", fontweight="bold")
+        self.ax.text(
+            8, 56.5,
+            "ChainGuard-TRACE is a research demonstration for Bitcoin transaction risk. Its emblem joins a black hole\n"
+            "core (risk gravity), spiral arms (temporal flow) and network nodes (the Bitcoin graph). This book documents\n"
+            "the full system end-to-end across 14 technical chapters and 4 appendices.",
+            color=SILVER, fontsize=8.6, va="top", linespacing=1.45, family="sans-serif",
         )
-        self.ax.text(15, 22.0, nonclaims, color=SILVER, fontsize=7.9, va="top", linespacing=1.4, family="sans-serif")
+
+        # 2. Standing Non-Claims (I, II, III rounded cards)
+        self.ax.text(8, 44.5, "2. STANDING NON-CLAIMS", color=INK, fontsize=8.6, family="monospace", fontweight="bold")
+        for idx, (num, txt) in enumerate([
+            ("I", "Outputs are calibrated investigative leads for human review."),
+            ("II", "Outputs are never findings of fact."),
+            ("III", "Outputs are never findings of identity, ownership, or legal guilt."),
+        ]):
+            ry = 36.0 - idx * 8.2
+            self.ax.add_patch(FancyBboxPatch((8, ry), 84, 6.4, boxstyle="round,pad=0.1,rounding_size=1.0", fc=BG_ALT, ec=BORDER, lw=0.75))
+            self.ax.text(10.8, ry + 3.2, num, color=SAND, fontsize=10.5, family="serif", fontweight="bold", va="center")
+            self.ax.text(16.0, ry + 3.2, txt, color=INK, fontsize=8.8, family="sans-serif", va="center")
+
+        # Footer & Stamp
+        self.ax.plot([8, 92], [7.2, 7.2], color=BORDER, linewidth=0.55)
+        self.ax.text(8, 4.8, "ChainGuard-TRACE · Complete Technical Documentation · Author: Mr Radix", color=MUTED, fontsize=7.2, family="sans-serif")
+        pg_lbl = f"Page 1 of {self.total_pages}" if self.total_pages else "Page 1"
+        self.ax.text(92, 4.8, pg_lbl, color=SILVER, fontsize=7.2, family="monospace", ha="right")
 
     def add_toc_and_lists(self, toc: list[tuple[int, str, int]], figs: list[tuple[str, int]], tbls: list[tuple[str, int]]) -> None:
         self._new_page()
@@ -387,7 +442,7 @@ class BookPDFBuilder:
             xx = 9.0
             for cell, cw in zip(row, col_widths):
                 c_txt = str(cell).replace("\n", " ")
-                max_chars = max(8, int(cw * 1.95))
+                max_chars = max(8, int(cw * 1.32))
                 if len(c_txt) > max_chars:
                     c_txt = c_txt[: max_chars - 1] + "…"
                 self.ax.text(xx, self.y - 2.2, c_txt, color=SILVER, fontsize=7.2, family="sans-serif")
@@ -743,6 +798,7 @@ class BookPDFBuilder:
             saved_toc = list(self.toc_entries)
             saved_figs = list(self.fig_entries)
             saved_tbls = list(self.tbl_entries)
+            self.total_pages = self.page_num
 
         # Pass 3: render final PDF with exact page numbers
         OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
