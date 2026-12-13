@@ -15,6 +15,7 @@ from xgboost import XGBClassifier
 
 from api.artifact_loader import VerifiedArtifactLoader
 from api.routes_public import handle_public_get, handle_public_post
+from api.validation import parse_json_strict, validate_route_payload
 from src.chainguard_trace import __version__ as CODE_VERSION
 from src.chainguard_trace.evidence.builder import build_evidence_object
 from src.chainguard_trace.explain.explainer import LocalPerturbationExplainer
@@ -264,12 +265,14 @@ class TraceArtifactRuntime:
             raise ValueError("Row batch must contain between 1 and 50 rows.")
         results: list[dict[str, Any]] = []
         ood_cutoff = max(self.drift_threshold * 1.5, 2.5)
+        allowed_row_keys = frozenset(self.feature_cols) | {"row_id", "txId"}
         for idx, row in enumerate(rows):
             if not isinstance(row, dict):
                 raise TypeError(f"Row {idx} must be an object.")
-            forbidden = {"score", "risk", "calibrated_risk", "label", "decision"} & set(row.keys())
-            if forbidden:
-                raise ValueError(f"Row {idx} contains forbidden score/label keys: {sorted(forbidden)}")
+            unexpected_row = sorted(set(row.keys()) - allowed_row_keys)
+            if unexpected_row:
+                safe_bad = [str(k)[:32] for k in unexpected_row[:5]]
+                raise ValueError(f"Row {idx} contains unexpected or forbidden keys: {safe_bad}")
             vec = np.empty(len(self.feature_cols), dtype=np.float32)
             missing = 0
             for ci, col in enumerate(self.feature_cols):
@@ -781,13 +784,18 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            payload = parse_json_strict(self.rfile.read(length))
         except (json.JSONDecodeError, UnicodeDecodeError):
             self._send_json({"status": "error", "error_code": "invalid_json", "request_id": req_id}, status=400, req_id=req_id)
             return
+        except (ValueError, TypeError) as exc:
+            self._send_json({"status": "error", "error_code": "invalid_payload", "message": str(exc), "request_id": req_id}, status=422, req_id=req_id)
+            return
 
-        if not isinstance(payload, dict):
-            self._send_json({"status": "error", "error_code": "invalid_payload", "request_id": req_id}, status=400, req_id=req_id)
+        req_path = self.path.split("?", 1)[0]
+        val_err = validate_route_payload(req_path, payload)
+        if val_err is not None:
+            self._send_json({"status": "error", "error_code": "unprovenanced_or_unexpected_field", "message": val_err, "request_id": req_id}, status=422, req_id=req_id)
             return
 
         if handle_public_post(self, payload, req_id, ALLOWED_SCORE_KEYS):
