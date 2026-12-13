@@ -32,6 +32,13 @@ def test_no_default_storage_writes_in_landing_or_app():
         assert "document.cookie" not in text, f"Cookie write found in {rel}"
 
 
+import pytest
+
+
+@pytest.mark.skipif(
+    not Path("web/dist").is_dir(),
+    reason="web/dist/ not built in clean clone; run `cd web && npm ci && npm run build`",
+)
 def test_web_budgets_and_csp_script():
     res = subprocess.run([sys.executable, "scripts/check_web_budgets.py"], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Budget check failed:\n{res.stdout}\n{res.stderr}"
