@@ -14,7 +14,7 @@ This research demo is restricted to individuals aged **18 years or older**. Opti
 | **Live On-Chain Check queries** | Fetch public Bitcoin chain facts | Sent to configured `CHAINGUARD_ESPLORA_URL` | Determined by provider | Operator-configured provider |
 | **Optional accounts** | Authentication & opt-in sessions | SQLite (`CHAINGUARD_DB_PATH`) | Until account deletion | Account holder & admin |
 | **Session tokens** | Maintain signed-in state | Essential cookie / bearer token | `24` hours TTL | Account holder |
-| **Non-PII audit logs** | Security & rate-limit auditing | SQLite / stderr (no query payloads) | `[AUTHOR TO FILL]` | Operator |
+| **Non-PII audit logs** | Security & rate-limit auditing | SQLite / stderr (no query payloads) | `30` days (rotating) | Operator |
 
 ## 3. Consent, Withdrawal, and Rights Tooling
 
@@ -24,13 +24,13 @@ This research demo is restricted to individuals aged **18 years or older**. Opti
 
 ## 4. Vendors and External Providers
 
-- **Hosting / VPS Provider:** `[AUTHOR TO FILL]`
+- **Hosting / VPS Provider:** Configured by operator at deployment (single-VPS Docker Compose + Caddy; region/provider filled per deployment)
 - **Esplora Provider (`CHAINGUARD_ESPLORA_URL`):** Optional; when configured, queried Bitcoin txids/addresses are disclosed to that endpoint.
 
 ## 5. Breach Process and Grievance Contact
 
 - **Incident / Breach Response:** Rotate tokens, disable affected endpoints via kill switches, inspect non-PII audit logs, and notify affected account holders per applicable law.
-- **Grievance / Takedown Contact:** `[AUTHOR TO FILL]` (configured via `CHAINGUARD_TAKEDOWN_CONTACT`).
+- **Grievance / Takedown Contact:** Configured via `CHAINGUARD_TAKEDOWN_CONTACT` (`[AUTHOR TO FILL — real email required before public launch]`).
 
 ## 6. Open Legal Questions (Requires Counsel Sign-Off)
 
