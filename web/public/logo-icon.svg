@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ChainGuard-TRACE black hole, galaxy, and network icon">
+  <style>
+    .bg { fill: #0e0d0f; }
+    .arm1 { stroke: #d3d5db; }
+    .arm2 { stroke: #9a9ba7; }
+    .ring { stroke: #d4b483; }
+    .net { stroke: #eeeff2; }
+    .nodeA { fill: #eeeff2; }
+    .nodeB { fill: #d4b483; }
+    .core { fill: #050507; stroke: #eeeff2; }
+    @media (prefers-color-scheme: light) {
+      .bg { fill: #f6f7fa; stroke: #c7cad4; stroke-width: 1.5; }
+      .arm1 { stroke: #25272e; }
+      .arm2 { stroke: #4a4d57; }
+      .ring { stroke: #9e7328; }
+      .net { stroke: #111216; }
+      .nodeA { fill: #111216; }
+      .nodeB { fill: #9e7328; }
+      .core { fill: #111216; stroke: #f6f7fa; }
+    }
+  </style>
+  <rect class="bg" width="64" height="64" rx="14"/>
+  <path class="arm1" d="M 16 42 C 12 26, 24 12, 42 14 C 50 15, 54 22, 50 30" fill="none" stroke-width="2.1" stroke-linecap="round"/>
+  <path class="arm2" d="M 48 22 C 52 38, 40 52, 22 50 C 14 49, 10 42, 14 34" fill="none" stroke-width="2.1" stroke-linecap="round"/>
+  <ellipse class="ring" cx="32" cy="32" rx="22" ry="8" transform="rotate(-22 32 32)" fill="none" stroke-width="2.1"/>
+  <path class="net" d="M 16 42 L 22 18 L 42 14 M 48 22 L 42 46 L 22 50" fill="none" stroke-width="1.5" stroke-dasharray="2 2.5" opacity="0.75"/>
+  <circle class="nodeA" cx="16" cy="42" r="2.8"/>
+  <circle class="nodeB" cx="22" cy="18" r="2.4"/>
+  <circle class="nodeA" cx="42" cy="14" r="2.8"/>
+  <circle class="nodeA" cx="48" cy="22" r="2.6"/>
+  <circle class="nodeB" cx="42" cy="46" r="2.4"/>
+  <circle class="nodeA" cx="22" cy="50" r="2.6"/>
+  <circle class="core" cx="32" cy="32" r="8.2" stroke-width="1.8"/>
+</svg>

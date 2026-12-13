@@ -1,12 +1,35 @@
-import { useEffect, useState } from "react";
-import { NetworkBackdrop } from "./components/NetworkBackdrop";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ChainGuardLogo } from "./components/ChainGuardLogo";
 import { SITE_COPY } from "./content/copy";
-import { CheckCenter, type TabId } from "./pages/CheckCenter";
-import { DocsPortalPage } from "./pages/DocsPortalPage";
-import { EvidenceAndClaimsPage } from "./pages/EvidenceAndClaimsPage";
+import {
+  detectCapabilities,
+  selectQualityTier,
+  type QualityTier,
+} from "./northline/quality";
+import type { TabId } from "./pages/CheckCenter";
 import { LandingPage } from "./pages/LandingPage";
-import { LegalAndPrivacyPage, type LegalSection } from "./pages/LegalAndPrivacyPage";
-import { PaperPage } from "./pages/PaperPage";
+import type { LegalSection } from "./pages/LegalAndPrivacyPage";
+
+const NorthlineCanvas = lazy(() => import("./northline/NorthlineCanvas"));
+const CheckCenter = lazy(() =>
+  import("./pages/CheckCenter").then((m) => ({ default: m.CheckCenter })),
+);
+const DocsPortalPage = lazy(() =>
+  import("./pages/DocsPortalPage").then((m) => ({ default: m.DocsPortalPage })),
+);
+const EvidenceAndClaimsPage = lazy(() =>
+  import("./pages/EvidenceAndClaimsPage").then((m) => ({
+    default: m.EvidenceAndClaimsPage,
+  })),
+);
+const LegalAndPrivacyPage = lazy(() =>
+  import("./pages/LegalAndPrivacyPage").then((m) => ({
+    default: m.LegalAndPrivacyPage,
+  })),
+);
+const PaperPage = lazy(() =>
+  import("./pages/PaperPage").then((m) => ({ default: m.PaperPage })),
+);
 
 type View = "landing" | "docs" | "playground" | "evidence" | "paper" | "legal";
 
@@ -32,13 +55,45 @@ export function App() {
   const [activeToolTab, setActiveToolTab] = useState<TabId>("home");
   const [legalSection, setLegalSection] = useState<LegalSection>("privacy");
   const [scrollPct, setScrollPct] = useState<number>(0);
+
+  // In-memory only by default (DPDP: zero browser storage writes by default).
   const [lightMode, setLightMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("cg_theme") !== "dark";
-    } catch {
-      return true;
-    }
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-color-scheme: light)").matches;
   });
+
+  const [detectedTier, setDetectedTier] = useState<QualityTier>(() =>
+    selectQualityTier(detectCapabilities()),
+  );
+  const [adaptiveTier, setAdaptiveTier] = useState<QualityTier | null>(null);
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [mountedAfterPaint, setMountedAfterPaint] = useState(false);
+
+  const progressRef = useRef<number>(0);
+
+  const effectiveTier: QualityTier = adaptiveTier ?? detectedTier;
+  const isSimpleView = effectiveTier === "simple";
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => setMountedAfterPaint(true), { timeout: 120 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const tid = window.setTimeout(() => setMountedAfterPaint(true), 16);
+    return () => clearTimeout(tid);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setDetectedTier(selectQualityTier(detectCapabilities()));
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -49,26 +104,48 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
+    let rafPending = 0;
+    const updateScroll = () => {
+      rafPending = 0;
       const doc = document.documentElement;
       const max = doc.scrollHeight - window.innerHeight;
-      setScrollPct(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+      const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      setScrollPct(pct);
+      if (view !== "landing") {
+        // Subtle ambient progression across Scene 1 -> Scene 2 on inner pages
+        progressRef.current = pct * 0.42;
+      }
     };
-    onScroll();
+    const onScroll = () => {
+      if (!rafPending) {
+        rafPending = requestAnimationFrame(updateScroll);
+      }
+    };
+    updateScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (rafPending) cancelAnimationFrame(rafPending);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [view]);
 
   useEffect(() => {
     const root = document.documentElement;
     if (lightMode) {
       root.classList.add("light");
-      try { localStorage.setItem("cg_theme", "light"); } catch { /* ignore */ }
     } else {
       root.classList.remove("light");
-      try { localStorage.setItem("cg_theme", "dark"); } catch { /* ignore */ }
     }
   }, [lightMode]);
+
+  const handleAdaptiveDowngrade = useCallback((nextTier: QualityTier) => {
+    setAdaptiveTier(nextTier);
+  }, []);
+
+  const handleContextLostFallback = useCallback((reason: string) => {
+    setFallbackNotice(reason);
+    setAdaptiveTier("simple");
+  }, []);
 
   const navigate = (next: View, tab?: TabId, legal?: LegalSection) => {
     if (tab) setActiveToolTab(tab);
@@ -87,11 +164,21 @@ export function App() {
 
   return (
     <div>
-      <div className="ambient-backdrop" aria-hidden="true">
-        <div className="ambient-orb ambient-orb-1" />
-        <div className="ambient-orb ambient-orb-2" />
-      </div>
-      <NetworkBackdrop lightMode={lightMode} />
+      {!isSimpleView && mountedAfterPaint ? (
+        <div className="nl-global-backdrop" aria-hidden="true">
+          <Suspense fallback={null}>
+            <NorthlineCanvas
+              tier={effectiveTier}
+              lightMode={lightMode}
+              progressRef={progressRef}
+              onAdaptiveDowngrade={handleAdaptiveDowngrade}
+              onContextLostFallback={handleContextLostFallback}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="nl-vignette-layer" aria-hidden="true" />
+      )}
 
       <a className="skip-link" href="#main-content">
         Skip to main content
@@ -104,16 +191,14 @@ export function App() {
       <header className="site-header">
         <div className="container header-inner">
           <a
-            href="#top"
+            href="/"
             className="brand"
             onClick={(e) => {
               e.preventDefault();
               navigate("landing");
             }}
           >
-            <span className="status-dot" aria-hidden="true" />
-            <span>ChainGuard-TRACE</span>
-            <span className="badge badge-muted">Research Demo</span>
+            <ChainGuardLogo size={28} />
           </a>
 
           <nav className="nav-links" aria-label="Primary navigation">
@@ -126,6 +211,20 @@ export function App() {
             </button>
             <button
               type="button"
+              className={`btn btn-sm ${view === "evidence" ? "btn-primary" : ""}`}
+              onClick={() => navigate("evidence")}
+            >
+              Evidence
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${view === "playground" && activeToolTab === "model-lab" ? "btn-primary" : ""}`}
+              onClick={() => navigate("playground", "model-lab")}
+            >
+              Reliability
+            </button>
+            <button
+              type="button"
               className={`btn btn-sm ${view === "docs" ? "btn-primary" : ""}`}
               onClick={() => navigate("docs")}
             >
@@ -133,17 +232,10 @@ export function App() {
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${view === "playground" ? "btn-primary" : ""}`}
-              onClick={() => navigate("playground")}
+              className={`btn btn-sm ${view === "playground" && activeToolTab !== "model-lab" ? "btn-primary" : ""}`}
+              onClick={() => navigate("playground", "benchmark")}
             >
               Playground
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${view === "evidence" ? "btn-primary" : ""}`}
-              onClick={() => navigate("evidence")}
-            >
-              Evidence &amp; Claims
             </button>
             <button
               type="button"
@@ -173,7 +265,7 @@ export function App() {
               target="_blank"
               rel="noreferrer"
               className="badge badge-muted"
-              style={{ textDecoration: "none", padding: "5px 12px" }}
+              style={{ textDecoration: "none", padding: "6px 12px" }}
               title="Author: Mr Radix"
             >
               Author: Mr Radix
@@ -181,35 +273,56 @@ export function App() {
           </nav>
         </div>
         <div className="scroll-progress-track" aria-hidden="true">
-          <div className="scroll-progress-fill" style={{ transform: `scaleX(${scrollPct})` }} />
+          <div className="scroll-progress-fill" style={{ width: `${Math.round(scrollPct * 100)}%` }} />
         </div>
       </header>
 
-      <main id="main-content" className="container">
+      <main id="main-content" className={`nl-content-layer ${view === "landing" ? "" : "container"}`}>
+        {fallbackNotice && (
+          <div className="container" style={{ paddingTop: 12 }}>
+            <div className="banner banner-warn" role="status">
+              {fallbackNotice}
+            </div>
+          </div>
+        )}
+
         {view === "landing" && (
           <LandingPage
+            isSimpleView={isSimpleView}
+            progressRef={progressRef}
             onOpenPlayground={(tab) => navigate("playground", tab)}
             onOpenEvidence={() => navigate("evidence")}
+            onOpenDocs={() => navigate("docs")}
+            onOpenPaper={() => navigate("paper")}
+            onOpenLegal={() => navigate("legal", undefined, "privacy")}
           />
         )}
-        {view === "docs" && <DocsPortalPage />}
-        {view === "playground" && <CheckCenter initialTab={activeToolTab} />}
-        {view === "evidence" && (
-          <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
-        )}
-        {view === "paper" && <PaperPage />}
-        {view === "legal" && (
-          <LegalAndPrivacyPage
-            initialSection={legalSection}
-            onOpenAccount={() => navigate("playground", "account")}
-          />
-        )}
+        <Suspense fallback={<div className="container" style={{ padding: "32px 0" }}>Loading view…</div>}>
+          {view === "docs" && <DocsPortalPage />}
+          {view === "playground" && <CheckCenter initialTab={activeToolTab} />}
+          {view === "evidence" && (
+            <EvidenceAndClaimsPage onOpenPlayground={() => navigate("playground", "benchmark")} />
+          )}
+          {view === "paper" && <PaperPage />}
+          {view === "legal" && (
+            <LegalAndPrivacyPage
+              initialSection={legalSection}
+              onOpenAccount={() => navigate("playground", "account")}
+            />
+          )}
+        </Suspense>
       </main>
 
-      <footer className="container" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
+      <footer className="container nl-content-layer" style={{ padding: "24px 16px 40px", borderTop: "1px solid var(--glass-border)" }}>
         <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-          <span>ChainGuard-TRACE · Non-Commercial Personal &amp; Educational Use · Bitcoin only</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <img src="/logo-icon.svg" alt="" width="18" height="18" style={{ borderRadius: 4 }} />
+            <span>ChainGuard-TRACE · Author: Mr Radix · Non-Commercial Personal &amp; Educational Use · Bitcoin only</span>
+          </span>
           <nav aria-label="Footer legal navigation" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <a href="/downloads/chainguard-trace-media-kit.pdf" download="chainguard-trace-media-kit.pdf" className="btn btn-sm">
+              Media Kit (PDF)
+            </a>
             <button type="button" className="btn btn-sm" onClick={() => navigate("legal", undefined, "privacy")}>
               Privacy Policy (DRAFT)
             </button>

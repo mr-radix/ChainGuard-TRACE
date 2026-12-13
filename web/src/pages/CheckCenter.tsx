@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ToolIcon } from "../components/ToolIcon";
 import { AccountTab } from "./tabs/AccountTab";
 import { ApiSandboxTab } from "./tabs/ApiSandboxTab";
 import { BenchmarkExplorerTab } from "./tabs/BenchmarkExplorerTab";
@@ -170,8 +171,11 @@ export function CheckCenter({ initialTab = "home" }: { initialTab?: TabId }) {
                       onClick={() => setActiveTab(p.id)}
                       style={{ textAlign: "left", cursor: "pointer", display: "grid", gap: 8, alignContent: "start" }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                        <strong style={{ fontSize: "0.98rem" }}>{p.title}</strong>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <ToolIcon id={p.id} size={34} />
+                          <strong style={{ fontSize: "0.98rem" }}>{p.title}</strong>
+                        </div>
                         <span className="badge" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{p.tag}</span>
                       </div>
                       <span className="muted" style={{ fontSize: "0.84rem", lineHeight: 1.48 }}>{p.desc}</span>

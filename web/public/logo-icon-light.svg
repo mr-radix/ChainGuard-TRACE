@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ChainGuard-TRACE light and print emblem">
+  <rect width="64" height="64" rx="14" fill="#ffffff" stroke="#c7cad4" stroke-width="1.5"/>
+  <path d="M 16 42 C 12 26, 24 12, 42 14 C 50 15, 54 22, 50 30" fill="none" stroke="#25272e" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M 48 22 C 52 38, 40 52, 22 50 C 14 49, 10 42, 14 34" fill="none" stroke="#4a4d57" stroke-width="2.1" stroke-linecap="round"/>
+  <ellipse cx="32" cy="32" rx="22" ry="8" transform="rotate(-22 32 32)" fill="none" stroke="#855e1a" stroke-width="2.1"/>
+  <path d="M 16 42 L 22 18 L 42 14 M 48 22 L 42 46 L 22 50" fill="none" stroke="#111216" stroke-width="1.5" stroke-dasharray="2 2.5" opacity="0.75"/>
+  <circle cx="16" cy="42" r="2.8" fill="#111216"/>
+  <circle cx="22" cy="18" r="2.4" fill="#855e1a"/>
+  <circle cx="42" cy="14" r="2.8" fill="#111216"/>
+  <circle cx="48" cy="22" r="2.6" fill="#111216"/>
+  <circle cx="42" cy="46" r="2.4" fill="#855e1a"/>
+  <circle cx="22" cy="50" r="2.6" fill="#111216"/>
+  <circle cx="32" cy="32" r="8.2" fill="#111216" stroke="#ffffff" stroke-width="1.8"/>
+</svg>

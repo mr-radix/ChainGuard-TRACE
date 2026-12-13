@@ -2,17 +2,92 @@ import type { EvidenceObject } from "../types/evidence";
 
 export const SITE_COPY = {
   githubUrl: "https://github.com/mr-radix/ChainGuard-TRACE",
+  brandWordmark: "CHAINGUARD / TRACE",
   demoBanner:
     "DEMO, NOT LAUNCHED: Free research demo for testing only. Outputs are risk assessments and leads for human review, never findings of fact.",
   hero: {
-    eyebrow: "FREE · NON-COMMERCIAL · BITCOIN-ONLY RESEARCH DEMO",
-    title: "Calibrated Bitcoin Graph Risk Leads, With Honest Limits",
+    eyebrow: "Free research demo",
+    title: "Follow the flow. Know when to doubt it.",
     subtitle:
-      "Test temporal evaluation, Platt calibration, abstention policies, and structural heuristics on audited historical benchmarks. Every number maps to our claims register; negative results are shown alongside positive ones.",
-    primaryCta: "Try Check Center",
-    secondaryCta: "Read Methodology",
+      "Most tools hand you a score. This project studies when a score can be trusted, and says so when it cannot.",
+    primaryCta: "Playground",
+    secondaryCta: "Evidence",
     notice:
-      "Free research demo for testing. Outputs are leads for human review, not findings of fact.",
+      "Bitcoin-only research demo. Outputs are leads for human review, not identity, ownership, or guilt statements.",
+  },
+  northline: {
+    scene1: {
+      id: "scene-overview",
+      kicker: "Free research demo",
+      titleLines: ["Follow the flow.", "Know when to doubt it."],
+      intro:
+        "Most tools hand you a score. This project studies when a score can be trusted, and says so when it cannot.",
+      canvasDescription:
+        "Interactive graphite-and-silver winter horizon with subtle silver particles representing Bitcoin transaction flows over time.",
+    },
+    scene2: {
+      id: "scene-principles",
+      kicker: "Introducing",
+      title: "ChainGuard-TRACE",
+      subtitle: "Calibrated, explainable, evidence-linked risk leads",
+      text: "A research project on Bitcoin transaction risk models: honest temporal evaluation, calibrated probabilities, abstention, and a traceable evidence record for every result.",
+      ctaLabel: "Playground",
+      blockTitle: "Three ideas behind every result",
+      ideas: [
+        {
+          name: "Calibration",
+          desc: "Probabilities are calibrated against validation windows and checked for drift rather than presented as raw, overconfident scores.",
+        },
+        {
+          name: "Abstention",
+          desc: "When evidence is incomplete, out-of-distribution, or conflicting, the model abstains with insufficient_evidence instead of guessing.",
+        },
+        {
+          name: "Evidence trail",
+          desc: "Every result packages model version, evaluated vs. not_evaluated components, data-quality flags, and standing non-claims.",
+        },
+      ],
+    },
+    scene3: {
+      id: "scene-shift",
+      kicker: "Temporal evaluation",
+      title: "When the data changes",
+      text: "Models trained on the past can fail when the world shifts. In our benchmark tests performance collapsed after time step 43. We show it instead of hiding it.",
+      ctaLabel: "Inspect Evaluation Card",
+      magnifierTitle: "Evidence record",
+      magnifierSub: "traceable to source",
+      blockTitle: "Every output carries its evidence",
+      blockText:
+        "Each output records the exact model version, which components were evaluated versus not_evaluated, and known dataset caveats such as pre-SegWit time spans and live-model deferral.",
+    },
+    scene4: {
+      id: "scene-tools",
+      kicker: "Four tools, honest limits",
+      title: "Four tools, honest limits",
+      tools: [
+        {
+          name: "Benchmark Explorer",
+          tab: "benchmark" as const,
+          desc: "Inspect audited Elliptic benchmark predictions and abstention reasons; no raw feature vectors or live data.",
+        },
+        {
+          name: "Model Lab",
+          tab: "model-lab" as const,
+          desc: "Compare tabular baselines, lower-performing GraphSAGE and hybrid models, calibration curves, and the step-43 shift collapse.",
+        },
+        {
+          name: "Pattern Lab",
+          tab: "heuristics" as const,
+          desc: "Run descriptive structural detectors with explicit pattern status; heuristics are not proof of identity or guilt.",
+        },
+        {
+          name: "Live Check",
+          tab: "live" as const,
+          desc: "Query Bitcoin addresses or transactions for on-chain facts and pattern status; live model scoring is not enabled.",
+        },
+      ],
+      closingTitle: "Try it, question it",
+    },
   },
   whatItIs: {
     title: "What ChainGuard-TRACE Is (and Is Not)",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChainGuardLogo } from "../components/ChainGuardLogo";
 import {
   CalibrationChart,
   DriftAndPsiChart,
@@ -34,8 +35,11 @@ export function PaperPage() {
       {/* Paper Title Block */}
       <section className="section">
         <div className="hero-glass">
-          <div className="muted mono" style={{ fontSize: "0.78rem", letterSpacing: "0.05em" }}>
-            RESEARCH PAPER · PREPRINT DRAFT · v0.1.1-trace
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div className="muted mono" style={{ fontSize: "0.78rem", letterSpacing: "0.05em" }}>
+              RESEARCH PAPER · PREPRINT DRAFT · v0.1.1-trace
+            </div>
+            <ChainGuardLogo size={40} variant="stamp" compact />
           </div>
           <h1 style={{ margin: "10px 0 12px", fontSize: "clamp(1.6rem, 3.6vw, 2.3rem)", lineHeight: 1.18 }}>
             ChainGuard-TRACE: Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation, and Evidence-Linked Tracing
