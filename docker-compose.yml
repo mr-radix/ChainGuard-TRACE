@@ -1,31 +1,36 @@
 services:
-
-  # Model Server & ML REST API Service
-  model:
+  web:
     build:
       context: .
-      dockerfile: deployment/Dockerfile.model
-    container_name: chainguard-model-server
-    ports:
-      - "8080:8080"
+      dockerfile: deployment/Dockerfile.web
     environment:
-      - PORT=8080
-      - PYTHONUNBUFFERED=1
-    restart: always
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-
-  # Web Dashboard & UI Interface Service
-  website:
-    build:
-      context: ./deployment/website
-      dockerfile: Dockerfile
-    container_name: chainguard-web-dashboard
+      - CHAINGUARD_DB_PATH=/app/artifacts/chainguard_local.db
+      - CHAINGUARD_ESPLORA_URL=${CHAINGUARD_ESPLORA_URL:-}
+      - CHAINGUARD_TRACE_API_TOKEN=${CHAINGUARD_TRACE_API_TOKEN:-}
     ports:
-      - "3000:3000"
+      - "8090:8090"
+    volumes:
+      - ./artifacts:/app/artifacts
+    restart: unless-stopped
+    read_only: false
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2.9-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
-      - model
-    restart: always
+      - web
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

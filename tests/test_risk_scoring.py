@@ -1,4 +1,12 @@
+import pytest
 from src.risk_scoring import RiskAssessment
+
+_PROV = {
+    "ransomware": {"model_id": "xgboost", "version": "test-v1", "data_source": "manual_features", "evaluation_state": "evaluated"},
+    "gnn": {"model_id": "graphsage", "version": "test-v1", "data_source": "elliptic", "evaluation_state": "evaluated"},
+    "anomaly": {"model_id": "iforest", "version": "test-v1", "data_source": "elliptic", "evaluation_state": "evaluated"},
+    "pattern": {"model_id": "heuristics", "version": "test-v1", "data_source": "graph_trace", "evaluation_state": "evaluated"},
+}
 
 
 def test_risk_assessment_high_risk():
@@ -10,7 +18,8 @@ def test_risk_assessment_high_risk():
         gnn_score=0.92,
         anomaly_score=0.85,
         peel_chain_detected=True,
-        fan_out_detected=True
+        fan_out_detected=True,
+        signal_provenance=_PROV,
     )
 
     assert report["score_band"] == "HIGH"
@@ -32,7 +41,8 @@ def test_risk_assessment_minimal_risk():
         ransomware_score=0.02,
         gnn_score=0.01,
         anomaly_score=0.05,
-        peel_chain_detected=False
+        peel_chain_detected=False,
+        signal_provenance=_PROV,
     )
 
     assert report["score_band"] == "LOW"
@@ -48,7 +58,8 @@ def test_risk_scoring_single_signal_honest_evidence():
     engine = RiskAssessment()
     report = engine.evaluate_entity(
         entity_id="single_signal_wallet",
-        ransomware_score=0.15
+        ransomware_score=0.15,
+        signal_provenance=_PROV,
     )
 
     assert report["score_band"] == "LOW"
@@ -63,7 +74,8 @@ def test_risk_scoring_null_signals_weight_renormalization():
     # Only ransomware score is provided
     report = engine.evaluate_entity(
         entity_id="single_signal_wallet",
-        ransomware_score=0.80
+        ransomware_score=0.80,
+        signal_provenance=_PROV,
     )
 
     # With only 1 signal, the weight renormalizes to 1.0; composite score must equal 0.80, NOT 0.35 * 0.8 = 0.28
@@ -88,7 +100,8 @@ def test_risk_scoring_two_signals_renormalization():
     report = engine.evaluate_entity(
         entity_id="two_signal_wallet",
         ransomware_score=0.80,
-        gnn_score=0.40
+        gnn_score=0.40,
+        signal_provenance=_PROV,
     )
 
     # Each has 50% normalized weight (0.35 / 0.70)
@@ -116,3 +129,9 @@ def test_risk_scoring_no_signals():
     assert report["signals"]["anomaly_score"] is None
     assert report["signals"]["pattern_score"] is None
     assert report["evidence_list"] == ["No analytical signals evaluated."]
+
+
+def test_risk_scoring_missing_provenance_raises():
+    engine = RiskAssessment()
+    with pytest.raises(ValueError, match="Missing or incomplete provenance"):
+        engine.evaluate_entity(entity_id="unprovenanced_wallet", gnn_score=0.75)

@@ -28,11 +28,12 @@
 
 | Component | Status | Notes |
 |---|---|---|
-| **Engine W (BitcoinHeist)** | **Research-Only (Retired from Serving)** | Leakage-free temporal eval (`2016–2017`) yielded PR-AUC `0.0318` vs `0.0256` base rate (>96% false alarms). See [docs/EVAL_REPORT_engine_w.md](docs/EVAL_REPORT_engine_w.md) and [docs/DECISIONS.md](docs/DECISIONS.md). |
-| **Elliptic GNN (`src/models/elliptic_gnn.py`)** | **Research Baseline (Phase 0 Fixes Pending)** | Static 2-layer GraphSAGE evaluated on chronological split (`<=34` train, `35–39` val, `>=40` test). Open debts: full-graph scaler leakage, unused `val_mask`, missing `pipeline.save()`. |
-| **Graph Heuristics (`src/graph_analysis.py`)** | **Unvalidated Heuristics** | Common-input clustering (Union-Find), BFS/DFS tracing, peel-chain (ratio threshold), fan-in/fan-out. Not yet benchmarked against ground-truth labels. |
-| **Risk Fusion & Serving (`src/risk_scoring.py`, `src/model_serving.py`)** | **BTC-Only / Uncalibrated** | No fabricated scores; missing signals remain `None` and weights dynamically renormalize. `exported_models/model_registry.json` is marked `STALE` (500-row sample). |
-| **Test Suite & CI** | **74 Passing Tests** | Verified via `.venv/bin/pytest tests/ -q` and [`.github/workflows/test.yml`](.github/workflows/test.yml). |
+| **Engine W (BitcoinHeist)** | **Research-Only (`research/engine_w/`)** | Leakage-free temporal eval (`2016–2017`) yielded PR-AUC `0.0318` vs `0.0256` base rate (>96% false alarms). See [research/engine_w/EVAL_REPORT_engine_w.md](research/engine_w/EVAL_REPORT_engine_w.md) and [docs/DECISIONS.md](docs/DECISIONS.md). |
+| **ChainGuard-TRACE Core (`src/chainguard_trace/`)** | **Phase 0–5 Complete (H1/H3 Negative)** | Chronological split with feature-level leakage caveats (`D-26`; `1..34` train, `35..39` val, `40..49` test). XGBoost AP `0.6744` (engineered) / `0.6710` (native) beats static GNNs (`0.4235`, **H1 Negative**). Pre-shift (`40..42`) AP `0.8870` collapses to `0.0387` post-shift (`43..49`); drift did not fire early (**H3 Negative**). |
+| **Hybrid & Reliability (`H2`, `H4`, `E10`)** | **Evaluated (Stage 4 Complete)** | `H2` (Negative under Amendment A2: `0/4` rolling windows) and `H4` (Inconclusive at `0.9874` cov; Supported at `0.50` cov) in [docs/CLAIMS.md](docs/CLAIMS.md). `E14` rerun with 2 local LLM families (`n=30`, **H6 Supported**). |
+| **Graph Heuristics (`src/chainguard_trace/forensics/`)** | **Unvalidated Heuristics** | CoinJoin downgrade, bounded taint (`haircut`/`poison`/`fifo`), monotonic peel chain, UTXO clustering & fan-in/out. Standalone degree rules scored `0.0000` prec/rec in E11. |
+| **API & Serving (`api/server.py`)** | **Live (`POST /v1/score` Wired)** | Bearer RBAC, restricted CORS, BTC-only (`422` otherwise), SHA-256 allowlisted `artifacts/release/` XGBoost + Platt runtime. `exported_models/model_registry.json` is legacy/stale by design. |
+| **Test Suite & CI** | **Automated CI (`pytest`, `ruff`, `mypy`)** | Verified via `.venv/bin/pytest -q`, `ruff`, and `mypy` in [`.github/workflows/test.yml`](.github/workflows/test.yml). |
 
 ---
 
@@ -60,18 +61,18 @@ pytest tests/ -q
 python3 -m src.training.pipeline --mode smoke --output-dir artifacts/smoke_check
 ```
 
-### 4. Legacy Serving API (Local Demo Only, BTC-Only)
+### 4. Secured REST API (`api/server.py`, BTC-Only)
 
 ```bash
-python3 serve_models.py --serve --port 8080
+CHAINGUARD_TRACE_API_TOKEN=dev-token python3 -m api.server
 ```
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Service health check |
-| `GET` | `/models` | List loaded tabular and GNN models |
-| `POST` | `/predict/ransomware` | Score caller-supplied BTC tabular features (legacy unvalidated) |
-| `POST` | `/predict/risk` | Composite risk fusion over explicitly supplied/computed signals |
+| `GET` | `/health` | Service health check and standing non-claims |
+| `GET` | `/v1/models` | List allowlisted, SHA-256 verified models |
+| `POST` | `/v1/score` | Score dataset-indexed BTC transaction ID and return `EvidenceObject` v1 |
+| `GET` | `/v1/evidence/<case_id>` | Retrieve stored `EvidenceObject` v1 for a scored case |
 
 ---
 
@@ -82,7 +83,7 @@ See [docs/data/MANIFEST.md](docs/data/MANIFEST.md) for SHA-256 checksums, row co
 | Dataset | Role | Scale | Expected Path |
 |---|---|---|---|
 | **Elliptic** | Primary benchmark (tx-level) | 203,769 nodes, 234,355 edges, 49 steps | `Dataset/Elliptic/` |
-| **Elliptic++** | Secondary benchmark (tx + actors) | *Not yet downloaded* | `Dataset/EllipticPlusPlus/` |
+| **Elliptic++** | Secondary benchmark (tx + actors) | 203,769 txs (182 feats), 822,942 addresses (local) | `Dataset/Elliptic++ Dataset/` |
 | **BitcoinHeist** | Research-only negative result (Engine W) | 2,916,697 rows (2,631,095 addresses) | `Dataset/Bitcoin Heist Ransomware Address/BitcoinHeistData.csv` |
 
 ---
@@ -92,53 +93,28 @@ See [docs/data/MANIFEST.md](docs/data/MANIFEST.md) for SHA-256 checksums, row co
 ```text
 ChainGuard-TRACE/
 ├── LICENSE                           # Non-Commercial Personal & Educational Use License
+├── PROTOCOL.md                       # Pre-registered research questions, hypotheses & splits
 ├── README.md                         # Project overview & quickstart
-├── notes.md                          # Technical notes & module reference
-├── requirements.txt                  # Loose dependency ranges
 ├── requirements.lock.txt             # Exact pinned dependencies (Python 3.12)
-├── pytest.ini                        # Pytest configuration
-├── docker-compose.yml                # Multi-container orchestration
-├── render.yaml                       # Render Blueprint specification
-├── train.py                          # Legacy CLI trainer
-├── serve_models.py                   # Legacy model export & HTTP REST server
-├── .github/workflows/test.yml        # CI pytest workflow
-├── deployment/
-│   ├── Dockerfile.model              # Model server Dockerfile (repo root context)
-│   ├── .dockerignore                 # Docker build exclusions
-│   └── website/                      # Static dashboard UI
-├── docs/
-│   ├── CLAIMS.md                     # Claims register & verification status
-│   ├── DECISIONS.md                  # Owner scope & governance decisions (D-1, D-2, D-10)
-│   ├── EVAL_PROTOCOL_engine_w.md     # Frozen Engine W evaluation protocol
-│   ├── EVAL_REPORT_engine_w.md       # Engine W held-out evaluation report
-│   ├── MODEL_CARD_engine_w.md        # Engine W model card
-│   ├── MULTI_CHAIN_ARCHITECTURE.md   # Design doc (BTC-only validated)
-│   ├── RENDER_DEPLOYMENT.md          # Render deployment guide
-│   ├── UPDATE.md                     # Product transformation specification
-│   ├── data/MANIFEST.md              # Dataset manifest & SHA-256 checksums
-│   └── assets/                       # Diagrams & launch video assets
-├── exported_models/                  # Legacy 500-row exports (marked STALE)
-├── notebooks/
-│   └── crypto_intel_pipeline.ipynb   # End-to-end demonstration notebook
-├── scripts/                          # Analysis, profiling & verification scripts
-├── tests/                            # Pytest suite (74 tests)
+├── api/                              # Secured REST API (server.py, artifact_loader.py)
+├── dashboard/                        # Investigator dashboard prototype (index.html)
+├── configs/                          # Split definitions, dataset manifest, model & policy configs
+├── deployment/                       # Container build (Dockerfile.trace; website rebuild pending)
+├── docs/                             # CLAIMS.md, DECISIONS.md, planning/, model card, eval reports
+├── experiments/                      # Archived JSON run manifests (phase2..phase7)
+├── exported_models/                  # Legacy registry marker (see artifacts/release/)
+├── research/engine_w/                # Retired Engine W benchmark (not served)
+├── scripts/                          # Reproducible experiment runners (reproduce_all.py)
+├── tests/                            # Automated tests (unit, leakage, integration, contract, regression)
 └── src/
-    ├── data_loading.py               # Dataset loaders (fail-loud when missing)
-    ├── features.py                   # Tabular & address behavioral features
-    ├── graph_analysis.py             # Union-Find clustering, BFS/DFS, peel/fan heuristics
-    ├── anomaly_detection.py          # Isolation Forest, LOF, rolling z-score drift
-    ├── risk_scoring.py               # Composite risk fusion (dynamic weight renormalization)
-    ├── multichain_pipeline.py        # UTXO & Account schema normalization only
-    ├── model_serving.py              # Registry loader & HTTP REST API
-    ├── phases/phase_03_eda.py        # Exploratory Data Analysis helpers
-    ├── training/                     # Reproducible leakage-free evaluation pipeline
-    │   ├── data.py                   # Temporal, GroupKFold & Leave-Family-Out splits
-    │   ├── models.py                 # Baselines & model factories
-    │   ├── evaluate.py               # Metrics, val thresholds & cluster bootstrap
-    │   └── pipeline.py               # Checkpointed evaluation runner
-    └── models/
-        ├── ransomware_model.py       # Dual-head XGBoost & spectrum suite
-        └── elliptic_gnn.py           # GraphSAGE, DeepResGraphSAGE, GCN, MLP & TorchScript
+    ├── chainguard_trace/             # Core package (ingestion, features, forensics, models,
+    │                                 # calibration, uncertainty, explain, fusion, evidence,
+    │                                 # reporting, evaluation, schema, audit)
+    ├── models/elliptic_gnn.py        # Leakage-safe Elliptic GNN pipeline (save/load)
+    ├── data_loading.py               # Fail-loud dataset loaders
+    ├── anomaly_detection.py          # Held legacy anomaly detectors (migrated to chainguard_trace)
+    ├── graph_analysis.py             # Held legacy graph heuristics (migrated to chainguard_trace)
+    └── risk_scoring.py               # Held legacy risk fusion (migrated to chainguard_trace)
 ```
 
 ---
@@ -147,7 +123,7 @@ ChainGuard-TRACE/
 
 - **Claims Register:** [docs/CLAIMS.md](docs/CLAIMS.md)
 - **Decisions Log:** [docs/DECISIONS.md](docs/DECISIONS.md)
-- **Engine W Evaluation Report & Model Card:** [docs/EVAL_REPORT_engine_w.md](docs/EVAL_REPORT_engine_w.md) | [docs/MODEL_CARD_engine_w.md](docs/MODEL_CARD_engine_w.md)
+- **Engine W Evaluation Report & Model Card:** [research/engine_w/EVAL_REPORT_engine_w.md](research/engine_w/EVAL_REPORT_engine_w.md) | [research/engine_w/MODEL_CARD_engine_w.md](research/engine_w/MODEL_CARD_engine_w.md)
 - **Dataset Manifest:** [docs/data/MANIFEST.md](docs/data/MANIFEST.md)
 
 ---

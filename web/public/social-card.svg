@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#0b1120"/>
+  <rect x="48" y="48" width="1104" height="534" rx="16" fill="#111827" stroke="#1f2937" stroke-width="2"/>
+  <text x="96" y="160" fill="#38bdf8" font-family="system-ui, sans-serif" font-size="24" font-weight="700">CHAINGUARD-TRACE · RESEARCH DEMO</text>
+  <text x="96" y="245" fill="#f3f4f6" font-family="system-ui, sans-serif" font-size="52" font-weight="800">Calibrated Risk Leads,</text>
+  <text x="96" y="315" fill="#f3f4f6" font-family="system-ui, sans-serif" font-size="52" font-weight="800">Honest Limits.</text>
+  <text x="96" y="395" fill="#9ca3af" font-family="system-ui, sans-serif" font-size="26">Bitcoin-only · Non-commercial · Abstention-first · Reproducible evidence</text>
+  <rect x="96" y="455" width="460" height="56" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="120" y="491" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="20">Leads for human review — never findings of fact</text>
+</svg>

@@ -1,0 +1,117 @@
+/* ChainGuard-TRACE Northline Design Tokens
+ * Palette: Graphite & Silver Winter (#0e0d0f / #1f1d1f / #eeeff2 / #d3d5db / #9a9ba7)
+ * Warm Grey (#5d585b) is reserved strictly for non-text hairlines and borders.
+ * Data visualizations avoid blue, green, and teal; permitted warm status accents are
+ * Sand (#d4b483) and Muted Rose (#c98b8b), always paired with text and shape/icon.
+ */
+
+@font-face {
+  font-family: "Exo 2";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: local("Exo 2 Light"), local("Exo2-Light");
+}
+
+@font-face {
+  font-family: "Exo 2";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("Exo 2"), local("Exo 2 Regular"), local("Exo2-Regular");
+}
+
+@font-face {
+  font-family: "Exo 2";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local("Exo 2 Medium"), local("Exo2-Medium");
+}
+
+:root {
+  --nl-ink: #eeeff2;
+  --nl-silver: #d3d5db;
+  --nl-cool-grey: #9a9ba7;
+  --nl-warm-grey: #5d585b;
+  --nl-dark: #1f1d1f;
+  --nl-vignette: #0e0d0f;
+  --nl-sand: #d4b483;
+  --nl-rose: #c98b8b;
+
+  --bg: var(--nl-vignette);
+  --surface: var(--nl-dark);
+  --surface-alt: #282528;
+  --bg-mesh-1: rgba(211, 213, 219, 0.08);
+  --bg-mesh-2: rgba(238, 239, 242, 0.05);
+  --bg-mesh-3: rgba(93, 88, 91, 0.14);
+
+  --glass: rgba(31, 29, 31, 0.78);
+  --glass-strong: rgba(20, 19, 22, 0.9);
+  --glass-alt: rgba(40, 37, 40, 0.72);
+  --glass-border: rgba(211, 213, 219, 0.16);
+  --glass-border-hover: rgba(238, 239, 242, 0.36);
+  --glass-shadow: 0 1px 0 rgba(238, 239, 242, 0.04);
+
+  --fg: var(--nl-ink);
+  --fg-silver: var(--nl-silver);
+  --fg-muted: var(--nl-cool-grey);
+  --hairline: var(--nl-warm-grey);
+  --accent: var(--nl-silver);
+  --accent-strong: var(--nl-ink);
+  --accent-fg: var(--nl-vignette);
+
+  --ok: var(--nl-silver);
+  --ok-bg: rgba(211, 213, 219, 0.12);
+  --warn: var(--nl-sand);
+  --warn-bg: rgba(212, 180, 131, 0.14);
+  --danger: var(--nl-rose);
+  --danger-bg: rgba(201, 139, 139, 0.14);
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-pill: 9999px;
+  --font-sans: "Exo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Light theme for non-landing Docs / Paper / Print readability */
+html.light {
+  --bg: #f6f7fa;
+  --surface: rgba(255, 255, 255, 0.88);
+  --surface-alt: #eceef3;
+  --bg-mesh-1: rgba(180, 185, 198, 0.18);
+  --bg-mesh-2: rgba(255, 255, 255, 0.92);
+  --bg-mesh-3: rgba(212, 180, 131, 0.08);
+
+  --glass: rgba(255, 255, 255, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.94);
+  --glass-alt: rgba(240, 242, 247, 0.86);
+  --glass-border: rgba(17, 18, 22, 0.13);
+  --glass-border-hover: rgba(17, 18, 22, 0.34);
+  --glass-shadow: 0 2px 12px rgba(17, 18, 22, 0.05);
+
+  --fg: #111216;
+  --fg-silver: #25272e;
+  --fg-muted: #4a4d57;
+  --hairline: #c7cad4;
+  --accent: #1e2026;
+  --accent-strong: #111216;
+  --accent-fg: #ffffff;
+
+  --ok: #1e2026;
+  --ok-bg: rgba(30, 32, 38, 0.08);
+  --warn: #855e1a;
+  --warn-bg: rgba(212, 180, 131, 0.24);
+  --danger: #8f3434;
+  --danger-bg: rgba(201, 139, 139, 0.22);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --glass: rgba(14, 13, 15, 0.94);
+    --glass-strong: rgba(14, 13, 15, 0.98);
+    --glass-border: rgba(238, 239, 242, 0.42);
+    --fg-muted: #c8c9d2;
+  }
+}

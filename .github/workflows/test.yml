@@ -1,11 +1,11 @@
-name: Tests
+name: ChainGuard-TRACE CI
 
 on:
   push:
   pull_request:
 
 jobs:
-  pytest:
+  ci-gates:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -16,10 +16,32 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pinned dependencies
+      - name: Install pinned dependencies and CI linters
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.lock.txt
+          pip install -r requirements.lock.txt ruff mypy
 
-      - name: Run test suite
+      - name: Lint and type check
+        run: |
+          ruff check src/chainguard_trace api tests/unit tests/leakage tests/contract tests/integration tests/regression
+          mypy src/chainguard_trace api --ignore-missing-imports
+
+      - name: Syntax check (compileall)
+        run: python -m compileall -q src api research tests train.py
+
+      - name: Unit, leakage, contract, regression, and integration tests
+        run: pytest tests/unit tests/leakage tests/contract tests/regression tests/integration -q
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build web frontend (TypeScript + Vite)
+        run: |
+          cd web
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Full test suite (includes copy-lint & claims-sync)
         run: pytest tests/ -q

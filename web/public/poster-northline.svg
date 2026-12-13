@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Graphite and silver winter horizon with subtle transaction-flow light nodes">
+  <defs>
+    <radialGradient id="vignette" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#28252b"/>
+      <stop offset="55%" stop-color="#151418"/>
+      <stop offset="100%" stop-color="#0e0d0f"/>
+    </radialGradient>
+    <radialGradient id="moonGlow" cx="50%" cy="32%" r="24%">
+      <stop offset="0%" stop-color="#eeeff2" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#d3d5db" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0e0d0f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="horizon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5d585b" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#d3d5db" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#5d585b" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+  <rect width="1600" height="900" fill="url(#moonGlow)"/>
+  <circle cx="800" cy="285" r="76" fill="none" stroke="#d3d5db" stroke-opacity="0.18" stroke-width="1"/>
+  <rect x="120" y="610" width="1360" height="1" fill="url(#horizon)"/>
+  <g fill="#eeeff2" opacity="0.45">
+    <circle cx="420" cy="390" r="2.2"/>
+    <circle cx="560" cy="348" r="2.8"/>
+    <circle cx="710" cy="332" r="2.0"/>
+    <circle cx="910" cy="342" r="2.4"/>
+    <circle cx="1065" cy="370" r="2.6"/>
+    <circle cx="1185" cy="410" r="1.8"/>
+  </g>
+</svg>

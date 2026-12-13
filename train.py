@@ -3,18 +3,21 @@ import argparse
 import sys
 from typing import Optional
 from src.data_loading import load_bitcoinheist, load_elliptic
-from src.models.ransomware_model import RansomwareClassifier
+from research.engine_w.ransomware_model import RansomwareClassifier
 from src.models.elliptic_gnn import EllipticGNNPipeline
 
 
 def train_ransomware_task(data_dir: str, checkpoint_dir: str, sample_size: Optional[int] = None):
     print("\n========================================================")
-    print(" TASK 1: Ransomware Tabular Classification (BitcoinHeist)")
+    print(" TASK 1: Ransomware Tabular Classification (BitcoinHeist - Research Only)")
     print("========================================================")
     df = load_bitcoinheist(path_or_dir=data_dir, sample_size=sample_size)
+    split_idx = int(len(df) * 0.8)
+    train_df = df.iloc[:split_idx].reset_index(drop=True)
+    eval_df = df.iloc[split_idx:].reset_index(drop=True)
 
     model = RansomwareClassifier()
-    metrics = model.fit(df)
+    metrics = model.fit(train_df, eval_df=eval_df)
 
     print("\n--- Ransomware Model Evaluation Results ---")
     print(f"Sample Count : {metrics['sample_count']:,}")

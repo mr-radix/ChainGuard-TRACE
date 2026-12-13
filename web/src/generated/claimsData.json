@@ -1,0 +1,244 @@
+{
+  "schema_version": "1.0.0",
+  "generated_from_manifests": true,
+  "live_model_status": {
+    "enabled": false,
+    "label": "Experimental live model: not enabled: no validated model for current chain data",
+    "decision": "D-25 (Track L Path B deferred)"
+  },
+  "evaluation_cards": [
+    {
+      "id": "xgb_engineered_e2",
+      "title": "XGBoost (Engineered Features)",
+      "role": "Primary Tabular Benchmark",
+      "metric_name": "Average Precision (AP)",
+      "value": 0.6744,
+      "f1": 0.7078,
+      "ci_95": [
+        0.0558,
+        0.8298
+      ],
+      "base_rate": 0.0569,
+      "seeds": 5,
+      "evaluation_period": "Elliptic Test Steps 40..49 (2016-01 to 2017-10)",
+      "split": "Fixed chronological split with feature-level leakage caveats (Train 1..34, Val 35..39, Test 40..49)",
+      "operating_point": "Validation-tuned F1 threshold",
+      "what_it_does_not_mean": "Does not generalize past step-43 shift (AP 0.0387 on 43..49) or to live 2026 Bitcoin transactions."
+    },
+    {
+      "id": "rf_engineered_e2",
+      "title": "Random Forest (Engineered Features)",
+      "role": "Tabular Baseline",
+      "metric_name": "Average Precision (AP)",
+      "value": 0.6644,
+      "std": 0.001,
+      "f1": 0.7177,
+      "ci_95": null,
+      "base_rate": 0.0569,
+      "seeds": 5,
+      "evaluation_period": "Elliptic Test Steps 40..49",
+      "split": "Fixed chronological split with feature-level leakage caveats",
+      "operating_point": "Validation-tuned F1 threshold",
+      "what_it_does_not_mean": "Historical benchmark only; collapses after step 43 (AP 0.0488)."
+    },
+    {
+      "id": "graphsage_e3",
+      "title": "GraphSAGE (2-Layer Both Directions)",
+      "role": "Lower-Performing Graph Comparison (H1 Negative)",
+      "metric_name": "Average Precision (AP)",
+      "value": 0.4235,
+      "std": 0.0365,
+      "f1": 0.4441,
+      "ci_95": null,
+      "base_rate": 0.0569,
+      "seeds": 5,
+      "evaluation_period": "Elliptic Test Steps 40..49",
+      "split": "Fixed chronological split with feature-level leakage caveats",
+      "operating_point": "Validation-tuned F1 threshold",
+      "what_it_does_not_mean": "Did not beat tuned tabular XGBoost (H1 negative); not served for live or uploaded graphs."
+    },
+    {
+      "id": "hybrid_e6",
+      "title": "Hybrid Gated Model (Graph + Temporal)",
+      "role": "Lower-Performing Temporal Comparison (H2 Not Supported)",
+      "metric_name": "Average Precision (AP)",
+      "value": 0.5248,
+      "std": 0.0533,
+      "f1": 0.5191,
+      "ci_95": null,
+      "base_rate": 0.0569,
+      "seeds": 5,
+      "evaluation_period": "Elliptic Test Steps 40..49 + Rolling w1..w4",
+      "split": "Chronological & rolling-origin with feature-level leakage caveats",
+      "operating_point": "Validation-tuned F1 threshold",
+      "what_it_does_not_mean": "Beat static-no-temporal ablation outside 1-std on 0/4 rolling windows (H2 not supported)."
+    },
+    {
+      "id": "platt_cal_e7",
+      "title": "Platt-Calibrated XGBoost + State-Aware Fusion",
+      "role": "Served Reliability Layer (E7 / E9)",
+      "metric_name": "Expected Calibration Error (ECE)",
+      "value": 0.0242,
+      "f1": 0.7193,
+      "ci_95": null,
+      "base_rate": 0.0569,
+      "seeds": 5,
+      "evaluation_period": "Elliptic Test Steps 40..49",
+      "split": "Calibrator fit on Validation 35..39 only",
+      "operating_point": "Abstention thresholds: high >= 0.65, low <= 0.25",
+      "what_it_does_not_mean": "Calibration degrades under post-shift regime (ECE 0.0294 on 43..49)."
+    },
+    {
+      "id": "e11_heuristics",
+      "title": "Fan-Out >= 10 Heuristic Rule (E11)",
+      "role": "Negative Benchmark Result (Heuristics)",
+      "metric_name": "Precision / Recall",
+      "value": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "ci_95": null,
+      "base_rate": 0.0569,
+      "seeds": 1,
+      "evaluation_period": "Elliptic++ Test Steps 40..49 (n=11,184)",
+      "split": "Fixed chronological test window",
+      "operating_point": "out_degree >= 10",
+      "what_it_does_not_mean": "Achieved 0.0000 precision and 0.0000 recall; heuristic match is descriptive only, never proof or verdict."
+    }
+  ],
+  "pre_post_shift": {
+    "pre_shift_40_42_ap": 0.887,
+    "post_shift_43_49_ap": 0.0387,
+    "first_feature_drift_alert_step": null,
+    "first_score_psi_alert_step": 43
+  },
+  "per_step_series": [
+    {
+      "step": 40,
+      "ap": 0.7778,
+      "f1": 0.7487,
+      "base_rate": 0.0925,
+      "sample_count": 1211,
+      "drift_score": 0.8852,
+      "score_psi": 0.0178
+    },
+    {
+      "step": 41,
+      "ap": 0.9672,
+      "f1": 0.9643,
+      "base_rate": 0.1025,
+      "sample_count": 1132,
+      "drift_score": 0.5968,
+      "score_psi": 0.0182
+    },
+    {
+      "step": 42,
+      "ap": 0.8948,
+      "f1": 0.8724,
+      "base_rate": 0.111,
+      "sample_count": 2154,
+      "drift_score": 0.6355,
+      "score_psi": 0.0123
+    },
+    {
+      "step": 43,
+      "ap": 0.0363,
+      "f1": 0.0,
+      "base_rate": 0.0175,
+      "sample_count": 1370,
+      "drift_score": 0.6589,
+      "score_psi": 0.4522
+    },
+    {
+      "step": 44,
+      "ap": 0.036,
+      "f1": 0.0526,
+      "base_rate": 0.0151,
+      "sample_count": 1591,
+      "drift_score": 0.5455,
+      "score_psi": 0.2721
+    },
+    {
+      "step": 45,
+      "ap": 0.0142,
+      "f1": 0.0,
+      "base_rate": 0.0041,
+      "sample_count": 1221,
+      "drift_score": 0.6536,
+      "score_psi": 0.4528
+    },
+    {
+      "step": 46,
+      "ap": 0.0721,
+      "f1": 0.1818,
+      "base_rate": 0.0028,
+      "sample_count": 712,
+      "drift_score": 0.8238,
+      "score_psi": 0.2793
+    },
+    {
+      "step": 47,
+      "ap": 0.0491,
+      "f1": 0.0,
+      "base_rate": 0.026,
+      "sample_count": 846,
+      "drift_score": 0.6879,
+      "score_psi": 0.4859
+    },
+    {
+      "step": 48,
+      "ap": 0.1993,
+      "f1": 0.0,
+      "base_rate": 0.0764,
+      "sample_count": 471,
+      "drift_score": 0.6418,
+      "score_psi": 0.4912
+    },
+    {
+      "step": 49,
+      "ap": 0.2411,
+      "f1": 0.0333,
+      "base_rate": 0.1176,
+      "sample_count": 476,
+      "drift_score": 0.6414,
+      "score_psi": 0.4503
+    }
+  ],
+  "negative_results": [
+    {
+      "id": "H1",
+      "title": "Graph Neural Networks vs Tabular Baseline",
+      "summary": "Best static GNN (GraphSAGE AP 0.4235) did not beat tuned tabular XGBoost (AP 0.6744)."
+    },
+    {
+      "id": "H2",
+      "title": "Temporal Hybrid vs Static Graph",
+      "summary": "Hybrid gated model beat static-no-temporal ablation outside 1-std on 0/4 rolling windows."
+    },
+    {
+      "id": "H3",
+      "title": "Unsupervised Feature-Mean Drift Lead Time",
+      "summary": "Feature-mean drift detector did not fire before the step-43 collapse (first_alert_step = None)."
+    },
+    {
+      "id": "Engine_W",
+      "title": "Engine W (BitcoinHeist 2016-2017)",
+      "summary": "PR-AUC 0.0318 vs 0.0256 base rate (>96% false alarms); retired from serving (Decision D-1)."
+    },
+    {
+      "id": "E11",
+      "title": "Standalone Structural Heuristics",
+      "summary": "fanout_ge_10 and out_degree_ge_5 measured 0.0000 precision and 0.0000 recall on Elliptic++ test steps 40..49."
+    }
+  ],
+  "reporting_e14": {
+    "n_cases": 30,
+    "s1_unsupported": 1.0,
+    "s2_unsupported": 0.9056,
+    "s3_unsupported": 0.0
+  },
+  "robustness_e15": {
+    "inference_ms_per_tx": 0.00047,
+    "clean_ap": 0.671,
+    "missing_50pct_ap": 0.2237
+  }
+}

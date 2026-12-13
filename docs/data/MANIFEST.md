@@ -27,7 +27,11 @@
 
 ## 3. Elliptic++ Dataset
 
-- **Status:** **NOT YET DOWNLOADED**
-- **Target Directory:** `Dataset/EllipticPlusPlus/` (git-ignored)
+- **Status:** **LOCAL** (verified on 2026-12-10; full SHA-256 manifest in `configs/data/dataset_manifest.json` and audit in `docs/data/E0_DATA_AUDIT.md`)
+- **Directory:** `Dataset/Elliptic++ Dataset/` (git-ignored)
 - **Source URL:** https://github.com/git-disl/EllipticPlusPlus
-- **Terms / Licence:** UNVERIFIED, to be filled.
+- **Terms / Licence:** Academic research release (non-commercial, research-only per `docs/DECISIONS.md` Decision D-10; raw data is never redistributed in git).
+
+## 4. Repository License Alignment
+
+- `LICENSE` (`Non-Commercial Personal & Educational Use License`) and `README.md` are aligned; no contradictory MIT claims remain.

@@ -1,0 +1,14 @@
+\begin{tabular}{lccc}
+\toprule
+Experiment / Model & AP (Mean $\pm$ Std) & Base Rate & Setting / Notes \\
+\midrule
+E2 XGBoost (engineered) & 0.6744 & 0.0569 & Elliptic 40--49 (5 seeds) \\
+E2 XGBoost (native 165) & 0.6719 & 0.0569 & Served champion \\
+E2 Random Forest (engineered) & 0.6644 & 0.0569 & Elliptic 40--49 (5 seeds) \\
+E2 Logistic Regression (native) & 0.2086 & 0.0569 & Linear baseline \\
+E3 GraphSAGE (2-layer both) & 0.4235 $\pm$ 0.0365 & 0.0569 & H1 Negative \\
+E6 Hybrid Gated (full) & 0.5248 $\pm$ 0.0533 & 0.0569 & H2 Not Supported (0/4 windows) \\
+E11 Fan-out $\ge 10$ & 0.0569 (Prec 0.0000, Rec 0.0000) & 0.0569 & Elliptic++ test 40--49 \\
+E13 Actor XGBoost & 0.2693 & 0.0595 & Address-disjoint (private) \\
+\bottomrule
+\end{tabular}

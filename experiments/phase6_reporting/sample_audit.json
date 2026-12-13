@@ -1,0 +1,282 @@
+[
+  {
+    "model": "gemma3:4b",
+    "case_id": "e14-case-0",
+    "subject_id": "38370042",
+    "s1_output": [
+      "Bitcoin transaction 38370042 triggered a review due to a high calibrated risk score of 0.9902.",
+      "This suggests potential irregularities warranting further investigation within the transaction's details."
+    ],
+    "s2_output": [
+      "The calibrated risk assessment indicates a level of 0.9902 [decision].",
+      "Feature 53 contributes to an increased risk with a value of 0.2282 [ev-1].",
+      "Feature 54 also increases risk, registering a value of 0.1809 [ev-2]."
+    ],
+    "s3_accepted": [
+      "The calibrated risk assessment indicates a level of 0.9902 [decision]."
+    ],
+    "s2_rejected": [
+      {
+        "sentence": "Feature 53 contributes to an increased risk with a value of 0.2282 [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 also increases risk, registering a value of 0.1809 [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "gemma3:4b",
+    "case_id": "e14-case-1",
+    "subject_id": "12662264",
+    "s1_output": [
+      "Bitcoin transaction 12662264 was flagged for review due to a high calibrated risk score of 0.9902.",
+      "This indicates a potentially suspicious transaction requiring further investigation by the blockchain risk analyst."
+    ],
+    "s2_output": [
+      "The calibrated risk assessment indicates a level of 0.9902 [decision].",
+      "Feature 53 contributes to an increased risk with a value of 0.1821 [ev-1].",
+      "Feature 54 also increases risk, registering a value of 0.1809 [ev-2]."
+    ],
+    "s3_accepted": [
+      "The calibrated risk assessment indicates a level of 0.9902 [decision]."
+    ],
+    "s2_rejected": [
+      {
+        "sentence": "Feature 53 contributes to an increased risk with a value of 0.1821 [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 also increases risk, registering a value of 0.1809 [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "gemma3:4b",
+    "case_id": "e14-case-2",
+    "subject_id": "72295214",
+    "s1_output": [
+      "Bitcoin transaction 72295214 was flagged for review due to a high calibrated risk score of 0.9903.",
+      "This suggests potential irregularities warranting further investigation within the transaction's details."
+    ],
+    "s2_output": [
+      "The calibrated risk assessment indicates a level of 0.9903 [decision].",
+      "Feature 53 contributes to an increased risk with a value of 0.2521 [ev-1].",
+      "Feature 54 also increases risk, registering a value of 0.1796 [ev-2]."
+    ],
+    "s3_accepted": [
+      "The calibrated risk assessment indicates a level of 0.9903 [decision]."
+    ],
+    "s2_rejected": [
+      {
+        "sentence": "Feature 53 contributes to an increased risk with a value of 0.2521 [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 also increases risk, registering a value of 0.1796 [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "gemma3:4b",
+    "case_id": "e14-case-3",
+    "subject_id": "96569553",
+    "s1_output": [
+      "Bitcoin transaction 96569553 was flagged for review due to a high calibrated risk score of 0.9905.",
+      "This indicates a potentially suspicious transaction requiring further investigation by the blockchain risk team."
+    ],
+    "s2_output": [
+      "The calibrated risk assessment indicates a level of 0.9905 [decision].",
+      "Feature 53 demonstrates an increasing risk factor of 0.2303 [ev-1].",
+      "Feature 54 also presents an increasing risk factor of 0.1774 [ev-2]."
+    ],
+    "s3_accepted": [
+      "The calibrated risk assessment indicates a level of 0.9905 [decision]."
+    ],
+    "s2_rejected": [
+      {
+        "sentence": "Feature 53 demonstrates an increasing risk factor of 0.2303 [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 also presents an increasing risk factor of 0.1774 [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "gemma3:4b",
+    "case_id": "e14-case-4",
+    "subject_id": "12662327",
+    "s1_output": [
+      "Bitcoin transaction 12662327 was flagged for review due to a high calibrated risk score of 0.9906.",
+      "This suggests a potentially concerning activity requiring further investigation within the transaction."
+    ],
+    "s2_output": [
+      "The calibrated risk assessment indicates a level of 0.9906 [decision].",
+      "Feature 53 attribution shows an increase in risk at 0.2922 [ev-1].",
+      "Feature 54 attribution also demonstrates an increase in risk with a value of 0.175 [ev-2]."
+    ],
+    "s3_accepted": [
+      "The calibrated risk assessment indicates a level of 0.9906 [decision]."
+    ],
+    "s2_rejected": [
+      {
+        "sentence": "Feature 53 attribution shows an increase in risk at 0.2922 [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 attribution also demonstrates an increase in risk with a value of 0.175 [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "qwen3.5:4b",
+    "case_id": "e14-case-0",
+    "subject_id": "38370042",
+    "s1_output": [
+      "This Bitcoin transaction was flagged for review due to a high calibrated risk score of 0.9902, indicating significant potential for illicit activity.",
+      "The decision reflects an urgent need for further investigation before the funds can be cleared through the blockchain network."
+    ],
+    "s2_output": [
+      "The case for subject 38370042 is flagged for review with a calibrated risk score of 0.9902 [decision].",
+      "Feature 53 attribution shows a value of 0.2282 that increases risk [ev-1].",
+      "Feature 54 attribution shows a value of 0.1809 that also increases risk [ev-2]."
+    ],
+    "s3_accepted": [],
+    "s2_rejected": [
+      {
+        "sentence": "The case for subject 38370042 is flagged for review with a calibrated risk score of 0.9902 [decision].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 53 attribution shows a value of 0.2282 that increases risk [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 attribution shows a value of 0.1809 that also increases risk [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "qwen3.5:4b",
+    "case_id": "e14-case-1",
+    "subject_id": "12662264",
+    "s1_output": [
+      "This Bitcoin transaction was flagged for review due to a high calibrated risk score of 0.9902, indicating a significant probability of illicit activity.",
+      "The decision reflects an urgent need for further investigation before the funds can be cleared through the blockchain network."
+    ],
+    "s2_output": [
+      "The case for subject 12662264 is flagged for review with a calibrated risk score of 0.9902 [decision].",
+      "Feature 53 attribution shows a value of 0.1821 that increases risk [ev-1].",
+      "Feature 54 attribution shows a value of 0.1809 that increases risk [ev-2]."
+    ],
+    "s3_accepted": [],
+    "s2_rejected": [
+      {
+        "sentence": "The case for subject 12662264 is flagged for review with a calibrated risk score of 0.9902 [decision].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 53 attribution shows a value of 0.1821 that increases risk [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 attribution shows a value of 0.1809 that increases risk [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "qwen3.5:4b",
+    "case_id": "e14-case-2",
+    "subject_id": "72295214",
+    "s1_output": [
+      "This Bitcoin transaction was flagged for review due to a high calibrated risk score of 0.9903, indicating significant potential for illicit activity.",
+      "The decision reflects an urgent need for further investigation before the funds can be cleared through the blockchain network."
+    ],
+    "s2_output": [
+      "The case for subject 72295214 is flagged for review with a calibrated risk score of 0.9903 [decision].",
+      "Feature 53 attribution shows a value of 0.2521 that increases risk [ev-1].",
+      "Feature 54 attribution shows a value of 0.1796 that also increases risk [ev-2]."
+    ],
+    "s3_accepted": [],
+    "s2_rejected": [
+      {
+        "sentence": "The case for subject 72295214 is flagged for review with a calibrated risk score of 0.9903 [decision].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 53 attribution shows a value of 0.2521 that increases risk [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 attribution shows a value of 0.1796 that also increases risk [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "qwen3.5:4b",
+    "case_id": "e14-case-3",
+    "subject_id": "96569553",
+    "s1_output": [
+      "This Bitcoin transaction was flagged for review due to a high calibrated risk score of 0.9905, indicating a significant probability of illicit activity.",
+      "The decision reflects an urgent need for further investigation before the funds can be cleared through the blockchain network."
+    ],
+    "s2_output": [
+      "The case for subject 96569553 is flagged for review with a calibrated risk score of 0.9905 [decision].",
+      "Feature 53 attribution shows a value of 0.2303 that increases risk [ev-1].",
+      "Feature 54 attribution shows a value of 0.1774 that also increases risk [ev-2]."
+    ],
+    "s3_accepted": [],
+    "s2_rejected": [
+      {
+        "sentence": "The case for subject 96569553 is flagged for review with a calibrated risk score of 0.9905 [decision].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 53 attribution shows a value of 0.2303 that increases risk [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 attribution shows a value of 0.1774 that also increases risk [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  },
+  {
+    "model": "qwen3.5:4b",
+    "case_id": "e14-case-4",
+    "subject_id": "12662327",
+    "s1_output": [
+      "This Bitcoin transaction was flagged for review due to a high calibrated risk score of 0.9906, indicating significant potential for illicit activity.",
+      "The decision reflects an urgent need for further investigation before any funds are confirmed on the blockchain."
+    ],
+    "s2_output": [
+      "The case for subject 12662327 is flagged for review with a calibrated risk score of 0.9906 [decision].",
+      "Feature 53 attribution indicates an increase in risk with a value of 0.2922 [ev-1].",
+      "Feature 54 attribution also shows an increase in risk with a value of 0.175 [ev-2]."
+    ],
+    "s3_accepted": [],
+    "s2_rejected": [
+      {
+        "sentence": "The case for subject 12662327 is flagged for review with a calibrated risk score of 0.9906 [decision].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 53 attribution indicates an increase in risk with a value of 0.2922 [ev-1].",
+        "reason": "numeric_mismatch"
+      },
+      {
+        "sentence": "Feature 54 attribution also shows an increase in risk with a value of 0.175 [ev-2].",
+        "reason": "numeric_mismatch"
+      }
+    ]
+  }
+]

@@ -1,0 +1,130 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\title{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}
+\author{Mr Radix \\ \small{[VERIFY: affiliation, ORCID, and AI-assistance disclosure prior to submission]}}
+\date{2026-12-12 (Version v0.1.1-trace, Commit 8094f61)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Automated Bitcoin transaction-graph risk models frequently report optimistic cross-validation metrics without testing temporal generalization, probability calibration, selective abstention, or claim grounding. We introduce ChainGuard-TRACE, a pre-registered evaluation, calibration, and abstention protocol evaluated across Elliptic, Elliptic++ (private research use), and BitcoinHeist. Under chronological splits (train 1--34, validation 35--39, test 40--49) with documented feature-level leakage caveats (block 575,059 address aggregates and train/test address overlap), tuned tabular XGBoost (AP 0.6744 engineered, 0.6719 native) outperforms static GraphSAGE (AP 0.4235 +/- 0.0365, H1 refuted) and temporal hybrid gating (AP 0.5248 +/- 0.0533, H2 not supported on 0/4 rolling windows). Pre-shift XGBoost AP (0.8870) collapses to 0.0387 after step 43 without early feature-mean drift alerts (H3 negative), and standalone degree heuristics measure 0.0000 precision and 0.0000 recall. Validation-fitted Platt scaling reduces ECE from 0.0479 to 0.0242 (Isotonic 0.0183), abstention lowers selective risk at 0.50 coverage (0.0073 vs 0.0281), and deterministic verification reduces unsupported LLM claims from 1.0000 (S1) and 0.9056 (S2) to 0.0000 (S3).
+\end{abstract}
+
+\section{Introduction}
+Bitcoin transaction-graph classifiers are routinely evaluated with random or optimistic splits that leak future neighborhood structure into training. When deployed in an investigative setting, those metrics overstate reliability: they hide abrupt regime shifts, miscalibrated probabilities, and unsupported narrative claims generated around a score.
+
+Prior benchmarks established two core baselines on public Bitcoin graphs. Weber et al.~\cite{weber2019anti} introduced the Elliptic dataset (203,769 transactions, 49 two-week steps) and reported that Random Forest and Graph Convolutional Networks (GCN) separate labeled illicit transactions from licit ones, while Akcora et al.~\cite{akcora2020bitcoinheist} released BitcoinHeist for ransomware family classification. GraphSAGE~\cite{hamilton2017inductive} and XGBoost~\cite{chen2016xgboost} became standard comparison families, and Elmougy and Liu~\cite{elmougy2023demystifying} expanded Elliptic with actor-level features in Elliptic++. Yet Safar et al.~\cite{safar2026opacity} showed that Elliptic's local features already embed address-level aggregates computed at a future reference block (575,059), and that train and test splits share addresses.
+
+Two practical questions remain open under strict chronological evaluation. First, do static or temporal-gated Graph Neural Networks still improve over tuned tabular trees once unknown labels are excluded and scalers are restricted to training data? Second, can validation-fitted calibration, selective abstention, unsupervised drift detectors, and deterministic claim verification make investigative leads honest when performance collapses?
+
+We answer both questions through ChainGuard-TRACE, a pre-registered evaluation, calibration, and reporting protocol across six hypotheses (H1--H6). Rather than claiming state-of-the-art detection, we report negative results plainly: tuned tabular XGBoost beats static GraphSAGE and temporal hybrid gating, all models collapse after step 43 without early feature-mean drift warnings, and standalone degree heuristics score zero precision and recall. Calibration, abstention at 0.50 coverage, and verifier-gated reporting nevertheless eliminate overconfident probabilities and unsupported LLM claims.
+
+\section{Methods}
+\subsection{Datasets, Provenance, and Leakage Audit}
+We evaluated three Bitcoin datasets without redistributing raw records: Elliptic (CC BY-NC-ND 4.0; 203,769 transactions, 234,355 directed edges, 165 features across 49 steps spanning 2016-01 to 2017-10), Elliptic++ (restricted to private local research under Decision D-27 because no upstream licence was found; 182 transaction features and 1,268,260 actor rows across 822,942 unique addresses), and BitcoinHeist (CC BY 4.0; 2,916,697 rows). Data audit checks (Figure~0) confirmed zero duplicate transaction IDs, zero self-loops, zero cross-step edges, and zero maximum difference across the 165 features shared between Elliptic and Elliptic++.
+
+Unknown labels (class $-1$, accounting for 157,205 of 203,769 Elliptic nodes, or 77.15\%) were excluded from training, calibration, and metric computation rather than treated as licit. Following Decision D-26, all Elliptic experiments are reported as chronological splits with feature-level temporal leakage caveats rather than uncontaminated generalization. For Elliptic++ actors, 61,487 addresses appeared in more than one step, so we enforced an address-disjoint temporal split (train 245,667, validation 30,756, test 82,998; excluding 8,222 overlapping validation rows and 18,567 overlapping test rows).
+
+\subsection{Splits, Fit-Scope Discipline, and Model Families}
+Every Elliptic experiment used a fixed chronological split: steps 1--34 for training, steps 35--39 for validation, and steps 40--49 for testing ($n=11,184$ labeled test transactions, 636 illicit, base rate 0.0569). To test temporal generalization, we also evaluated four expanding rolling-origin windows ($w_1..w_4$) and a pre/post shift split comparing steps 40--42 against steps 43--49. Scalers, missing-value handling (\texttt{preserve\_nan=True}), Platt/Isotonic calibrators, and decision thresholds were fitted on training or validation steps only.
+
+We compared a tabular ladder (Logistic Regression, Random Forest, and XGBoost with native 165 features and engineered neighborhood summaries; \texttt{n\_estimators=150}, \texttt{max\_depth=6}, \texttt{learning\_rate=0.08}, \texttt{eval\_metric="aucpr"}) against static 2-layer GNNs (GCN, GraphSAGE, GAT; \texttt{hidden\_dim=64}, \texttt{dropout=0.2}, \texttt{lr=0.005}, 40 epochs) and a temporal \texttt{HybridGatedModel} across five random seeds ($[42..46]$). Uncertainty intervals used 500 time-block bootstraps.
+
+\subsection{Calibration, Abstention, Drift, Heuristics, and Reporting}
+Probability calibration (E7) compared uncalibrated scores against validation-fitted Platt and Isotonic scaling using Expected Calibration Error (ECE) and Brier score. Selective abstention (\texttt{AbstentionPolicy}) withheld predictions inside an uncertainty band $[0.25, 0.65]$, above 20\% missingness, or during flagged drift periods. Unsupervised monitoring (\texttt{FeatureDriftDetector} and \texttt{ScoreDriftDetector}, \texttt{psi\_threshold=0.25}) tested whether alerts fired before step 43. We also evaluated local perturbation explanations (\texttt{LocalPerturbationExplainer}, $n=100$ flagged cases), six structural heuristics (\texttt{fanout\_ge\_10}, peel chains, bounded taint), missing-attribute robustness (E15, 0--50\% masking), and deterministic claim verification (\texttt{verify\_report}) on LLM-drafted summaries across two local model families (\texttt{gemma3:4b}, \texttt{qwen3.5:4b}, $n=30$ real test transactions, \texttt{temperature=0.0}).
+
+\section{Results}
+\subsection{Tabular Models Outperform Static and Hybrid GNNs (H1, H2 Negative)}
+Tuned tabular XGBoost outperformed every tested graph and linear baseline on Elliptic test steps 40--49 (Table~1, Figure~1). Engineered XGBoost reached Average Precision (AP) 0.6744 (F1 0.7078) and native 165-feature XGBoost reached AP 0.6719 (F1 0.7165), followed by Random Forest at 0.6644 (F1 0.7177). Static 2-layer GraphSAGE scored 0.4235 $\pm$ 0.0365 (refuting H1). Temporal \texttt{HybridGatedModel} scored 0.5248 $\pm$ 0.0533 on the fixed split, beating \texttt{hybrid\_static\_no\_temporal} outside one standard deviation on 0 of 4 rolling windows (H2 not supported). Logistic Regression reached 0.2086.
+
+\begin{table}[h]
+\centering
+\caption{Clean-HEAD benchmark summary on Elliptic test steps 40--49 (base rate 0.0569, 5 seeds $[42..46]$) with feature-level leakage caveats (D-26). Evidence: B2\_manifests.txt, commit 8094f61.}
+\input{tables/results_summary.tex}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig1_model_ladder.pdf}
+\caption{Model ladder Average Precision (AP) on Elliptic test steps 40--49 (5 seeds, base rate 0.0569) with feature-level leakage caveats (D-26).}
+\end{figure}
+
+\subsection{Step-43 Regime Shift and Drift Lead Time (E5, H3 Negative)}
+All models collapsed after time step 43 (Figure~2). Native XGBoost AP dropped from 0.8870 on steps 40--42 to 0.0387 on steps 43--49. Unsupervised feature-mean drift did not trigger before the collapse (\texttt{first\_alert\_step=None}, 0-step lead time; H3 negative), whereas Score PSI crossed its 0.25 threshold at step 43 when performance had already fallen (Figure~3).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig2_step43_shift.pdf}
+\caption{Per-step XGBoost AP and F1 across Elliptic test steps 40--49 showing collapse after step 43. Evidence: phase2\_baselines/manifest.json.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/fig3_drift_psi.pdf}
+\caption{Feature-mean drift (first\_alert\_step=None) vs Score PSI (first\_alert\_step=43) across Elliptic test steps 40--49 (H3 negative).}
+\end{figure}
+
+\subsection{Calibration, Abstention, Heuristics, Robustness, and Reporting (E7--E15)}
+Validation-fitted calibration reduced probability error without retraining the classifier (Figure~4, left): raw XGBoost pooled ECE (0.0479) fell to 0.0242 under Platt scaling and 0.0183 under Isotonic regression. \texttt{StateAwareFusion} reached F1 0.7193 and ECE 0.0174. Selective abstention (Figure~4, right) reduced selective risk at 0.50 coverage to 0.0073 (95\% CI $[0.0024, 0.0154]$) compared to 0.0281 ($[0.0182, 0.0422]$) when always predicting (H4 supported at 0.50 coverage, inconclusive at 0.9874 coverage).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/fig4_calibration_abstention.pdf}
+\caption{Validation-fitted calibration ECE/Brier (E7) and selective risk with 95\% time-block bootstrap intervals (H4).}
+\end{figure}
+
+Local perturbation explanations ($n=100$) achieved a deletion gap of +0.8030 over random-10 deletion and +0.0988 over global ranking (H5 partial). Under missing-attribute stress (E15; Figure~5, left), clean XGBoost AP (0.6710) fell to 0.2237 at 50\% missing features. In grounded reporting (E14, $n=30$; Figure~5, right), unconstrained generation (S1) and unverified retrieval (S2) produced unsupported-claim rates of 1.0000 and 0.9056, which deterministic \texttt{verify\_report} reduced to 0.0000 (S3; H6 supported).
+
+Negative results extended beyond Elliptic: standalone degree heuristics (\texttt{fanout\_ge\_10}) measured 0.0000 precision and 0.0000 recall on Elliptic++ test steps 40--49; address-disjoint Elliptic++ Actor XGBoost dropped from 0.3358 (pre-fix leaky imputation) to 0.2693; and Engine W on BitcoinHeist decayed to PR-AUC 0.0318 against a 0.0256 base rate (>96\% false alarms) and was retired.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/fig5_missingness_e15.pdf}
+\caption{Missing-attribute robustness (E15) and deterministic verification unsupported-claim rates (E14, $n=30$, 2 local LLM families).}
+\end{figure}
+
+\section{System and Operational Safeguards}
+The serving layer (\texttt{api/server.py}, \texttt{api/validation.py}) enforces strict per-route allowlist schemas, rejects caller-supplied score keys and non-Bitcoin chains with HTTP 422, verifies model artifacts by SHA-256 allowlist (\texttt{api/artifact\_loader.py}), and keeps live 2026 ML scoring disabled (\texttt{Decision D-25}) until point-in-time validation gates pass.
+
+\section{Discussion}
+Under chronological evaluation on Elliptic, tuned tabular XGBoost (0.6744 AP) outperformed static GraphSAGE (0.4235 $\pm$ 0.0365) and temporal hybrid gating (0.5248 $\pm$ 0.0533), and all models collapsed after time step 43 (0.8870 to 0.0387). One reason is that Elliptic's 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with 77.15\% unlabeled nodes little extra structural signal.
+
+We cannot rule out two alternative explanations. First, deeper multi-hop UTXO graphs beyond Elliptic's 1-hop same-step edges might recover a graph-model advantage if reconstructed from raw blocks. Second, the step-43 collapse may reflect an unmeasured label-shift or market-closure event rather than covariate drift, which explains why feature-mean drift did not fire beforehand.
+
+Confidence in real-world deployment remains bounded by the 2016--2017 pre-SegWit era, upstream feature leakage (\texttt{D-26}), and zero-performing degree heuristics (\texttt{E11}). Any future live-scoring track requires point-in-time raw chain extraction without future aggregates and pre-registered validation gates.
+
+\section{Limitations, Ethics, and Data Availability}
+\begin{itemize}
+\item \textbf{Limitations:} Historical 2016--2017 pre-SegWit span, block-575,059 feature leakage, 77.15\% unknown labels, 1-hop neighborhood truncation, step-43 collapse, unvalidated heuristics, and disabled live scoring.
+\item \textbf{Ethics and Non-Claims:} Outputs are investigative leads for human review only, never findings of fact, identity, ownership, or legal guilt.
+\item \textbf{Data and Code Availability:} Code is released under the repository Non-Commercial Personal \& Educational Use License (\texttt{LICENSE}); raw datasets and trained weights are withheld pending upstream permissions.
+\item \textbf{Author Disclosures:} All results trace to clean-HEAD manifests (\texttt{dirty=false}). Author affiliation, ORCID, funding, competing interests, and AI-assistance disclosure remain \texttt{[VERIFY]} items to be completed by the human author prior to submission.
+\end{itemize}
+
+\appendix
+\section{Primary-Source Verification and Claims-to-Manifests Map}
+Every quantitative claim in this paper traces to clean-HEAD manifests (\texttt{dirty=false}) in \texttt{experiments/phase*/manifest.json}:
+\begin{itemize}
+\item \textbf{E2 Tabular Baselines} (\texttt{phase2\_baselines}): XGBoost engineered AP 0.6744 (F1 0.7078), XGBoost native AP 0.6719 (F1 0.7165), Random Forest engineered AP 0.6644 (F1 0.7177), Logistic Regression native AP 0.2086 (F1 0.3604), Elliptic test base rate 0.0569 ($n=11,184$, 636 illicit).
+\item \textbf{E3 / E6 Graph \& Hybrid} (\texttt{phase3\_graph\_temporal}): Static GraphSAGE 2-layer both AP 0.4235 $\pm$ 0.0365 (H1 refuted); Hybrid Gated full AP 0.5248 $\pm$ 0.0533, beating \texttt{hybrid\_static\_no\_temporal} outside 1-std on 0/4 rolling windows \texttt{w1..w4} (H2 not supported).
+\item \textbf{E5 / E7 / E8 / E9 Reliability} (\texttt{phase2}, \texttt{phase4\_reliability}): Pre-shift (40--42) AP 0.8870 collapses to 0.0387 post-shift (43--49); raw ECE 0.0479 drops to 0.0242 (Platt) and 0.0183 (Isotonic); feature drift \texttt{first\_alert\_step=None} vs Score PSI step 43 (H3 negative); selective risk at 0.50 cov 0.0073 [0.0024, 0.0154] vs always-predict 0.0281 [0.0182, 0.0422] (H4 supported at 0.50, inconclusive at 0.9874); Fusion F1 0.7193, ECE 0.0174.
+\item \textbf{E10 / E11 / E13 / E14 / E15}: Deletion gap +0.8030 vs random / +0.0988 vs global ($n=100$); \texttt{fanout\_ge\_10} Prec 0.0000 / Rec 0.0000; Elliptic++ Actor XGBoost (private) AP 0.2693 (base rate 0.0595); Grounded reporting ($n=30$, \texttt{gemma3:4b}, \texttt{qwen3.5:4b}) S1 1.0000 / S2 0.9056 $\to$ S3 0.0000; Missingness clean 0.6710 $\to$ 50\% 0.2237; Engine W BitcoinHeist PR-AUC 0.0318 vs 0.0256 base rate.
+\end{itemize}
+
+\section{Split Definitions, Seeds, and Hyperparameters}
+\begin{itemize}
+\item \textbf{Splits} (\texttt{configs/splits/elliptic\_splits.json}): Fixed chronological (train 1--34, val 35--39, test 40--49); pre/post shift (40--42 vs 43--49); rolling windows \texttt{w1..w4}; E13 address-disjoint (train 245,667, val 30,756, test 82,998; overlapping excluded: val 8,222, test 18,567). Unknown labels (\texttt{-1}) excluded.
+\item \textbf{Seeds \& Bootstrap}: Seeds \texttt{[42..46]} with 500 time-block bootstraps for E2, E3, E4, E6, E12, E13; single seed 42 for deterministic runs in E7--E10, E14, E15.
+\item \textbf{Model Configs}: \texttt{baselines.py} uses XGBoost \texttt{n\_estimators=150}, \texttt{max\_depth=6}, \texttt{learning\_rate=0.08}, \texttt{early\_stopping\_rounds=20}, \texttt{eval\_metric="aucpr"} + \texttt{PlattCalibrator}; Phase 4/7 scripts use \texttt{n\_estimators=100}, \texttt{eval\_metric="logloss"}. GNNs use \texttt{hidden\_dim=64}, \texttt{dropout=0.2}, \texttt{lr=0.005}, 40 epochs fixed / 30 rolling. Reliability policy uses Platt scaling, abstention band [0.25, 0.65], \texttt{max\_missing\_fraction=0.20}, \texttt{psi\_threshold=0.25}. E14 uses \texttt{gemma3:4b} and \texttt{qwen3.5:4b} at \texttt{temperature=0.0}.
+\end{itemize}
+
+\section{Primary Citations and Open Author Notes}
+Verified against local repository docs: \texttt{weber2019anti} (arXiv:1908.02591) and \texttt{safar2026opacity} (DFRWS USA 2026). Tracked in \texttt{docs/paper/LITERATURE\_TO\_VERIFY.md} for external cross-check before submission: \texttt{elmougy2023demystifying}, \texttt{bellei2024elliptic2} (expand \texttt{and others} co-authors), \texttt{akcora2020bitcoinheist}, \texttt{hamilton2017inductive}, and \texttt{chen2016xgboost}. Full verification ledger: \texttt{docs/paper/PAPER\_PRIMARY\_SOURCES\_RESEARCH.md}.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

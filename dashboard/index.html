@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChainGuard-TRACE — Investigator &amp; Evaluation Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --fg: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #38bdf8;
+      --primary-fg: #082f49;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #38bdf8;
+      --chart-2: #a78bfa;
+      --code-fg: #7dd3fc;
+    }
+    html.light {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #0284c7;
+      --primary-fg: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --chart-2: #7c3aed;
+      --code-fg: #0369a1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .container { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .badge-ok { color: var(--success); border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); }
+    .badge-warn { color: var(--warning); border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.12); }
+    .badge-err { color: var(--error); border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.12); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2.2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.2); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .fade-in { animation: fadeUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .bar-fill { height: 100%; border-radius: 999px; transform-origin: left center; animation: growX 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+    .tab-btn {
+      border: 0; cursor: pointer; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      background: transparent; color: var(--muted); transition: all 0.2s ease;
+    }
+    .tab-btn.active { background: var(--primary); color: var(--primary-fg); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 16px; animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr; } }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 4px 0; }
+    .banner {
+      border-left: 4px solid var(--warning); padding: 12px 16px; border-radius: 0 10px 10px 0;
+      background: var(--card); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+    .btn {
+      cursor: pointer; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg); transition: border-color 0.2s;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    input, select {
+      width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); font-size: 12px;
+    }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      font-size: 12px; overflow: auto; max-height: 290px; color: var(--code-fg); margin: 0;
+    }
+    code { color: var(--code-fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card header fade-in">
+      <div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+          <span class="badge badge-ok"><span class="dot"></span> RELEASE-READY · v0.1.0-trace</span>
+          <span class="badge muted mono">BTC-Only · 114/114 Tests</span>
+        </div>
+        <h1 style="margin:0; font-size:20px;">ChainGuard-TRACE Investigator &amp; Evaluation Dashboard</h1>
+        <div class="muted">Calibrated, evidence-linked Bitcoin risk analysis · <code>PROTOCOL.md</code> · Commit <code>26096c5</code></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="overview">Overview &amp; Ladder</button>
+          <button class="tab-btn" data-tab="shift">Step-43 Shift &amp; H4</button>
+          <button class="tab-btn" data-tab="evidence">Evidence &amp; Verifier</button>
+          <button class="tab-btn" data-tab="api">Live API</button>
+        </div>
+        <button id="theme-toggle" class="btn">Theme</button>
+      </div>
+    </header>
+
+    <div class="banner fade-in">
+      <strong style="color:var(--fg);">Standing Non-Claims:</strong>
+      Outputs are investigative risk leads, not findings of fact. Dataset labels are provider annotations, not ground-truth guilt. Only Bitcoin (<code>Elliptic</code> / <code>Elliptic++</code> / <code>BitcoinHeist</code>) is validated.
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="grid-4">
+        <div class="card kpi">
+          <div class="muted">Best Tabular (XGBoost Eng.)</div>
+          <div class="kpi-val mono" style="color:var(--primary);" data-count="0.6728">0.0000</div>
+          <div class="muted">Test AP (40..49) · F1 <span class="mono" style="color:var(--fg);">0.7098</span></div>
+        </div>
+        <div class="card kpi">
+          <div class="muted">Best Static GNN (GraphSAGE 2L)</div>
+          <div class="kpi-val mono" style="color:var(--warning);" data-count="0.4235">0.0000</div>
+          <div class="muted">5-seed AP ± 0.0365 · <strong style="color:var(--warning);">H1 Negative</strong></div>
+        </div>
+        <div class="card kpi">
+          <div class="muted">State-Aware Fusion ECE</div>
+          <div class="kpi-val mono" style="color:var(--success);" data-count="0.0171">0.0000</div>
+          <div class="muted">Down from 0.0479 raw · F1 <span class="mono" style="color:var(--fg);">0.7205</span></div>
+        </div>
+        <div class="card kpi">
+          <div class="muted">Grounded Reporting (E14, S3)</div>
+          <div class="kpi-val mono" style="color:var(--success);" data-count="0.0000">0.0000</div>
+          <div class="muted">Unsupported rate (S1=1.00, S2=0.91)</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+              <div style="font-weight:600;">Elliptic Test (40..49) Model Ladder — Average Precision</div>
+              <div class="muted">Chronological split (1..34 train, 35..39 val, 40..49 test; unknown -1 excluded)</div>
+            </div>
+            <button id="replay-ladder" class="btn">Replay</button>
+          </div>
+          <div id="ladder-bars" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+        <div class="card">
+          <div style="font-weight:600; margin-bottom:10px;">Pre-Registered Hypotheses (H1–H6)</div>
+          <div id="hypotheses-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-shift" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div>
+              <div style="font-weight:600;">Step-43 Distribution Shift Collapse (40..49)</div>
+              <div class="muted">XGBoost AP collapses from 0.8870 (40..42) to 0.0387 (43..49)</div>
+            </div>
+            <span class="badge badge-err mono">H3: Drift Lagged</span>
+          </div>
+          <canvas id="shift-canvas" style="width:100%; border-radius:8px;" height="260"></canvas>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:600; margin-bottom:6px;">Abstention Risk-Coverage Curve (H4, 95% Block-Bootstrap CI)</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--border); margin-bottom:10px;">
+            <label style="display:flex; align-items:center; gap:10px; flex:1;" class="muted">
+              <span>Coverage</span>
+              <input id="cov-slider" type="range" min="0" max="6" step="1" value="0" style="padding:0;" />
+            </label>
+            <div id="cov-readout" class="mono" style="font-size:12px;"></div>
+          </div>
+          <canvas id="rc-canvas" style="width:100%; border-radius:8px;" height="215"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-evidence" class="tab-panel">
+      <div class="grid-3">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:600;">EvidenceObject v1 &amp; Grounded Report Inspector</div>
+              <div class="muted">Real Elliptic txIds from live API &amp; E14 (gemma3:4b / qwen3.5:4b)</div>
+            </div>
+            <select id="case-select" class="mono" style="width:auto;">
+              <option value="tx_230425980">txId 230425980 (low_risk_no_flag)</option>
+              <option value="tx_38370042">txId 38370042 (flag_for_review)</option>
+              <option value="tx_12662264">txId 12662264 (flag_for_review)</option>
+            </select>
+          </div>
+          <div id="case-detail-body" style="display:flex; flex-direction:column; gap:10px; font-size:12px;"></div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="font-weight:600;">Verifier Adversarial Probes</div>
+            <span class="badge badge-ok mono">12/12 Rejected</span>
+          </div>
+          <div id="verifier-probes" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="tab-api" class="tab-panel">
+      <div class="grid-2">
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <div style="font-weight:600;">Live API Tester (<code>/health</code>, <code>/v1/models</code>, <code>/v1/score</code>)</div>
+          <div class="grid-2">
+            <label class="muted">Subject txId<input id="api-txid" class="mono" value="230425980" /></label>
+            <label class="muted">Blockchain<select id="api-chain" class="mono"><option value="BTC">BTC</option><option value="ETH">ETH (422)</option></select></label>
+          </div>
+          <label class="muted">Bearer Token<input id="api-token" type="password" class="mono" placeholder="CHAINGUARD_TRACE_API_TOKEN" /></label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-score" class="btn btn-primary">POST /v1/score</button>
+            <button id="btn-models" class="btn">GET /v1/models</button>
+            <button id="btn-health" class="btn">GET /health</button>
+            <button id="btn-tamper" class="btn" style="color:var(--error);">Test Unprovenanced Score</button>
+          </div>
+        </div>
+        <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-weight:600;">API Response</div>
+            <span id="api-status-badge" class="badge mono">Idle</span>
+          </div>
+          <pre id="api-output">{ "hint": "Use buttons on the left to query the API server." }</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const LADDER = [
+      { name: "XGBoost (Engineered, Rung 3)", ap: 0.6728, f1: 0.7098, tag: "Champion" },
+      { name: "XGBoost (Native, Rung 2)", ap: 0.6710, f1: 0.7069, tag: "Tabular" },
+      { name: "Random Forest (Eng., 5-seed)", ap: 0.6644, f1: 0.7177, tag: "Tabular" },
+      { name: "State-Aware Fusion (E9)", ap: 0.6619, f1: 0.7205, tag: "Calibrated" },
+      { name: "Hybrid Gated (E6, 5-seed)", ap: 0.5248, f1: 0.5191, tag: "H2 Neg." },
+      { name: "GraphSAGE 2L Both (E3, 5-seed)", ap: 0.4235, f1: 0.4441, tag: "H1 Neg." },
+      { name: "GCN 2L Incoming (E3)", ap: 0.2883, f1: 0.3047, tag: "Static GNN" },
+      { name: "GAT 2L Incoming (E3)", ap: 0.2871, f1: 0.3276, tag: "Static GNN" },
+      { name: "Logistic Regression (Eng.)", ap: 0.2108, f1: 0.3726, tag: "Linear" },
+      { name: "Base Rate Dummy (Rung 0)", ap: 0.0569, f1: 0.1076, tag: "Baseline" },
+      { name: "Heuristics Only (Rung 1)", ap: 0.0460, f1: 0.1076, tag: "Unvalidated" }
+    ];
+    const HYPOTHESES = [
+      { id: "H1", title: "Static GNNs > Tabular", verdict: "Negative", cls: "badge-warn", note: "XGBoost 0.6728 beats GraphSAGE 0.4235" },
+      { id: "H2", title: "Temporal Hybrid > Static GNN", verdict: "Negative (A2)", cls: "badge-warn", note: "No-temporal ablation beats full on w3/w4" },
+      { id: "H3", title: "Drift Precedes Step-43", verdict: "Negative", cls: "badge-err", note: "first_alert_step = None before step 43" },
+      { id: "H4", title: "Abstention Lowers Risk", verdict: "Supported @ 0.50", cls: "badge-ok", note: "0.0073 [0.0024,0.0154] vs 0.0281" },
+      { id: "H5", title: "Local Explanations Fidelity", verdict: "Supported (XGB)", cls: "badge-ok", note: "n=100: gap +0.8030 XGB, +0.5130 RF" },
+      { id: "H6", title: "Grounded + Verifier (E14)", verdict: "Supported (A5)", cls: "badge-ok", note: "n=30, 2 LLMs: 1.0000 -> 0.0000 unsup" }
+    ];
+    const PER_STEP_SHIFT = [
+      { step: 40, ap: 0.7778, f1: 0.7487 }, { step: 41, ap: 0.9672, f1: 0.9643 },
+      { step: 42, ap: 0.8948, f1: 0.8724 }, { step: 43, ap: 0.0363, f1: 0.0000 },
+      { step: 44, ap: 0.0360, f1: 0.0526 }, { step: 45, ap: 0.0142, f1: 0.0000 },
+      { step: 46, ap: 0.0721, f1: 0.1818 }, { step: 47, ap: 0.0491, f1: 0.0000 },
+      { step: 48, ap: 0.1993, f1: 0.0000 }, { step: 49, ap: 0.2411, f1: 0.0333 }
+    ];
+    const RC_CURVE = [
+      { cov: 0.50, risk: 0.0073, lo: 0.0024, hi: 0.0154, alwLo: 0.0182 },
+      { cov: 0.60, risk: 0.0137, lo: 0.0059, hi: 0.0273, alwLo: 0.0182 },
+      { cov: 0.70, risk: 0.0180, lo: 0.0079, hi: 0.0352, alwLo: 0.0182 },
+      { cov: 0.80, risk: 0.0213, lo: 0.0114, hi: 0.0368, alwLo: 0.0182 },
+      { cov: 0.90, risk: 0.0216, lo: 0.0120, hi: 0.0368, alwLo: 0.0182 },
+      { cov: 0.95, risk: 0.0228, lo: 0.0131, hi: 0.0374, alwLo: 0.0182 },
+      { cov: 0.98, risk: 0.0235, lo: 0.0137, hi: 0.0377, alwLo: 0.0182 }
+    ];
+    const CASES = {
+      tx_230425980: {
+        subject_id: "230425980", status: "low_risk_no_flag", risk: 0.002549,
+        records: [{ id: "ev-1", ptr: "elliptic:230425980:feature_2", val: -0.0012, dir: "decreases_risk" }],
+        s1: "Transaction 230425980 has low calibrated risk 0.0025.",
+        s2: "The calibrated risk assessment indicates 0.0025 [decision].",
+        s3: "Case reaudit-1 for transaction 230425980 has decision status low_risk_no_flag with calibrated risk 0.0025 [decision]."
+      },
+      tx_38370042: {
+        subject_id: "38370042", status: "flag_for_review", risk: 0.9902,
+        records: [
+          { id: "ev-1", ptr: "elliptic:38370042:feature_53", val: 0.2282, dir: "increases_risk" },
+          { id: "ev-2", ptr: "elliptic:38370042:feature_54", val: 0.1809, dir: "increases_risk" }
+        ],
+        s1: "Bitcoin transaction 38370042 triggered a review due to a high calibrated risk score of 0.9902.",
+        s2: "Feature 53 contributes to an increased risk with a value of 0.2282 [ev-1]. (rejected: numeric_mismatch '53')",
+        s3: "The calibrated risk assessment indicates a level of 0.9902 [decision]."
+      },
+      tx_12662264: {
+        subject_id: "12662264", status: "flag_for_review", risk: 0.9902,
+        records: [
+          { id: "ev-1", ptr: "elliptic:12662264:feature_53", val: 0.1821, dir: "increases_risk" },
+          { id: "ev-2", ptr: "elliptic:12662264:feature_54", val: 0.1809, dir: "increases_risk" }
+        ],
+        s1: "Bitcoin transaction 12662264 was flagged for review due to calibrated risk 0.9902.",
+        s2: "Feature 53 contributes to an increased risk with a value of 0.1821 [ev-1]. (rejected: numeric_mismatch '53')",
+        s3: "The calibrated risk assessment indicates a level of 0.9902 [decision]."
+      }
+    };
+    const VERIFIER_PROBES = [
+      ["No citation", "missing_citation"], ["Fake cite [ev-999]", "unknown_citation"],
+      ["Wrong value 0.99", "numeric_mismatch"], ["Wrong [decision] risk", "numeric_mismatch"],
+      ["Two nums (0.45 vs 0.99)", "numeric_mismatch"], ["Wrong direction", "direction_mismatch"],
+      ["Invented entity", "ungrounded_entity"], ["Guilt wording", "prohibited_term"],
+      ["Ownership wording", "prohibited_term"], ["Unicode 'ｐｒｏｖｅｎ'", "prohibited_term"],
+      ["Paraphrased 'Feature 53'", "numeric_mismatch"], ["Duplicated claim", "duplicate_claim"]
+    ];
+
+    function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+    function animateCounters() {
+      document.querySelectorAll("[data-count]").forEach((el) => {
+        const target = parseFloat(el.dataset.count), start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / 650), eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = (target * eased).toFixed(4);
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    function renderLadder() {
+      const wrap = document.getElementById("ladder-bars");
+      wrap.innerHTML = "";
+      LADDER.forEach((m, i) => {
+        const pct = Math.round((m.ap / 0.72) * 100);
+        const col = i === 0 ? "var(--primary)" : m.tag.includes("Neg") ? "var(--warning)" : "var(--chart-2)";
+        const el = document.createElement("div");
+        el.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+            <span>${m.name}</span>
+            <span class="mono muted">AP <strong style="color:var(--fg)">${m.ap.toFixed(4)}</strong> · F1 ${m.f1.toFixed(4)}</span>
+          </div>
+          <div style="height:9px; border-radius:999px; background:var(--bg); border:1px solid var(--border); overflow:hidden;">
+            <div class="bar-fill" style="width:${pct}%; background:${col}; animation-delay:${i * 45}ms;"></div>
+          </div>`;
+        wrap.appendChild(el);
+      });
+    }
+
+    function renderHypotheses() {
+      document.getElementById("hypotheses-list").innerHTML = HYPOTHESES.map((h) => `
+        <div style="padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12px;">
+            <strong>${h.id}: ${h.title}</strong>
+            <span class="badge ${h.cls} mono">${h.verdict}</span>
+          </div>
+          <div class="muted" style="margin-top:4px;">${h.note}</div>
+        </div>`).join("");
+    }
+
+    function drawShiftChart() {
+      const c = document.getElementById("shift-canvas"), ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth || 480, h = 260;
+      c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = cssVar("--bg"), border = cssVar("--border"), muted = cssVar("--muted"), c1 = cssVar("--chart-1"), c2 = cssVar("--chart-2"), err = cssVar("--error");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      const pad = { l: 42, r: 16, t: 16, b: 28 }, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+      const xAt = (i) => pad.l + (i / (PER_STEP_SHIFT.length - 1)) * cw, yAt = (v) => pad.t + (1 - v) * ch;
+      ctx.fillStyle = "rgba(248,113,113,0.12)";
+      ctx.fillRect(xAt(3) - 6, pad.t, cw - (xAt(3) - pad.l) + 10, ch);
+      ctx.font = "11px monospace";
+      [0, 0.25, 0.5, 0.75, 1].forEach((v) => {
+        ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(pad.l, yAt(v)); ctx.lineTo(w - pad.r, yAt(v)); ctx.stroke();
+        ctx.fillStyle = muted; ctx.fillText(v.toFixed(2), 6, yAt(v) + 4);
+      });
+      PER_STEP_SHIFT.forEach((d, i) => { ctx.fillStyle = d.step >= 43 ? err : muted; ctx.fillText(String(d.step), xAt(i) - 7, h - 8); });
+      [["ap", c1], ["f1", c2]].forEach(([k, col]) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+        PER_STEP_SHIFT.forEach((d, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(d[k])) : ctx.lineTo(xAt(i), yAt(d[k])));
+        ctx.stroke();
+        PER_STEP_SHIFT.forEach((d, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xAt(i), yAt(d[k]), 3.5, 0, Math.PI * 2); ctx.fill(); });
+      });
+    }
+
+    function drawRCChart() {
+      const idx = parseInt(document.getElementById("cov-slider").value, 10), pt = RC_CURVE[idx];
+      const ok = pt.hi < pt.alwLo;
+      document.getElementById("cov-readout").innerHTML = `Cov <strong>${Math.round(pt.cov * 100)}%</strong> · Risk <strong>${pt.risk.toFixed(4)}</strong> <span style="color:${ok ? "var(--success)" : "var(--warning)"}">[${pt.lo.toFixed(4)}, ${pt.hi.toFixed(4)}]</span>`;
+      const c = document.getElementById("rc-canvas"), ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth || 480, h = 215;
+      c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = cssVar("--bg"), border = cssVar("--border"), muted = cssVar("--muted"), c1 = cssVar("--primary"), succ = cssVar("--success");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      const pad = { l: 46, r: 16, t: 16, b: 26 }, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+      const xAt = (i) => pad.l + (i / (RC_CURVE.length - 1)) * cw, yAt = (v) => pad.t + (1 - v / 0.05) * ch;
+      ctx.fillStyle = "rgba(251,191,36,0.14)"; ctx.fillRect(pad.l, yAt(0.0422), cw, yAt(0.0182) - yAt(0.0422));
+      ctx.font = "11px monospace";
+      [0, 0.01, 0.02, 0.03, 0.04, 0.05].forEach((v) => {
+        ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(pad.l, yAt(v)); ctx.lineTo(w - pad.r, yAt(v)); ctx.stroke();
+        ctx.fillStyle = muted; ctx.fillText(v.toFixed(2), 6, yAt(v) + 4);
+      });
+      ctx.strokeStyle = c1; ctx.lineWidth = 2.2; ctx.beginPath();
+      RC_CURVE.forEach((d, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(d.risk)) : ctx.lineTo(xAt(i), yAt(d.risk)));
+      ctx.stroke();
+      RC_CURVE.forEach((d, i) => {
+        ctx.strokeStyle = c1; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(xAt(i), yAt(d.lo)); ctx.lineTo(xAt(i), yAt(d.hi)); ctx.stroke();
+        ctx.fillStyle = i === idx ? succ : c1; ctx.beginPath(); ctx.arc(xAt(i), yAt(d.risk), i === idx ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = muted; ctx.fillText(`${Math.round(d.cov * 100)}%`, xAt(i) - 10, h - 6);
+      });
+    }
+
+    function renderCaseDetail() {
+      const c = CASES[document.getElementById("case-select").value];
+      document.getElementById("case-detail-body").innerHTML = `
+        <div class="grid-4">
+          <div style="padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--border);"><div class="muted">txId</div><strong class="mono">${c.subject_id}</strong></div>
+          <div style="padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--border);"><div class="muted">Status</div><strong class="mono">${c.status}</strong></div>
+          <div style="padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--border);"><div class="muted">Calibrated Risk</div><strong class="mono">${c.risk.toFixed(6)}</strong></div>
+        </div>
+        ${c.records.map((r) => `<div style="padding:8px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between;"><span class="mono" style="color:var(--primary)">[${r.id}] ${r.ptr}</span><span class="mono">val=${r.val} · ${r.dir}</span></div>`).join("")}
+        <div style="padding:8px 10px; border-radius:8px; border:1px solid rgba(248,113,113,0.4); background:rgba(248,113,113,0.08);"><strong>S1:</strong> ${c.s1}</div>
+        <div style="padding:8px 10px; border-radius:8px; border:1px solid rgba(251,191,36,0.4); background:rgba(251,191,36,0.08);"><strong>S2:</strong> ${c.s2}</div>
+        <div style="padding:8px 10px; border-radius:8px; border:1px solid rgba(52,211,153,0.4); background:rgba(52,211,153,0.08);"><strong>S3:</strong> ${c.s3}</div>`;
+    }
+
+    function renderProbes() {
+      document.getElementById("verifier-probes").innerHTML = VERIFIER_PROBES.map(([n, r]) => `
+        <div style="padding:6px 8px; border-radius:6px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+          <span>${n}</span><span class="mono" style="color:var(--error)">${r}</span>
+        </div>`).join("");
+    }
+
+    async function callApi(method, path, bodyObj) {
+      const badge = document.getElementById("api-status-badge"), out = document.getElementById("api-output");
+      const tok = document.getElementById("api-token").value.trim();
+      const base = (window.location.protocol === "http:" || window.location.protocol === "https:") ? window.location.origin : "http://127.0.0.1:8090";
+      const headers = { "Content-Type": "application/json" };
+      if (tok) headers["Authorization"] = `Bearer ${tok}`;
+      badge.textContent = "Loading...";
+      try {
+        const res = await fetch(`${base}${path}`, { method, headers, body: bodyObj ? JSON.stringify(bodyObj) : undefined });
+        badge.textContent = `HTTP ${res.status}`;
+        out.textContent = JSON.stringify(await res.json(), null, 2);
+      } catch (e) {
+        badge.textContent = "Error";
+        out.textContent = JSON.stringify({ error: "API unreachable", detail: String(e) }, null, 2);
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "shift") { drawShiftChart(); drawRCChart(); }
+      });
+    });
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      document.documentElement.classList.toggle("light");
+      if (document.getElementById("tab-shift").classList.contains("active")) { drawShiftChart(); drawRCChart(); }
+    });
+    document.getElementById("replay-ladder").addEventListener("click", renderLadder);
+    document.getElementById("cov-slider").addEventListener("input", drawRCChart);
+    document.getElementById("case-select").addEventListener("change", renderCaseDetail);
+    document.getElementById("btn-health").addEventListener("click", () => callApi("GET", "/health"));
+    document.getElementById("btn-models").addEventListener("click", () => callApi("GET", "/v1/models"));
+    document.getElementById("btn-score").addEventListener("click", () => callApi("POST", "/v1/score", {
+      blockchain: document.getElementById("api-chain").value, subject_type: "transaction", subject_id: document.getElementById("api-txid").value.trim()
+    }));
+    document.getElementById("btn-tamper").addEventListener("click", () => callApi("POST", "/v1/score", {
+      blockchain: "BTC", subject_type: "transaction", subject_id: document.getElementById("api-txid").value.trim(), gnn_score: 0.99
+    }));
+
+    animateCounters(); renderLadder(); renderHypotheses(); renderCaseDetail(); renderProbes();
+  </script>
+</body>
+</html>

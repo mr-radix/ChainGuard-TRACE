@@ -1,0 +1,21 @@
+ChainGuard-TRACE
+Copyright (c) ChainGuard-TRACE Contributors
+
+This repository's source code is licensed under the Non-Commercial Personal &
+Educational Use License (see LICENSE).
+
+Third-Party Dataset Attributions & Notices:
+1. Elliptic Data Set (Weber et al., 2019, "Anti-Money Laundering in Bitcoin:
+   Experimenting with Graph Convolutional Networks for Financial Forensics",
+   arXiv:1908.02591) — Licensed under CC BY-NC-ND 4.0
+   (https://www.kaggle.com/datasets/ellipticco/elliptic-data-set).
+   Raw dataset files are NOT redistributed in this repository.
+2. BitcoinHeist Ransomware Address Dataset (Akcora et al., 2020,
+   arXiv:1906.07852) — Licensed under CC BY 4.0
+   (https://archive.ics.uci.edu/dataset/526/bitcoinheistransomwareaddressdataset).
+   Raw dataset files are NOT redistributed in this repository.
+3. Elliptic++ Dataset (https://github.com/git-disl/EllipticPlusPlus) — No
+   verified licence found in upstream repository; excluded from public web
+   serving (Decision D-27) and NOT redistributed in this repository.
+4. No GPL-3 code from external dataset builders (including DFRWS USA 2026) is
+   copied into this repository (Decision D-26).

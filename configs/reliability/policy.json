@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "calibration_method": "platt",
+  "abstention": {
+    "high_risk_threshold": 0.65,
+    "low_risk_threshold": 0.25,
+    "max_missing_fraction": 0.20,
+    "max_component_disagreement": 0.40
+  },
+  "drift": {
+    "alert_multiplier": 1.25
+  }
+}

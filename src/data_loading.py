@@ -40,6 +40,7 @@ def generate_synthetic_bitcoinheist(n_samples: int = 1000) -> pd.DataFrame:
         "label": labels
     })
     df['is_ransomware'] = (df['label'].astype(str).str.lower() != 'white').astype(int)
+    df.attrs['data_source'] = 'synthetic_demo'
     return df
 
 
@@ -53,6 +54,7 @@ def generate_synthetic_elliptic(n_samples: int = 500) -> Tuple[pd.DataFrame, pd.
     feature_cols = ['txId', 'time_step'] + [f'feature_{i}' for i in range(1, 166)]
     data_mat = np.column_stack([tx_ids, time_steps, features])
     features_df = pd.DataFrame(data_mat, columns=feature_cols)
+    features_df.attrs['data_source'] = 'synthetic_demo'
     
     classes = np.random.choice(['1', '2', 'unknown'], size=n_samples, p=[0.15, 0.7, 0.15])
     classes_df = pd.DataFrame({
@@ -60,12 +62,19 @@ def generate_synthetic_elliptic(n_samples: int = 500) -> Tuple[pd.DataFrame, pd.
         'class': classes,
         'class_mapped': [1 if c == '1' else (0 if c == '2' else -1) for c in classes]
     })
+    classes_df.attrs['data_source'] = 'synthetic_demo'
     
     src = np.random.choice(tx_ids, size=n_samples)
     dst = np.random.choice(tx_ids, size=n_samples)
     edgelist_df = pd.DataFrame({'txId1': src, 'txId2': dst})
+    edgelist_df.attrs['data_source'] = 'synthetic_demo'
     
     return features_df, classes_df, edgelist_df
+
+
+def is_synthetic_data(df: pd.DataFrame) -> bool:
+    """Returns True if the DataFrame is stamped as synthetic demo data."""
+    return df.attrs.get("data_source") == "synthetic_demo"
 
 
 def load_bitcoinheist(
@@ -121,6 +130,7 @@ def load_bitcoinheist(
 
     # Create binary target column
     df['is_ransomware'] = (df['label'].astype(str).str.lower() != 'white').astype(int)
+    df.attrs['data_source'] = 'real_dataset'
 
     print(f"[data_loading] BitcoinHeist loaded: {len(df):,} rows. Ransomware samples: {df['is_ransomware'].sum():,}")
     return df
@@ -130,7 +140,8 @@ def load_elliptic(
     data_dir: Optional[str] = None,
     sample_size: Optional[int] = None,
     random_state: int = 42,
-    allow_synthetic: bool = False
+    allow_synthetic: bool = False,
+    max_steps: Optional[int] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """
     Loads Elliptic dataset components.
@@ -178,14 +189,37 @@ def load_elliptic(
     feature_cols = ['txId', 'time_step'] + [f'feature_{i}' for i in range(1, features_df.shape[1] - 1)]
     features_df.columns = feature_cols
 
-    if sample_size and len(features_df) > sample_size:
-        print(f"[data_loading] Sampling Elliptic dataset to {sample_size:,} transactions...")
-        sampled_tx_ids = set(features_df['txId'].sample(n=sample_size, random_state=random_state))
-        features_df = features_df[features_df['txId'].isin(sampled_tx_ids)].reset_index(drop=True)
+    if max_steps is not None:
+        unique_steps = sorted(features_df['time_step'].unique())
+        selected_steps = set(unique_steps[:max_steps])
+        print(f"[data_loading] Sampling Elliptic dataset to first {len(selected_steps)} whole steps...")
+        features_df = features_df[features_df['time_step'].isin(selected_steps)].reset_index(drop=True)
+        sampled_tx_ids = set(features_df['txId'])
         classes_df = classes_df[classes_df['txId'].isin(sampled_tx_ids)].reset_index(drop=True)
         edgelist_df = edgelist_df[
             edgelist_df['txId1'].isin(sampled_tx_ids) & edgelist_df['txId2'].isin(sampled_tx_ids)
         ].reset_index(drop=True)
+    elif sample_size and len(features_df) > sample_size:
+        # Sample by whole contiguous time steps rather than random nodes to preserve graph structure
+        step_counts = features_df.groupby('time_step').size().sort_index()
+        step_list: list = []
+        cum_rows = 0
+        for step_val, count in step_counts.items():
+            if step_list and cum_rows + count > sample_size:
+                break
+            step_list.append(step_val)
+            cum_rows += int(count)
+        print(f"[data_loading] Sampling Elliptic dataset to {len(step_list)} whole contiguous steps ({cum_rows:,} transactions)...")
+        features_df = features_df[features_df['time_step'].isin(step_list)].reset_index(drop=True)
+        sampled_tx_ids = set(features_df['txId'])
+        classes_df = classes_df[classes_df['txId'].isin(sampled_tx_ids)].reset_index(drop=True)
+        edgelist_df = edgelist_df[
+            edgelist_df['txId1'].isin(sampled_tx_ids) & edgelist_df['txId2'].isin(sampled_tx_ids)
+        ].reset_index(drop=True)
+
+    features_df.attrs['data_source'] = 'real_dataset'
+    classes_df.attrs['data_source'] = 'real_dataset'
+    edgelist_df.attrs['data_source'] = 'real_dataset'
 
     print(
         f"[data_loading] Elliptic loaded: {len(features_df):,} transactions, "

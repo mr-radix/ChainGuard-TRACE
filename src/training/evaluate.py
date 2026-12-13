@@ -41,11 +41,15 @@ def compute_metrics(
     # Threshold metrics
     y_pred = (y_prob_clipped >= threshold).astype(int)
 
+    tp: float
+    fp: float
+    tn: float
+    fn: float
     if sample_weight is None:
-        tp = int(((y_true == 1) & (y_pred == 1)).sum())
-        fp = int(((y_true == 0) & (y_pred == 1)).sum())
-        tn = int(((y_true == 0) & (y_pred == 0)).sum())
-        fn = int(((y_true == 1) & (y_pred == 0)).sum())
+        tp = float(((y_true == 1) & (y_pred == 1)).sum())
+        fp = float(((y_true == 0) & (y_pred == 1)).sum())
+        tn = float(((y_true == 0) & (y_pred == 0)).sum())
+        fn = float(((y_true == 1) & (y_pred == 0)).sum())
     else:
         tp = float(((y_true == 1) & (y_pred == 1) * sample_weight).sum())
         fp = float(((y_true == 0) & (y_pred == 1) * sample_weight).sum())

@@ -286,6 +286,8 @@ def test_exported_models_immutability():
 
 
 def test_checkpoint_and_resume(tmp_path):
+    if not os.path.exists("Dataset/Bitcoin Heist Ransomware Address/BitcoinHeistData.csv"):
+        pytest.skip("BitcoinHeistData.csv not present in clean clone")
     output_dir = str(tmp_path / "checkpoint_test_run")
     # Run smoke on tiny sample
     res1 = run_pipeline(
