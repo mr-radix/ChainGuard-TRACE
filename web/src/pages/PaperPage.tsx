@@ -11,7 +11,7 @@ import { PerStepShiftChart } from "../components/PerStepShiftChart";
 
 const BIBTEX = `@misc{chainguard_trace_2026,
   title={ChainGuard-TRACE: Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation, and Evidence-Linked Tracing},
-  author={ChainGuard-TRACE Contributors},
+  author={Mr Radix},
   year={2026},
   howpublished={\\url{https://github.com/mr-radix/ChainGuard-TRACE}},
   note={Research-only non-commercial benchmark; v0.1.1-trace}
@@ -45,7 +45,7 @@ export function PaperPage() {
             ChainGuard-TRACE: Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation, and Evidence-Linked Tracing
           </h1>
           <p className="muted" style={{ margin: "0 0 14px", fontSize: "0.95rem" }}>
-            <strong>Authors:</strong> ChainGuard-TRACE Research Group · <strong>Scope:</strong> Bitcoin-only historical benchmarks (Elliptic, Elliptic++, BitcoinHeist) · <strong>Status:</strong> Non-commercial research &amp; negative-result benchmark
+            <strong>Author:</strong> Mr Radix · <strong>Scope:</strong> Bitcoin-only historical benchmarks (Elliptic, Elliptic++, BitcoinHeist) · <strong>Status:</strong> Non-commercial research &amp; negative-result benchmark
           </p>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }} className="no-print">
@@ -84,7 +84,7 @@ export function PaperPage() {
         <div className="card">
           <h2 className="section-title">Abstract</h2>
           <p style={{ margin: 0 }}>
-            Automated transaction-graph risk systems often report optimistic cross-validation scores without testing temporal generalization, calibration, abstention, or claim grounding. We present <strong>ChainGuard-TRACE</strong>, an open-protocol Bitcoin risk-lead benchmark evaluating tabular baselines, static Graph Neural Networks (GCN, GraphSAGE, GAT), hybrid temporal models, validation-fitted calibration, abstention policies, structural heuristics, and verifier-gated reporting across Elliptic, Elliptic++, and BitcoinHeist. Under chronological evaluation (train steps 1–34, validation 35–39, test 40–49) with feature-level leakage caveats explicitly documented, we report key negative findings: tuned tabular XGBoost (Average Precision <span className="mono">0.6744</span> engineered / <span className="mono">0.6710</span> native) outperforms static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>, <strong>H1 refuted</strong>) and hybrid temporal gating (<span className="mono">0.5248 ± 0.0533</span>, <strong>H2 not supported</strong>); all models collapse after the step-43 shift (XGBoost AP drops from <span className="mono">0.8870</span> on 40–42 to <span className="mono">0.0387</span> on 43–49) without prior feature-mean drift alerts (<strong>H3 negative</strong>); and standalone degree/fan-out rules measure <span className="mono">0.0000</span> precision and recall (<strong>E11</strong>). We show that Platt calibration reduces ECE (<span className="mono">0.0479 → 0.0242</span>), selective abstention lowers risk at <span className="mono">0.50</span> coverage (<span className="mono">0.0073</span> vs <span className="mono">0.0281</span>), and deterministic evidence verification eliminates unsupported claims (<span className="mono">1.0000 → 0.0000</span>) in LLM-assisted drafts.
+            Automated transaction-graph risk systems often report optimistic cross-validation scores without testing temporal generalization, calibration, abstention, or claim grounding. We present <strong>ChainGuard-TRACE</strong>, a source-available, pre-registered Bitcoin risk-lead benchmark evaluating tabular baselines, static Graph Neural Networks (GCN, GraphSAGE, GAT), hybrid temporal models, validation-fitted calibration, abstention policies, structural heuristics, and verifier-gated reporting across Elliptic, Elliptic++, and BitcoinHeist. Under chronological evaluation (train steps 1–34, validation 35–39, test 40–49) with feature-level leakage caveats explicitly documented, we report key negative findings: tuned tabular XGBoost (Average Precision <span className="mono">0.6744</span> engineered / <span className="mono">0.6719</span> native) outperforms static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>, <strong>H1 refuted</strong>) and hybrid temporal gating (<span className="mono">0.5248 ± 0.0533</span>, <strong>H2 not supported</strong>); all models collapse after the step-43 shift (XGBoost AP drops from <span className="mono">0.8870</span> on 40–42 to <span className="mono">0.0387</span> on 43–49) without prior feature-mean drift alerts (<strong>H3 negative</strong>); and standalone degree/fan-out rules measure <span className="mono">0.0000</span> precision and recall (<strong>E11</strong>). We show that Platt calibration reduces ECE (<span className="mono">0.0479 → 0.0242</span>), selective abstention lowers risk at <span className="mono">0.50</span> coverage (<span className="mono">0.0073</span> vs <span className="mono">0.0281</span>), and deterministic evidence verification eliminates unsupported claims (<span className="mono">1.0000 → 0.0000</span>) in LLM-assisted drafts.
           </p>
         </div>
       </section>
@@ -307,6 +307,14 @@ export function PaperPage() {
         <h2 className="section-title">5. Verifier-Gated Grounded Reporting (E14, H6)</h2>
         <p className="muted" style={{ margin: 0 }}>
           Evaluated across <span className="mono">n=30</span> real Elliptic test cases and two local LLM families (<span className="mono">gemma3:4b</span> and <span className="mono">qwen3.5:4b</span>). Unconstrained generation (<span className="mono">S1</span>) produced <span className="mono">1.0000</span> unsupported-claim rate; retrieval without verification (<span className="mono">S2</span>) produced <span className="mono">0.9056</span>; pairing retrieval with deterministic <span className="mono">verify_report</span> (<span className="mono">S3</span>) reduced unsupported claims to <span className="mono">0.0000</span>.
+        </p>
+      </section>
+
+      {/* 5b. Discussion */}
+      <section id="sec-discussion" className="section">
+        <h2 className="section-title">Discussion</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Under chronological evaluation on Elliptic, tuned tabular XGBoost (<span className="mono">0.6744</span> AP) outperformed static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>) and temporal hybrid gating (<span className="mono">0.5248 ± 0.0533</span>), and all models collapsed after step 43 (<span className="mono">0.8870 → 0.0387</span>). One reason is that Elliptic&apos;s 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with <span className="mono">77.15%</span> unlabeled nodes little extra structural signal. We cannot rule out that multi-hop raw UTXO graphs would alter that ranking, nor that the step-43 drop reflects an unmeasured label-shift event rather than covariate drift. Point-in-time raw chain data without future aggregates is required before any live-scoring model can be evaluated.
         </p>
       </section>
 

@@ -315,7 +315,7 @@ date-released: "2026-12-12"
 url: "https://github.com/mr-radix/ChainGuard-TRACE"
 license: "NOASSERTION"
 authors:
-  - name: "ChainGuard-TRACE Contributors (see repository)"
+  - name: "Mr Radix"
 """
     (paper_dir / "CITATION.cff").write_text(citation_cff, encoding="utf-8")
 
@@ -360,7 +360,7 @@ E13 Actor XGBoost & {e13_ap:.4f} & 0.0595 & Address-disjoint (private) \\\\
 \usepackage{{graphicx}}
 \usepackage{{hyperref}}
 \title{{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}}
-\author{{ChainGuard-TRACE Contributors \\ \small{{Placeholder for author names, affiliations, and ORCID prior to submission}}}}
+\author{{Mr Radix \\ \small{{[VERIFY: affiliation, ORCID, and AI-assistance disclosure prior to submission]}}}}
 \date{{2026-12-12 (Version v0.1.1-trace, Commit {head})}}
 
 \begin{{document}}
@@ -431,7 +431,7 @@ H1 (Negative), H2 (Not Supported), H3 (Negative), H4 (Supported at 0.50 cov / In
 SHA-256 allowlisted API (\texttt{{api/server.py}}), public playground, documentation portal, and disabled Live Model (\texttt{{Decision D-25}}).
 
 \section{{Discussion}}
-Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats show why point-in-time raw chain benchmarks are needed.
+Under chronological evaluation on Elliptic, tuned tabular XGBoost ({xgb_eng:.4f} AP) outperformed static GraphSAGE ({gs_ap:.4f} $\pm$ {gs_std:.4f}) and temporal hybrid gating ({hyb_ap:.4f} $\pm$ {hyb_std:.4f}), and all models collapsed after time step 43 ({pre_ap:.4f} to {post_ap:.4f}). One reason is that Elliptic's 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with 77.15\% unlabeled nodes little extra structural signal. We cannot rule out that multi-hop raw UTXO graphs would alter that ranking, nor that the step-43 drop reflects an unmeasured label-shift event rather than covariate drift. Future work requires point-in-time raw chain data without future aggregates before any live-scoring model can be evaluated.
 
 \section{{Limitations}}
 Feature-level leakage caveats, 2016--2017 pre-SegWit era, step-43 collapse, unverified provider labels, unvalidated heuristics, and disabled live 2026 scoring.
@@ -473,8 +473,8 @@ Verified against local repository docs: \texttt{{weber2019anti}} (arXiv:1908.025
 
     main_md = f"""# Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models
 
-**Version:** `v0.1.1-trace` | **Commit:** `{head}` | **Date:** 2026-12-12  
-**Authors:** *[Placeholder: Author names, affiliations, ORCID, AI-assistance disclosure to be completed before submission]*
+**Version:** `v0.1.1-trace` | **Commit:** `{head}` | **Date:** 2026-12-13  
+**Authors:** Mr Radix *([VERIFY: affiliation, ORCID, and AI-assistance disclosure before submission])*
 
 ## Abstract
 {abstract}
@@ -519,6 +519,9 @@ Chronological split (`train 1..34`, `val 35..39`, `test 40..49`), 5 seeds (`42..
 - State-Aware Fusion: F1 `{fus_f1:.4f}`, ECE `{fus_ece:.4f}`
 - E14 Grounded Reporting: S1 `{s1_unsup:.4f}` / S2 `{s2_unsup:.4f}` -> S3 `{s3_unsup:.4f}`
 - E15 Robustness: Clean `{e15_clean:.4f}` -> 50% missing `{e15_50:.4f}`
+
+## 6. Discussion
+Under chronological evaluation on Elliptic, tuned tabular XGBoost (`{xgb_eng:.4f}` AP) outperformed static GraphSAGE (`{gs_ap:.4f} ± {gs_std:.4f}`) and temporal hybrid gating (`{hyb_ap:.4f} ± {hyb_std:.4f}`), and all models collapsed after time step 43 (`{pre_ap:.4f}` to `{post_ap:.4f}`). One reason is that Elliptic's 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with `77.15%` unlabeled nodes little extra structural signal. We cannot rule out that multi-hop raw UTXO graphs would alter that ranking, nor that the step-43 drop reflects an unmeasured label-shift event rather than covariate drift. Confidence in real-world generalization remains limited by the 2016–2017 pre-SegWit span, feature-level leakage (`D-26`), and zero-performing standalone heuristics (`E11`). Future work requires point-in-time raw chain data without future aggregates before any live-scoring model can be evaluated.
 
 *Evidence: `experiments/phase2_baselines`..`phase7_robustness`, `docs/CLAIMS.md`, commit `{head}`*
 

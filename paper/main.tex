@@ -4,8 +4,8 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 \title{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}
-\author{ChainGuard-TRACE Contributors \\ \small{Placeholder for author names, affiliations, and ORCID prior to submission}}
-\date{2026-12-12 (Version v0.1.1-trace, Commit 63c831c)}
+\author{Mr Radix \\ \small{[VERIFY: affiliation, ORCID, and AI-assistance disclosure prior to submission]}}
+\date{2026-12-12 (Version v0.1.1-trace, Commit 9f1be83)}
 
 \begin{document}
 \maketitle
@@ -32,7 +32,7 @@ Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, 
 \section{Experiments and Results}
 \begin{table}[h]
 \centering
-\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit 63c831c.}
+\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit 9f1be83.}
 \input{tables/results_summary.tex}
 \end{table}
 
@@ -75,7 +75,7 @@ H1 (Negative), H2 (Not Supported), H3 (Negative), H4 (Supported at 0.50 cov / In
 SHA-256 allowlisted API (\texttt{api/server.py}), public playground, documentation portal, and disabled Live Model (\texttt{Decision D-25}).
 
 \section{Discussion}
-Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats show why point-in-time raw chain benchmarks are needed.
+Under chronological evaluation on Elliptic, tuned tabular XGBoost (0.6744 AP) outperformed static GraphSAGE (0.4235 $\pm$ 0.0365) and temporal hybrid gating (0.5248 $\pm$ 0.0533), and all models collapsed after time step 43 (0.8870 to 0.0387). One reason is that Elliptic's 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with 77.15\% unlabeled nodes little extra structural signal. We cannot rule out that multi-hop raw UTXO graphs would alter that ranking, nor that the step-43 drop reflects an unmeasured label-shift event rather than covariate drift. Future work requires point-in-time raw chain data without future aggregates before any live-scoring model can be evaluated.
 
 \section{Limitations}
 Feature-level leakage caveats, 2016--2017 pre-SegWit era, step-43 collapse, unverified provider labels, unvalidated heuristics, and disabled live 2026 scoring.
