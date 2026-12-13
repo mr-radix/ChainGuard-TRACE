@@ -143,8 +143,11 @@ export function DocsPortalPage() {
                 Chapter Atlas ({filteredPages.length})
               </button>
             </div>
+            <a href="/downloads/chainguard-trace-book-documentation.pdf" download="chainguard_trace_book_documentation.pdf" className="btn btn-sm btn-primary">
+              Full Documentation (PDF)
+            </a>
             <a href="/downloads/BOOK.md" download="chainguard_trace_reference_book.md" className="btn btn-sm">
-              Download Book
+              Download Book (MD)
             </a>
             <a href="/downloads/CITATION.cff" download className="btn btn-sm">
               CITATION.cff
