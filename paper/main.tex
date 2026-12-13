@@ -5,7 +5,7 @@
 \usepackage{hyperref}
 \title{Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models}
 \author{ChainGuard-TRACE Contributors \\ \small{Placeholder for author names, affiliations, and ORCID prior to submission}}
-\date{2026-12-12 (Version v0.1.1-trace, Commit fc4131d)}
+\date{2026-12-12 (Version v0.1.1-trace, Commit 63c831c)}
 
 \begin{document}
 \maketitle
@@ -15,7 +15,7 @@ Automated Bitcoin transaction-graph risk models frequently report optimistic cro
 \end{abstract}
 
 \section{Introduction}
-Forensic risk-lead tools on Bitcoin UTXO graphs must produce calibrated probabilities, abstain when evidence is insufficient, and degrade transparently under distribution shift. Crucially, model outputs are investigative leads for human review, never findings of fact or identity/guilt attributions.
+Forensic risk-lead tools on Bitcoin UTXO graphs must produce calibrated probabilities, abstain when evidence is insufficient, and degrade transparently under distribution shift. Model outputs are investigative leads for human review, never findings of fact or identity/guilt attributions.
 
 \section{Related Work}
 We ground our benchmarks in Weber et al.~\cite{weber2019anti} (Elliptic), Elmougy and Liu~\cite{elmougy2023demystifying} (Elliptic++), Bellei et al.~\cite{bellei2024elliptic2} (Elliptic2 context), Akcora et al.~\cite{akcora2020bitcoinheist} (BitcoinHeist), GraphSAGE~\cite{hamilton2017inductive}, XGBoost~\cite{chen2016xgboost}, and Safar et al.~\cite{safar2026opacity} (DFRWS USA 2026 opacity and leakage audit). Additional literature awaiting author verification is tracked in \texttt{docs/paper/LITERATURE\_TO\_VERIFY.md}.
@@ -32,7 +32,7 @@ Tabular ladder (Logistic Regression, Random Forest, XGBoost), static GNNs (GCN, 
 \section{Experiments and Results}
 \begin{table}[h]
 \centering
-\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit fc4131d.}
+\caption{Clean-HEAD benchmark summary (chronological split with feature-level leakage caveats). Evidence: B2\_manifests.txt, commit 63c831c.}
 \input{tables/results_summary.tex}
 \end{table}
 
@@ -75,7 +75,7 @@ H1 (Negative), H2 (Not Supported), H3 (Negative), H4 (Supported at 0.50 cov / In
 SHA-256 allowlisted API (\texttt{api/server.py}), public playground, documentation portal, and disabled Live Model (\texttt{Decision D-25}).
 
 \section{Discussion}
-Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats underscore the need for point-in-time raw chain benchmarks.
+Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats show why point-in-time raw chain benchmarks are needed.
 
 \section{Limitations}
 Feature-level leakage caveats, 2016--2017 pre-SegWit era, step-43 collapse, unverified provider labels, unvalidated heuristics, and disabled live 2026 scoring.

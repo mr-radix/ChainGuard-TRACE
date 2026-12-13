@@ -371,7 +371,7 @@ E13 Actor XGBoost & {e13_ap:.4f} & 0.0595 & Address-disjoint (private) \\\\
 \end{{abstract}}
 
 \section{{Introduction}}
-Forensic risk-lead tools on Bitcoin UTXO graphs must produce calibrated probabilities, abstain when evidence is insufficient, and degrade transparently under distribution shift. Crucially, model outputs are investigative leads for human review, never findings of fact or identity/guilt attributions.
+Forensic risk-lead tools on Bitcoin UTXO graphs must produce calibrated probabilities, abstain when evidence is insufficient, and degrade transparently under distribution shift. Model outputs are investigative leads for human review, never findings of fact or identity/guilt attributions.
 
 \section{{Related Work}}
 We ground our benchmarks in Weber et al.~\cite{{weber2019anti}} (Elliptic), Elmougy and Liu~\cite{{elmougy2023demystifying}} (Elliptic++), Bellei et al.~\cite{{bellei2024elliptic2}} (Elliptic2 context), Akcora et al.~\cite{{akcora2020bitcoinheist}} (BitcoinHeist), GraphSAGE~\cite{{hamilton2017inductive}}, XGBoost~\cite{{chen2016xgboost}}, and Safar et al.~\cite{{safar2026opacity}} (DFRWS USA 2026 opacity and leakage audit). Additional literature awaiting author verification is tracked in \texttt{{docs/paper/LITERATURE\_TO\_VERIFY.md}}.
@@ -431,7 +431,7 @@ H1 (Negative), H2 (Not Supported), H3 (Negative), H4 (Supported at 0.50 cov / In
 SHA-256 allowlisted API (\texttt{{api/server.py}}), public playground, documentation portal, and disabled Live Model (\texttt{{Decision D-25}}).
 
 \section{{Discussion}}
-Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats underscore the need for point-in-time raw chain benchmarks.
+Strong tabular features match or beat tested GNNs under temporal shift, and block-575,059 leakage caveats show why point-in-time raw chain benchmarks are needed.
 
 \section{{Limitations}}
 Feature-level leakage caveats, 2016--2017 pre-SegWit era, step-43 collapse, unverified provider labels, unvalidated heuristics, and disabled live 2026 scoring.

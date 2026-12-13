@@ -1,12 +1,12 @@
 # Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models
 
-**Version:** `v0.1.1-trace` | **Commit:** `fc4131d` | **Date:** 2026-12-12  
+**Version:** `v0.1.1-trace` | **Commit:** `63c831c` | **Date:** 2026-12-12  
 **Authors:** *[Placeholder: Author names, affiliations, ORCID, AI-assistance disclosure to be completed before submission]*
 
 ## Abstract
 Automated Bitcoin transaction-graph risk models frequently report optimistic cross-validation metrics without testing temporal generalization, probability calibration, selective abstention, or claim grounding. We introduce ChainGuard-TRACE, a pre-registered evaluation, calibration, and abstention protocol evaluated across Elliptic, Elliptic++ (private research use), and BitcoinHeist. Under chronological splits (train 1--34, validation 35--39, test 40--49) with documented feature-level leakage caveats (block 575,059 address aggregates and train/test address overlap), tuned tabular XGBoost (AP 0.6744 engineered, 0.6719 native) outperforms static GraphSAGE (AP 0.4235 +/- 0.0365, H1 refuted) and temporal hybrid gating (AP 0.5248 +/- 0.0533, H2 not supported on 0/4 rolling windows). Pre-shift XGBoost AP (0.8870) collapses to 0.0387 after step 43 without early feature-mean drift alerts (H3 negative), and standalone degree heuristics measure 0.0000 precision and 0.0000 recall. Validation-fitted Platt scaling reduces ECE from 0.0479 to 0.0242 (Isotonic 0.0183), abstention lowers selective risk at 0.50 coverage (0.0073 vs 0.0281), and deterministic verification reduces unsupported LLM claims from 1.0000 (S1) and 0.9056 (S2) to 0.0000 (S3).
 
-*Evidence: `B2_manifests.txt`, `docs/CLAIMS.md`, commit `fc4131d`*
+*Evidence: `B2_manifests.txt`, `docs/CLAIMS.md`, commit `63c831c`*
 
 ## Negative Results Summary Box
 - **H1 Negative:** Tuned tabular XGBoost (`0.6744`) outperforms static GraphSAGE (`0.4235 ± 0.0365`).
@@ -47,7 +47,7 @@ Chronological split (`train 1..34`, `val 35..39`, `test 40..49`), 5 seeds (`42..
 - E14 Grounded Reporting: S1 `1.0000` / S2 `0.9056` -> S3 `0.0000`
 - E15 Robustness: Clean `0.6710` -> 50% missing `0.2237`
 
-*Evidence: `experiments/phase2_baselines`..`phase7_robustness`, `docs/CLAIMS.md`, commit `fc4131d`*
+*Evidence: `experiments/phase2_baselines`..`phase7_robustness`, `docs/CLAIMS.md`, commit `63c831c`*
 
 ---
 
