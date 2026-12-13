@@ -43,6 +43,12 @@ def test_safe_markdown_no_dangerous_html():
     assert "javascript:" not in src.lower() or "https?://" in src
 
 
+import pytest
+
+@pytest.mark.skipif(
+    not Path("web/public/downloads/BOOK.md").is_file(),
+    reason="Generated paper/book downloads absent in clean clone; run scripts/bootstrap_clean_clone.py",
+)
 def test_paper_sources_exist_and_sync_with_manifests():
     for rel in [
         "paper/main.tex",

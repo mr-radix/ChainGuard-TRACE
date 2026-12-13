@@ -5,6 +5,10 @@ import threading
 import urllib.error
 import urllib.request
 
+from pathlib import Path
+
+import pytest
+
 from api.server import TraceServiceState, create_server
 
 
@@ -21,6 +25,10 @@ def _req(url: str, method: str = "GET", data: dict | None = None, headers: dict 
         return err.code, json.loads(err.read().decode("utf-8"))
 
 
+@pytest.mark.skipif(
+    not Path("artifacts/release/allowlist.json").is_file(),
+    reason="Release artifact absent in clean clone (gitignored); covered by test_clean_clone_synthetic_api.py",
+)
 def test_public_routes_and_account_lifecycle():
     state = TraceServiceState(
         tokens={},

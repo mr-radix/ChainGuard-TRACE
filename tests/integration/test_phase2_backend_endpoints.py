@@ -8,6 +8,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
+from pathlib import Path
+
+import pytest
+
 from api.server import TraceServiceState, create_server
 from src.chainguard_trace.live.provider import EsploraProvider, ProviderConfig
 
@@ -63,6 +67,10 @@ def test_ssrf_guard_blocks_private_host_by_default():
         EsploraProvider(ProviderConfig(base_url="http://127.0.0.1:8080"))
 
 
+@pytest.mark.skipif(
+    not Path("artifacts/release/allowlist.json").is_file(),
+    reason="Release artifact absent in clean clone (gitignored); covered by test_clean_clone_synthetic_api.py",
+)
 def test_phase2_endpoints_rows_lab_benchmark_live_and_public_lists():
     _MockEsploraHandler.fail_mode = False
     mock_srv = HTTPServer(("127.0.0.1", 0), _MockEsploraHandler)

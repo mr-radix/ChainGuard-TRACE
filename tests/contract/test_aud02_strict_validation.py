@@ -7,6 +7,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import pytest
+
 from api.server import TraceServiceState, create_server
 
 BANNED_AND_UNKNOWN_KEYS = [
@@ -63,6 +65,10 @@ def test_every_post_route_is_in_validation_registry():
     assert not missing, f"Routes missing from api.validation.ROUTE_ALLOWLISTS: {sorted(missing)}"
 
 
+@pytest.mark.skipif(
+    not Path("artifacts/release/allowlist.json").is_file(),
+    reason="Release artifact absent in clean clone (gitignored); covered by test_clean_clone_synthetic_api.py",
+)
 def test_all_body_routes_reject_banned_unknown_and_duplicate_keys(tmp_path):
     state = TraceServiceState(db_path=str(tmp_path / "aud02.db"))
     state.rate_limit_per_minute = 2000

@@ -7,6 +7,10 @@ import urllib.request
 import numpy as np
 import torch
 
+from pathlib import Path
+
+import pytest
+
 from api.server import TraceServiceState, create_server
 from src.chainguard_trace.models.graph.gnn import (
     ConfigurableGNN,
@@ -14,6 +18,10 @@ from src.chainguard_trace.models.graph.gnn import (
 )
 
 
+@pytest.mark.skipif(
+    not Path("artifacts/release/allowlist.json").is_file(),
+    reason="Release artifact absent in clean clone (gitignored); covered by test_clean_clone_synthetic_api.py",
+)
 def test_graphsage_endpoint_parity_and_ood_abstention():
     state = TraceServiceState(tokens={}, allowlist_path="artifacts/release/allowlist.json", db_path=":memory:")
     assert state.runtime is not None
