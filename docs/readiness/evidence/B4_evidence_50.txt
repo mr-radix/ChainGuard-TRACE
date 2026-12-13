@@ -1,2 +1,0 @@
-Validated count: 52
-All 4 decision statuses verified: ['flag_for_review', 'insufficient_evidence', 'low_risk_no_flag', 'unreliable_period']

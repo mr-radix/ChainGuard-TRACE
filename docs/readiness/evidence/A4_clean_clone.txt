@@ -1,9 +1,0 @@
-....................................s......                              [100%]
-=============================== warnings summary ===============================
-tests/unit/test_fusion_reliability.py::test_calibrators_fit_and_predict
-tests/unit/test_fusion_reliability.py::test_state_aware_fusion_provenance_and_conflict
-  /home/mrradix/Projects/ChainGuard/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:455: OptimizeWarning: Unknown solver options: iprint
-    opt_res = optimize.minimize(
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-42 passed, 1 skipped, 2 warnings in 4.31s
