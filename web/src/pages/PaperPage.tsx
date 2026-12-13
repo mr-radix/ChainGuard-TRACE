@@ -10,7 +10,7 @@ import claimsData from "../generated/claimsData.json";
 import { PerStepShiftChart } from "../components/PerStepShiftChart";
 
 const BIBTEX = `@misc{chainguard_trace_2026,
-  title={ChainGuard-TRACE: Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation, and Evidence-Linked Tracing},
+  title={Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models},
   author={Mr Radix},
   year={2026},
   howpublished={\\url{https://github.com/mr-radix/ChainGuard-TRACE}},
@@ -42,7 +42,7 @@ export function PaperPage() {
             <ChainGuardLogo size={40} variant="stamp" compact />
           </div>
           <h1 style={{ margin: "10px 0 12px", fontSize: "clamp(1.6rem, 3.6vw, 2.3rem)", lineHeight: 1.18 }}>
-            ChainGuard-TRACE: Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation, and Evidence-Linked Tracing
+            Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models
           </h1>
           <p className="muted" style={{ margin: "0 0 14px", fontSize: "0.95rem" }}>
             <strong>Author:</strong> Mr Radix · <strong>Scope:</strong> Bitcoin-only historical benchmarks (Elliptic, Elliptic++, BitcoinHeist) · <strong>Status:</strong> Non-commercial research &amp; negative-result benchmark
@@ -60,13 +60,15 @@ export function PaperPage() {
             <a href="/downloads/refs.bib" download="refs.bib" className="btn btn-sm">BibTeX (.bib)</a>
             <a href="/downloads/CITATION.cff" download="CITATION.cff" className="btn btn-sm">CITATION.cff</a>
             <a href="#sec-abstract" className="btn btn-sm">Abstract</a>
-            <a href="#sec-protocol" className="btn btn-sm">1. Protocol</a>
-            <a href="#sec-datasets" className="btn btn-sm">2. Datasets</a>
-            <a href="#sec-results" className="btn btn-sm">3. Results</a>
-            <a href="#sec-reliability" className="btn btn-sm">4. Reliability</a>
-            <a href="#sec-reporting" className="btn btn-sm">5. Reporting</a>
-            <a href="#sec-limitations" className="btn btn-sm">6. Limitations</a>
-            <a href="#sec-references" className="btn btn-sm">7. References</a>
+            <a href="#sec-intro" className="btn btn-sm">1. Intro</a>
+            <a href="#sec-protocol" className="btn btn-sm">2. Protocol</a>
+            <a href="#sec-datasets" className="btn btn-sm">3. Methods &amp; Data</a>
+            <a href="#sec-results" className="btn btn-sm">4. Results</a>
+            <a href="#sec-reliability" className="btn btn-sm">5. Reliability</a>
+            <a href="#sec-reporting" className="btn btn-sm">6. Reporting</a>
+            <a href="#sec-discussion" className="btn btn-sm">7. Discussion</a>
+            <a href="#sec-limitations" className="btn btn-sm">8. Limitations</a>
+            <a href="#sec-references" className="btn btn-sm">9. References</a>
             <a href="#sec-appendices" className="btn btn-sm">Appendices A–C</a>
           </div>
           <div className="panel" style={{ borderLeft: "4px solid var(--warn)", marginTop: 10, fontSize: "0.86rem" }}>
@@ -208,8 +210,8 @@ export function PaperPage() {
               </tr>
               <tr>
                 <td>E2 XGBoost (native 165)</td>
-                <td className="mono">0.6710 ± 0.0000</td>
-                <td className="mono">0.7069 ± 0.0000</td>
+                <td className="mono">0.6719 ± 0.0000</td>
+                <td className="mono">0.7165 ± 0.0000</td>
                 <td>Served artifact (<span className="mono">Platt</span> ECE <span className="mono">0.0242</span>)</td>
               </tr>
               <tr>
@@ -274,6 +276,10 @@ export function PaperPage() {
           <div className="card">
             <h3 style={{ margin: "0 0 10px", fontSize: "1rem" }}>Generated Publication Figures (200 DPI, Clean-HEAD Manifests)</h3>
             <div className="grid-2">
+              <figure style={{ margin: 0 }}>
+                <img src="/paper-figures/fig0_data_audit.png" alt="Figure 0: Data Audit and Leakage Remediation" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
+                <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 0: Dataset class/unknown composition and before/after leakage-fix reconciliation.</figcaption>
+              </figure>
               <figure style={{ margin: 0 }}>
                 <img src="/paper-figures/fig1_model_ladder.png" alt="Figure 1: Model Ladder Comparison" style={{ width: "100%", borderRadius: 8, border: "1px solid var(--glass-border)" }} />
                 <figcaption className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Fig. 1: Model ladder AP on Elliptic test steps 40–49 (base rate 0.0569).</figcaption>
