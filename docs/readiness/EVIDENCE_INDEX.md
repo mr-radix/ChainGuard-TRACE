@@ -26,3 +26,6 @@
 | **B8.3** | Docs Portal & SafeMarkdown | `scripts/generate_docs_portal.py`, `test_docs_index_integrity`, `test_safe_markdown_no_dangerous_html` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
 | **B8.4** | Playground & SPA Routes | `tsc --noEmit && vite build` + `test_server_serves_spa_routes_and_downloads` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
 | **B12.2** | Research Paper & Manifest Sync | `scripts/generate_paper.py`, `test_paper_sources_exist_and_sync_with_manifests`, `test_paper_and_book_have_no_banned_terms` | `docs/readiness/docs_paper_playground_report.md` | **PASS** | — | — |
+| **B13.1** | Northline Web Build & Budgets | `cd web && npm run build && .venv/bin/python scripts/check_web_budgets.py` | `docs/design/PERFORMANCE_REPORT.md` | **PASS** | — | — |
+| **B13.2** | Northline Unit & Contract Tests | `node --test web/tests/northline.test.ts && .venv/bin/pytest tests/contract/test_northline_design.py tests/contract/test_web_copy_and_claims.py` | `docs/design/CONTENT_MAP.md`, `docs/DESIGN_ASSETS.md` | **PASS** | — | — |
+| **B13.3** | Northline Live Browser / Mobile / Font | Headless Lighthouse, GPU p95 FPS, physical mobile, SIL OFL Exo 2 WOFF2 | `docs/design/PERFORMANCE_REPORT.md`, `docs/design/ACCESSIBILITY_REPORT.md` | **UNVERIFIED / HUMAN-ONLY** | — | — |
