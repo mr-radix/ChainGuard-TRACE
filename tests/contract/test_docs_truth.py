@@ -15,9 +15,12 @@ BANNED_PATTERNS = (
 
 DOC_PATHS = (
     "README.md",
-    "docs/RENDER_DEPLOYMENT.md",
-    "docs/MODEL_CARD_elliptic_trace.md",
-    "docs/ETHICS_AND_RELEASE.md",
+    "SECURITY.md",
+    "docs/deployment.md",
+    "docs/model-cards/elliptic_trace.md",
+    "docs/ethics.md",
+    "docs/limitations.md",
+    "docs/privacy.md",
 )
 
 
