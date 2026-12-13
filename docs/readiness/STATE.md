@@ -1,11 +1,11 @@
 # Release Readiness State Checkpoint
 
-- **Branch:** `feature/northline-design` (created from `feature/docs-paper-playground`)
+- **Branch:** `fix/launch-blockers` (branched from `feature/northline-design`)
 - **Base Tag:** `pre-readiness` (`07ab01a`)
 - **Backup Bundle:** `~/chainguard_readiness_backup_2026-12-12.bundle` (verified `okay`)
-- **Phases Completed:** Phases A–F (`release/readiness`), Docs Portal (`/docs`), Public Playground (`/playground`), Research Paper (`paper/` + `/paper`), and Northline 3D Scroll Design (`feature/northline-design`)
+- **Phases Completed:** Phases A–F (`release/readiness`), Docs Portal (`/docs`), Public Playground (`/playground`), Research Paper (`paper/` + `/paper`), Northline 3D Scroll Design, and Launch Blocker Fixes (`AUD-01`..`AUD-08` + Launch Guards)
 - **Open Findings:**
-  - `F-02` (`HISTORY-BLOCKER`, `T1` **NOT READY** until fresh-clone `HISTORY_CLEANUP.md` is run)
-  - `F-07` (`HUMAN-ONLY`, `T2`/`T3` **READY AFTER HUMAN ACTIONS** in `RELEASE_CHECKLIST.md`)
-  - `F-09` (`HUMAN-ONLY / UNVERIFIED`, Northline `Exo 2` WOFF2 files, physical mobile & Lighthouse verification)
+  - `F-02 / AUD-01` (Cleaned clone prepared at `~/launch_clean/`; original repo stays private archive)
+  - `F-07 / AUD-07` (`HUMAN-ONLY`: counsel review, real takedown email, Elliptic permission, author/AI disclosure, banner removal)
+  - `AUD-05 / AUD-06` (`UNVERIFIED`: Playwright/Lighthouse/GPU/container drills scripted in `docs/readiness/HUMAN_RUN.md`)
 - **Fixed Findings:** `F-01` (`8e19cb0`), `F-05` (`8fd0609`), `F-03`/`F-04`/`F-06`/`F-08` (`fe53629`)

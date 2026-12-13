@@ -29,3 +29,8 @@
 | **B13.1** | Northline Web Build & Budgets | `cd web && npm run build && .venv/bin/python scripts/check_web_budgets.py` | `docs/design/PERFORMANCE_REPORT.md` | **PASS** | — | — |
 | **B13.2** | Northline Unit & Contract Tests | `node --test web/tests/northline.test.ts && .venv/bin/pytest tests/contract/test_northline_design.py tests/contract/test_web_copy_and_claims.py` | `docs/design/CONTENT_MAP.md`, `docs/DESIGN_ASSETS.md` | **PASS** | — | — |
 | **B13.3** | Northline Live Browser / Mobile / Font | Headless Lighthouse, GPU p95 FPS, physical mobile, SIL OFL Exo 2 WOFF2 | `docs/design/PERFORMANCE_REPORT.md`, `docs/design/ACCESSIBILITY_REPORT.md` | **UNVERIFIED / HUMAN-ONLY** | — | — |
+| **B14.1** | AUD-02 Strict Input Validation | `pytest tests/contract/test_aud02_strict_validation.py` | `docs/readiness/fix_report.md` | **PASS** | — | — |
+| **B14.2** | AUD-04 Clean-Clone Synthetic API | `pytest tests/contract/test_clean_clone_synthetic_api.py` | `docs/readiness/fix_report.md` | **PASS** | — | — |
+| **B14.3** | Launch Guards & Preflight | `pytest tests/contract/test_launch_guards.py`, `scripts/launch_preflight.py` | `docs/readiness/fix_report.md` | **PASS** | — | — |
+| **B14.4** | AUD-08 Ruff & Mypy CI Scope | `ruff check` + `mypy api/ src/chainguard_trace/` | `docs/readiness/fix_report.md` | **PASS** | — | — |
+| **B14.5** | Human-Run Evidence Verifier | `pytest tests/contract/test_human_evidence_verifier.py` | `docs/readiness/HUMAN_RUN.md` | **PASS** | — | — |
