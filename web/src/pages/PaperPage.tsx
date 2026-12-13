@@ -89,6 +89,17 @@ export function PaperPage() {
         </div>
       </section>
 
+      {/* Introduction */}
+      <section id="sec-intro" className="section">
+        <h2 className="section-title">Introduction</h2>
+        <p className="muted" style={{ margin: "0 0 10px" }}>
+          Bitcoin transaction-graph classifiers are routinely evaluated with random or optimistic splits that leak future neighborhood structure into training. Prior benchmarks established Random Forest and GCN baselines on Elliptic (<span className="mono">203,769</span> transactions, <span className="mono">49</span> steps) and family classification on BitcoinHeist, while Safar et al. (DFRWS 2026) showed that Elliptic&apos;s local features embed address-level aggregates computed at block <span className="mono">575,059</span> and that train and test splits share addresses.
+        </p>
+        <p className="muted" style={{ margin: 0 }}>
+          Two questions remain open under strict chronological evaluation: whether static or temporal-gated GNNs still outperform tuned tabular trees once unknown labels (<span className="mono">77.15%</span>) are excluded and scalers are restricted to training data, and whether calibration, abstention, drift monitors, and deterministic claim verification keep outputs honest when performance collapses. Outputs are strictly <strong>investigative leads for human review</strong>, never findings of fact, identity attribution, or proof of crime.
+        </p>
+      </section>
+
       {/* 1. Protocol & Hypotheses */}
       <section id="sec-protocol" className="section">
         <h2 className="section-title">1. Pre-Registered Protocol &amp; Hypotheses</h2>
@@ -313,8 +324,11 @@ export function PaperPage() {
       {/* 5b. Discussion */}
       <section id="sec-discussion" className="section">
         <h2 className="section-title">Discussion</h2>
+        <p className="muted" style={{ margin: "0 0 10px" }}>
+          Under chronological evaluation on Elliptic, tuned tabular XGBoost (<span className="mono">0.6744</span> AP) outperformed static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>) and temporal hybrid gating (<span className="mono">0.5248 ± 0.0533</span>), and all models collapsed after step 43 (<span className="mono">0.8870 → 0.0387</span>). One reason is that Elliptic&apos;s 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with <span className="mono">77.15%</span> unlabeled nodes little extra structural signal.
+        </p>
         <p className="muted" style={{ margin: 0 }}>
-          Under chronological evaluation on Elliptic, tuned tabular XGBoost (<span className="mono">0.6744</span> AP) outperformed static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>) and temporal hybrid gating (<span className="mono">0.5248 ± 0.0533</span>), and all models collapsed after step 43 (<span className="mono">0.8870 → 0.0387</span>). One reason is that Elliptic&apos;s 165 features already embed local neighborhood and block-575,059 address-level aggregates, leaving 1-hop message passing with <span className="mono">77.15%</span> unlabeled nodes little extra structural signal. We cannot rule out that multi-hop raw UTXO graphs would alter that ranking, nor that the step-43 drop reflects an unmeasured label-shift event rather than covariate drift. Point-in-time raw chain data without future aggregates is required before any live-scoring model can be evaluated.
+          We cannot rule out two alternative explanations: deeper multi-hop UTXO graphs beyond Elliptic&apos;s 1-hop same-step edges might alter that ranking if reconstructed from raw blocks, and the step-43 collapse may reflect an unmeasured label-shift event rather than covariate drift. Point-in-time raw chain extraction without future aggregates is required before any live-scoring model can be evaluated.
         </p>
       </section>
 
