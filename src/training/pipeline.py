@@ -315,7 +315,7 @@ def run_pipeline(
 
     stoch_models_temporal = [m for m in (["random_forest", "xgboost"] if phase == "1" else (["deep_mlp"] if phase == "2" else ["random_forest", "xgboost", "deep_mlp"])) if m in effective_candidate_models]
 
-    run_config = {
+    run_config: Dict[str, Any] = {
         "phase": phase,
         "splits": requested_splits,
         "models": {

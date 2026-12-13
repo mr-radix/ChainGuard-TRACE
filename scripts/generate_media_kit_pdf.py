@@ -2,10 +2,11 @@
 """Generate the ChainGuard-TRACE Media & Brand Kit PDF (vector graphics via matplotlib PdfPages)."""
 
 from pathlib import Path
+
+import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
-import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, PathPatch, Polygon
+from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, PathPatch
 from matplotlib.path import Path as MplPath
 
 OUT_PDF = Path("web/public/downloads/chainguard-trace-media-kit.pdf")
