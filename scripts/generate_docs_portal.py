@@ -98,7 +98,7 @@ def build_docs_index() -> dict[str, Any]:
     reader_paths = [
         {"role": "Curious Beginner", "slugs": ["00_front_matter", "01_purpose_and_scope", "12_using_the_app"]},
         {"role": "Investigator", "slugs": ["01_purpose_and_scope", "07_explainability_and_evidence", "08_forensic_heuristics", "12_using_the_app", "16_ethics_and_responsible_use"]},
-        {"role": "ML Researcher", "slugs": ["03_data", "04_evaluation_protocol", "05_models", "06_reliability", "09_grounded_reporting", "10_live_model_track", "18_reproducibility_guide", "19_limitations_and_open_problems"]},
+        {"role": "ML Researcher", "slugs": ["03_data", "04_evaluation_protocol", "05_models", "06_reliability_layer", "09_grounded_reporting", "10_live_model_track", "18_reproducibility", "19_limitations"]},
         {"role": "Operator", "slugs": ["11_system_architecture", "13_security", "17_operations", "22_api_reference"]},
         {"role": "Legal Reviewer", "slugs": ["14_privacy_and_dpdp", "15_licences_and_publication", "16_ethics_and_responsible_use", "19_limitations"]},
     ]

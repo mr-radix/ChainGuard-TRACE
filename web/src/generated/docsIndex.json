@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "version": "v0.1.1-trace",
-  "commit": "c0c80de",
+  "commit": "f5e922f",
   "last_verified": "2026-12-12",
   "reader_paths": [
     {
@@ -28,11 +28,11 @@
         "03_data",
         "04_evaluation_protocol",
         "05_models",
-        "06_reliability",
+        "06_reliability_layer",
         "09_grounded_reporting",
         "10_live_model_track",
-        "18_reproducibility_guide",
-        "19_limitations_and_open_problems"
+        "18_reproducibility",
+        "19_limitations"
       ]
     },
     {
@@ -60,7 +60,7 @@
       "title": "ChainGuard-TRACE: Technical & Operational Reference Book",
       "source_path": "docs/book/00_front_matter.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`B2_manifests.txt`, `A2_dataset_sha256.txt`, commit `c0c80de`",
       "headings": [
@@ -92,7 +92,7 @@
       "title": "Chapter 1: Purpose and Scope",
       "source_path": "docs/book/01_purpose_and_scope.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`PROTOCOL.md`, `LICENSE`, `B3_claims_banned.txt`, commit `c0c80de`",
       "headings": [
@@ -124,7 +124,7 @@
       "title": "Chapter 2: Background and Problem Context",
       "source_path": "docs/book/02_background.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/CLAIMS.md`, `experiments/phase2_baselines/manifest.json`, commit `c0c80de`",
       "headings": [
@@ -151,7 +151,7 @@
       "title": "Chapter 3: Data, Provenance, and Leakage Caveats",
       "source_path": "docs/book/03_data.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`A2_dataset_sha256.txt`, `docs/data/MANIFEST.md`, `docs/data/E0_DATA_AUDIT.md`, `docs/CLAIMS.md`, `docs/LIVE_MODEL_FEASIBILITY.md`, commit `c0c80de`",
       "headings": [
@@ -193,7 +193,7 @@
       "title": "Chapter 4: The Evaluation Protocol",
       "source_path": "docs/book/04_evaluation_protocol.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`B1_integrity.txt`, `B2_manifests.txt`, `PROTOCOL.md`, commit `c0c80de`",
       "headings": [
@@ -225,7 +225,7 @@
       "title": "Chapter 5: Models and Empirical Results",
       "source_path": "docs/book/05_models.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, commit `c0c80de`",
       "headings": [
@@ -253,28 +253,11 @@
       "markdown": "# Chapter 5: Models and Empirical Results\n\n## 5.1 Model Ladder Comparison (Elliptic Test `40..49`, Base Rate `0.0569`)\n\n| Model Family | Feature Set | AP (5 Seeds) | F1 (5 Seeds) | Hypothesis / Verdict |\n|---|---|---|---|---|\n| **XGBoost (Tuned)** | Engineered (`E2`) | **`0.6744`** | `0.7078` | Primary tabular benchmark |\n| **XGBoost (Tuned)** | Native (`E2`) | `0.6719` | `0.7165` | Minimal gap vs engineered |\n| **Random Forest** | Engineered (`E2`) | `0.6644 \u00b1 0.0010` | `0.7177` | Competitive tabular baseline |\n| **Hybrid Gated (Graph+Temp)** | Engineered + Graph (`E6`) | `0.5248 \u00b1 0.0533` | `0.5191` | **H2 Not Supported** (`0/4` windows) |\n| **GraphSAGE (2-Layer Both)** | Native + Graph (`E3`) | `0.4235 \u00b1 0.0365` | `0.4441` | **H1 Negative** (< XGBoost) |\n| **Logistic Regression** | Native (`E2`) | `0.2086` | `0.3604` | Linear baseline |\n| **Elliptic++ Actor XGB** | 55 Actor Feats (`E13`) | `0.2693` | `0.3557` | Private research only (`D-27`) |\n\n## 5.2 Pre-Shift vs. Post-Shift Collapse (`E5`)\n- **Pre-shift (`40..42`):** XGBoost AP **`0.8870`** (strong ranking while illicit-pattern distribution matches training).\n- **Post-shift (`43..49`):** XGBoost AP **`0.0387`** (abrupt collapse after step 43 dark-market shutdown).\n\n## 5.3 Negative Results Analysis (`H1` & `H2`)\n1. **H1 Refuted:** Static 2-layer GraphSAGE (`0.4235`) trails tuned tabular XGBoost (`0.6744`) by `0.2509` AP because Elliptic's 165 native features already encode 1-hop neighborhood aggregates.\n2. **H2 Not Supported:** Across rolling windows `w1..w4`, `hybrid_full` (`0.7282 / 0.8887 / 0.5994 / 0.4663`) outperforms static GraphSAGE (`0.6939 / 0.8283 / 0.5769 / 0.4057`), but fails to beat its own `hybrid_static_no_temporal` ablation outside 1 standard deviation on **`0/4`** windows.\n\n*Evidence: `experiments/phase2_baselines/manifest.json`, `experiments/phase3_graph_temporal/manifest.json`, `experiments/phase5_explain_actors/manifest.json`, commit `c0c80de`*\n"
     },
     {
-      "slug": "06_reliability",
-      "title": "Chapter 6: Reliability Layer (Calibration, Abstention, Drift, Fusion)",
-      "source_path": "docs/book/06_reliability.md",
-      "version": "v0.1.1-trace",
-      "commit": "c0c80de",
-      "last_verified": "2026-12-12",
-      "evidence_footer": "`experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `7bcb945`",
-      "headings": [
-        {
-          "level": "1",
-          "title": "Chapter 6: Reliability Layer (Calibration, Abstention, Drift, Fusion)",
-          "slug": "chapter-6-reliability-layer-calibration-abstention-drift-fusion"
-        }
-      ],
-      "markdown": "# Chapter 6: Reliability Layer (Calibration, Abstention, Drift, Fusion)\n\n- **Step-43 Shift Collapse (E5):** XGBoost AP collapses from `0.8870` (`40..42`) to `0.0387` (`43..49`).\n- **Drift Lead Time (H3 Negative):** Unsupervised feature-mean drift `first_alert_step = None` (did not fire before step 43).\n- **Calibration (E7):** Platt scaling reduces pooled ECE from `0.0479` to `0.0242` (Isotonic: `0.0183`).\n- **Abstention (H4):** At `0.50` coverage, selective risk `0.0073` `[0.0024, 0.0154]` is strictly below always-predict `0.0281` `[0.0182, 0.0422]`; at operating coverage `0.9874`, 95% CIs overlap (`[0.0154, 0.0391]`).\n- **State-Aware Fusion (E9):** F1 `0.7193`, ECE `0.0174`.\n\n*Evidence: `experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `7bcb945`*\n"
-    },
-    {
       "slug": "06_reliability_layer",
       "title": "Chapter 6: Reliability Layer (Calibration, Abstention, Drift, Fusion)",
       "source_path": "docs/book/06_reliability_layer.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`experiments/phase4_reliability/manifest.json`, `B4_evidence_50.txt`, commit `c0c80de`",
       "headings": [
@@ -306,7 +289,7 @@
       "title": "Chapter 7: Explainability and the Evidence Object",
       "source_path": "docs/book/07_explainability_and_evidence.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/EVAL_REPORT_phase5_explain_actors.md`, `tests/contract/test_evidence_schema.py`, `B4_evidence_50.txt`, commit `c0c80de`",
       "headings": [
@@ -333,7 +316,7 @@
       "title": "Chapter 8: Forensic Heuristics and Pattern Status",
       "source_path": "docs/book/08_forensic_heuristics.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`experiments/phase5_explain_actors/manifest.json`, `B5_explain_heuristics.txt`, commit `c0c80de`",
       "headings": [
@@ -360,7 +343,7 @@
       "title": "Chapter 9: Grounded Reporting and Adversarial Verification",
       "source_path": "docs/book/09_grounded_reporting.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`experiments/phase6_reporting/manifest.json`, `B6_reporting_verifier.txt`, commit `c0c80de`",
       "headings": [
@@ -387,7 +370,7 @@
       "title": "Chapter 10: Live-Model Track (Track L Feasibility & Deferral)",
       "source_path": "docs/book/10_live_model_track.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/LIVE_MODEL_FEASIBILITY.md`, `docs/DECISIONS.md` (`D-25`, `D-26`), commit `c0c80de`",
       "headings": [
@@ -414,7 +397,7 @@
       "title": "Chapter 11: System Architecture",
       "source_path": "docs/book/11_system_architecture.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/WEBSITE_ARCHITECTURE.md`, `B7_B8_api_web_integration.txt`, commit `c0c80de`",
       "headings": [
@@ -436,7 +419,7 @@
       "title": "Chapter 12: Using the App (Playground & Check Center)",
       "source_path": "docs/book/12_using_the_app.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`B8_4`, `web/src/pages/CheckCenter.tsx`, commit `c0c80de`",
       "headings": [
@@ -463,7 +446,7 @@
       "title": "Chapter 13: Security Architecture & Controls",
       "source_path": "docs/book/13_security.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/SECURITY.md`, `B9_B11_history_scan.txt`, commit `c0c80de`",
       "headings": [
@@ -490,7 +473,7 @@
       "title": "Chapter 14: Privacy and DPDP-by-Design (DRAFT)",
       "source_path": "docs/book/14_privacy_and_dpdp.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/DPDP_COMPLIANCE_MAP.md`, `docs/PRIVACY_DRAFT.md`, `B10_B11_B12_docs_check.txt`, commit `c0c80de`",
       "headings": [
@@ -512,7 +495,7 @@
       "title": "Chapter 15: Licences and Publication Policy",
       "source_path": "docs/book/15_licences_and_publication.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`LICENSE`, `NOTICE`, `DATA_LICENSES.md`, `docs/readiness/HISTORY_CLEANUP.md`, commit `c0c80de`",
       "headings": [
@@ -539,7 +522,7 @@
       "title": "Chapter 16: Ethics and Responsible Use",
       "source_path": "docs/book/16_ethics_and_responsible_use.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/ETHICS_AND_RELEASE.md`, `docs/TERMS_DRAFT.md`, commit `c0c80de`",
       "headings": [
@@ -561,7 +544,7 @@
       "title": "Chapter 17: Operations and Deployment",
       "source_path": "docs/book/17_operations.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/DEPLOY.md`, `B12`, commit `c0c80de`",
       "headings": [
@@ -588,7 +571,7 @@
       "title": "Chapter 18: Reproducibility Guide",
       "source_path": "docs/book/18_reproducibility.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `c0c80de`",
       "headings": [
@@ -626,28 +609,11 @@
       "markdown": "# Chapter 18: Reproducibility Guide\n\n## 18.1 Clean-Clone Verification Commands\n```bash\n# 1. Verify dataset SHA-256 checksums (requires local Dataset/)\n.venv/bin/python scripts/run_e0_data_audit.py\n\n# 2. Run full test suite (runs cleanly with or without Dataset/)\n.venv/bin/pytest tests/ -q\n\n# 3. Verify lint, type checks, and web build\n.venv/bin/ruff check api scripts/generate_docs_portal.py scripts/generate_paper.py tests/contract/test_docs_paper_playground.py\n.venv/bin/mypy api src/chainguard_trace --ignore-missing-imports\ncd web && npm run build\n```\n\n## 18.2 Missing-Attribute Robustness (`E15`) & Latency\n- Clean test AP **`0.6710`** degrades to `0.6042` (`10%` missing), `0.3961` (`30%` missing), and **`0.2237`** (`50%` missing, triggering `missing_features_abstain`).\n- Batch inference latency: `0.014` ms/tx on CPU.\n\n*Evidence: `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `c0c80de`*\n"
     },
     {
-      "slug": "18_reproducibility_guide",
-      "title": "Chapter 18: Reproducibility Guide",
-      "source_path": "docs/book/18_reproducibility_guide.md",
-      "version": "v0.1.1-trace",
-      "commit": "c0c80de",
-      "last_verified": "2026-12-12",
-      "evidence_footer": "`A2_dataset_sha256.txt`, `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `7bcb945`",
-      "headings": [
-        {
-          "level": "1",
-          "title": "Chapter 18: Reproducibility Guide",
-          "slug": "chapter-18-reproducibility-guide"
-        }
-      ],
-      "markdown": "# Chapter 18: Reproducibility Guide\n\n```bash\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.lock.txt\npython scripts/reproduce_all.py\npython scripts/export_release_artifact.py\npython scripts/export_graphsage_artifact.py\n```\nBatch XGBoost latency: `0.00047 ms/tx`; 50% missing attributes degrades AP `0.6710 -> 0.2237`.\n\n*Evidence: `A2_dataset_sha256.txt`, `A4_clean_clone.txt`, `experiments/phase7_robustness/manifest.json`, commit `7bcb945`*\n"
-    },
-    {
       "slug": "19_limitations",
       "title": "Chapter 19: Complete Limitations and Open Problems",
       "source_path": "docs/book/19_limitations.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/CLAIMS.md`, `docs/readiness/final_readiness_report.md`, commit `c0c80de`",
       "headings": [
@@ -660,28 +626,11 @@
       "markdown": "# Chapter 19: Complete Limitations and Open Problems\n\n| Limitation | Scope Affected | Root Cause & Mitigation |\n|---|---|---|\n| **Feature-Level Leakage (`D-26`)** | All Elliptic benchmarks | Local features include block-`575,059` aggregates; train/test share addresses |\n| **Historical Era (`2016\u20132017`)** | Elliptic & Elliptic++ | Mostly pre-SegWit; does not reflect modern Taproot/Lightning/DeFi flows |\n| **Step-43 Regime Collapse** | Steps `43..49` | AP drops `0.8870` -> `0.0387` with `0`-step feature-drift lead time (`H3` negative) |\n| **Unverifiable Provider Labels** | All labeled benchmarks | Provider labels are annotations, not ground truth (`77.15%` unknown) |\n| **Unvalidated Heuristics** | `E11` / Live Check | `fanout_ge_10` measured `0.0000` precision/recall; pattern status only |\n| **Live Model Disabled (`D-25`)** | Live 2026 chain data | No validated live model exists; live scoring disabled |\n| **Reporting `H6` Unverified** | Reports UI | `0` real LLM families evaluated (`E14` synthetic only); UI stays hidden |\n\n*Evidence: `docs/CLAIMS.md`, `docs/readiness/final_readiness_report.md`, commit `c0c80de`*\n"
     },
     {
-      "slug": "19_limitations_and_open_problems",
-      "title": "Chapter 19: Limitations and Open Problems",
-      "source_path": "docs/book/19_limitations_and_open_problems.md",
-      "version": "v0.1.1-trace",
-      "commit": "c0c80de",
-      "last_verified": "2026-12-12",
-      "evidence_footer": "`PROTOCOL.md`, `docs/CLAIMS.md`, `docs/LAUNCH_CHECKLIST.md`, commit `7bcb945`",
-      "headings": [
-        {
-          "level": "1",
-          "title": "Chapter 19: Limitations and Open Problems",
-          "slug": "chapter-19-limitations-and-open-problems"
-        }
-      ],
-      "markdown": "# Chapter 19: Limitations and Open Problems\n\n1. Elliptic 2016\u20132017 pre-SegWit era + block `575,059` future address aggregates (`D-26`).\n2. Step-43 regime shift collapse without unsupervised drift lead time (`H3 Negative`).\n3. No recent labeled dataset for 2026 live scoring (`D-25`).\n4. Elliptic++ lacks a verified licence (`D-27`).\n5. Legal, counsel, and hosting items remain `HUMAN-ONLY` in `RELEASE_CHECKLIST.md`.\n\n*Evidence: `PROTOCOL.md`, `docs/CLAIMS.md`, `docs/LAUNCH_CHECKLIST.md`, commit `7bcb945`*\n"
-    },
-    {
       "slug": "20_roadmap",
       "title": "Chapter 20: Roadmap and Human Release Gates",
       "source_path": "docs/book/20_roadmap.md",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
       "evidence_footer": "`docs/readiness/RELEASE_CHECKLIST.md`, `docs/DECISIONS.md`, commit `c0c80de`",
       "headings": [
@@ -708,9 +657,9 @@
       "title": "API Reference",
       "source_path": "api/server.py + api/routes_public.py",
       "version": "v0.1.1-trace",
-      "commit": "c0c80de",
+      "commit": "f5e922f",
       "last_verified": "2026-12-12",
-      "evidence_footer": "api/server.py, api/routes_public.py, B7_B8_api_web_integration.txt, commit c0c80de",
+      "evidence_footer": "api/server.py, api/routes_public.py, B7_B8_api_web_integration.txt, commit f5e922f",
       "headings": [
         {
           "level": "1",
