@@ -57,9 +57,17 @@ export function HeuristicsLabTab() {
   async function runHeuristics() {
     setLoading(true);
     setError(null);
+    let parsed: Record<string, unknown>;
     try {
-      const parsed = JSON.parse(graphJson);
-      setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
+      parsed = JSON.parse(graphJson) as Record<string, unknown>;
+    } catch (err) {
+      setError(`Invalid graph JSON: ${String(err)}`);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setParsedEdges(Array.isArray(parsed.edges) ? (parsed.edges as { source: string; target: string; amount?: number }[]) : []);
       setSourceNode(String(parsed.source_node ?? ""));
       const res = await fetch(apiUrl("/v1/public/heuristics"), {
         method: "POST",
@@ -74,7 +82,7 @@ export function HeuristicsLabTab() {
         setDetectors(data.detectors as DetectorResult[]);
       }
     } catch (err) {
-      setError(`Invalid graph JSON: ${String(err)}`);
+      setError(`API request failed: ${String(err)}`);
     } finally {
       setLoading(false);
     }

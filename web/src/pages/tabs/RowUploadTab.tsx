@@ -26,33 +26,53 @@ export function RowUploadTab() {
   const [loading, setLoading] = useState(false);
 
   async function downloadTemplate() {
-    const res = await fetch(apiUrl("/v1/public/score/rows/template"));
-    const data = await res.json();
-    const blob = new Blob([`${data.csv_header}\n`], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "chainguard_feature_template.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    setError(null);
+    try {
+      const res = await fetch(apiUrl("/v1/public/score/rows/template"));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const blob = new Blob([`${data.csv_header}\n`], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "chainguard_feature_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(`Could not fetch row template: ${String(err)}`);
+    }
   }
 
   async function loadSyntheticExample() {
-    const res = await fetch(apiUrl("/v1/public/score/rows/template"));
-    const data = await res.json();
-    const cols = data.feature_cols as string[];
-    const row: Record<string, number> = {};
-    cols.forEach((c, idx) => {
-      row[c] = Number((Math.sin(idx + 1) * 0.25).toFixed(4));
-    });
-    setJsonText(JSON.stringify([row], null, 2));
+    setError(null);
+    try {
+      const res = await fetch(apiUrl("/v1/public/score/rows/template"));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const cols = data.feature_cols as string[];
+      const row: Record<string, number> = {};
+      cols.forEach((c, idx) => {
+        row[c] = Number((Math.sin(idx + 1) * 0.25).toFixed(4));
+      });
+      setJsonText(JSON.stringify([row], null, 2));
+    } catch (err) {
+      setError(`Could not load synthetic example row: ${String(err)}`);
+    }
   }
 
   async function submitRows() {
     setLoading(true);
     setError(null);
+    let parsed: unknown;
     try {
-      const parsed = JSON.parse(jsonText);
+      parsed = JSON.parse(jsonText);
+    } catch (err) {
+      setError(`Invalid JSON rows: ${String(err)}`);
+      setLoading(false);
+      return;
+    }
+
+    try {
       const rows = Array.isArray(parsed) ? parsed : [parsed];
       const res = await fetch(apiUrl("/v1/public/score/rows"), {
         method: "POST",
@@ -67,7 +87,7 @@ export function RowUploadTab() {
         setResults(data.results as RowResult[]);
       }
     } catch (err) {
-      setError(`Invalid JSON rows: ${String(err)}`);
+      setError(`API request failed: ${String(err)}`);
     } finally {
       setLoading(false);
     }

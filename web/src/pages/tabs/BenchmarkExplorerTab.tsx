@@ -29,8 +29,12 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
 
   useEffect(() => {
     let active = true;
+    setError(null);
     fetch(apiUrl(`/v1/public/benchmark/browse?step=${step}`))
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d) => {
         if (!active) return;
         const list = (d.items ?? []) as BrowseItem[];
@@ -39,8 +43,11 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
           setTxId(list[0].tx_id);
         }
       })
-      .catch(() => {
-        if (active) setItems([]);
+      .catch((err) => {
+        if (active) {
+          setItems([]);
+          setError(`Could not load benchmark index: ${String(err)}`);
+        }
       });
     return () => {
       active = false;
