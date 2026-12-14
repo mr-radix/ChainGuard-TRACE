@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { buildDemoRows } from "../../content/demoFixtures";
 import { apiUrl } from "../../lib/api";
 
 interface RowResult {
@@ -21,9 +20,8 @@ function csvSafeCell(val: unknown): string {
 }
 
 export function RowUploadTab() {
-  const [jsonText, setJsonText] = useState<string>(() => JSON.stringify(buildDemoRows("normal"), null, 2));
+  const [jsonText, setJsonText] = useState<string>("");
   const [results, setResults] = useState<RowResult[] | null>(null);
-  const [demoNotice, setDemoNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -62,16 +60,9 @@ export function RowUploadTab() {
     }
   }
 
-  function loadPreset(variant: "normal" | "ood" | "missing") {
-    setError(null);
-    setDemoNotice(null);
-    setJsonText(JSON.stringify(buildDemoRows(variant), null, 2));
-  }
-
   async function submitRows() {
     setLoading(true);
     setError(null);
-    setDemoNotice(null);
     let parsed: unknown;
     try {
       parsed = JSON.parse(jsonText);
@@ -82,7 +73,7 @@ export function RowUploadTab() {
     }
 
     try {
-      const rows = (Array.isArray(parsed) ? parsed : [parsed]) as Record<string, number | null>[];
+      const rows = Array.isArray(parsed) ? parsed : [parsed];
       const res = await fetch(apiUrl("/v1/public/score/rows"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -90,35 +81,8 @@ export function RowUploadTab() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 503 && data.error_code === "no_runtime") {
-          const demoResults: RowResult[] = rows.map((row, idx) => {
-            const vals = Object.values(row);
-            const missingCount = vals.filter((v) => v === null || v === undefined || Number.isNaN(Number(v))).length;
-            const missingFrac = vals.length > 0 ? missingCount / vals.length : 1;
-            const numVals = vals.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-            const maxAbs = numVals.length > 0 ? Math.max(...numVals.map((v) => Math.abs(v))) : 0;
-            const isOod = maxAbs > 2.5;
-            const isMissing = missingFrac > 0.2;
-            const status = isOod || isMissing ? "insufficient_evidence" : "low_risk_no_flag";
-            const reason = isMissing ? "missing_features" : isOod ? "ood_abstain" : "none";
-            return {
-              row_index: idx,
-              decision_status: status,
-              abstention_reason: reason,
-              calibrated_risk: isOod ? 0.512 : isMissing ? 0.388 : 0.084,
-              ood_distance: Number((maxAbs * 1.4).toFixed(3)),
-              missing_fraction: Number(missingFrac.toFixed(3)),
-              model_id: "synthetic_demo_xgb_platt",
-              version: "demo-fixture",
-              banner: "Synthetic demo preview — backend model artifact not loaded (no_runtime).",
-            };
-          });
-          setDemoNotice("Backend tabular artifact is not loaded on this host (no_runtime). Showing synthetic demo preview.");
-          setResults(demoResults);
-        } else {
-          setError(data.message ?? data.error_code ?? "Row scoring failed");
-          setResults(null);
-        }
+        setError(data.message ?? data.error_code ?? "Row scoring failed");
+        setResults(null);
       } else {
         setResults(data.results as RowResult[]);
       }
@@ -164,12 +128,6 @@ export function RowUploadTab() {
           <button type="button" className="btn btn-sm" onClick={loadSyntheticExample}>
             Load Synthetic Example Row
           </button>
-          <button type="button" className="btn btn-sm" onClick={() => loadPreset("ood")}>
-            Preset: High-Variance OOD Row
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => loadPreset("missing")}>
-            Preset: 50% Missing Features
-          </button>
         </div>
 
         <label htmlFor="row-json-input" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
@@ -197,7 +155,6 @@ export function RowUploadTab() {
         </div>
       </div>
 
-      {demoNotice && <div className="banner banner-info" role="status">{demoNotice}</div>}
       {error && <div className="banner banner-warn" role="alert">{error}</div>}
 
       {results && (

@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "sha256_allowlist": {
+    "champion_xgb": "6648c4695789f7f5bba24c9ef984e5786db31fb5bea076f48c10dc3eef09013d",
+    "champion_metadata": "49de9ac3043d8a83fe8329973d7ef82bec22d2b1d1190382ea635c7323e1edcc",
+    "graphsage_weights": "eda29d362f267c5587cf7ebb38b237bd58c347afcf4d87c9b9af8eea785af4e6",
+    "graphsage_metadata": "33ca0c740237a0b8a7960d000eab889f4ccc23f51c716a9385c4a336fc9f4518"
+  },
+  "files": {
+    "champion_xgb": "artifacts/release/champion_xgb.json",
+    "champion_metadata": "artifacts/release/champion_metadata.json",
+    "feature_index": "artifacts/release/elliptic_feature_index.npz",
+    "graphsage_weights": "artifacts/release/graphsage_inductive.pt",
+    "graphsage_metadata": "artifacts/release/graphsage_metadata.json"
+  }
+}

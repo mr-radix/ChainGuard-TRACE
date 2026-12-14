@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvidenceView } from "../../components/EvidenceView";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
-import { DEMO_BENCHMARK_PRESETS } from "../../content/demoFixtures";
 import { apiUrl } from "../../lib/api";
 import type { EvidenceObject } from "../../types/evidence";
 
@@ -25,7 +24,6 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
   const [txId, setTxId] = useState<string>("");
   const [evidence, setEvidence] = useState<EvidenceObject | null>(null);
   const [subgraph, setSubgraph] = useState<SubgraphData | null>(null);
-  const [demoNotice, setDemoNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -61,16 +59,6 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
     if (!trimmed) return;
     setLoading(true);
     setError(null);
-    setDemoNotice(null);
-
-    const preset = DEMO_BENCHMARK_PRESETS.find((p) => p.tx_id === trimmed);
-    if (preset) {
-      setEvidence(preset.evidence);
-      setSubgraph(preset.subgraph);
-      setDemoNotice("Showing synthetic demo fixture (Decision D-28).");
-      setLoading(false);
-      return;
-    }
 
     try {
       const res = await fetch(apiUrl("/v1/public/score"), {
@@ -80,25 +68,12 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
       });
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 503 && data.error_code === "no_runtime") {
-          const fallback = DEMO_BENCHMARK_PRESETS[0];
-          setEvidence({
-            ...fallback.evidence,
-            case_id: `demo-${trimmed}`,
-            subject_id: trimmed,
-            decision: { status: "insufficient_evidence", calibrated_risk: 0.412 },
-          });
-          setSubgraph({ ...fallback.subgraph, center_tx_id: trimmed });
-          setDemoNotice("Backend model artifact is not loaded on this host (no_runtime). Showing synthetic demo fallback.");
-        } else {
-          setError(data.message ?? data.error_code ?? "Scoring failed");
-          setEvidence(null);
-        }
-        setLoading(false);
-        return;
+        setError(data.message ?? data.error_code ?? "Scoring failed");
+        setEvidence(null);
+      } else {
+        setEvidence(data.evidence as EvidenceObject);
       }
 
-      setEvidence(data.evidence as EvidenceObject);
       const subRes = await fetch(apiUrl(`/v1/public/benchmark/subgraph/${encodeURIComponent(trimmed)}`));
       if (subRes.ok) {
         setSubgraph((await subRes.json()) as SubgraphData);
@@ -195,32 +170,8 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
           </div>
         </div>
       ) : (
-        <div className="card">
-          <div className="muted" style={{ fontSize: "0.82rem", marginBottom: 8 }}>
-            Synthetic demo transactions (click any option to inspect EvidenceObject &amp; 1-hop subgraph):
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {DEMO_BENCHMARK_PRESETS.map((preset) => (
-              <button
-                key={preset.tx_id}
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  setStep(preset.time_step);
-                  setTxId(preset.tx_id);
-                  void scoreTx(preset.tx_id);
-                }}
-              >
-                <span className="mono">{preset.tx_id}</span> · {preset.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {demoNotice && (
-        <div className="banner banner-info" role="status">
-          {demoNotice}
+        <div className="banner banner-info">
+          <strong>No Elliptic feature index loaded on this public host:</strong> Raw Elliptic dataset features are withheld from public redistribution (CC BY-NC-ND 4.0). Submitting any ID queries the live backend runtime directly. For real-time Bitcoin mainnet txid/address scanning, use <strong>Live On-Chain Check</strong>; for real-time ML scoring on your own inputs, use <strong>Your Data (Rows)</strong> or <strong>GraphSAGE</strong>.
         </div>
       )}
 

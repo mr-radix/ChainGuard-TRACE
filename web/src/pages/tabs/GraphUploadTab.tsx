@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
-import { DEMO_GRAPH_PRESETS } from "../../content/demoFixtures";
 import { apiUrl } from "../../lib/api";
 
 interface GraphScoreNode {
@@ -28,43 +27,31 @@ interface GraphScoreResponse {
 }
 
 export function GraphUploadTab() {
-  const [graphJson, setGraphJson] = useState<string>(
-    JSON.stringify(DEMO_GRAPH_PRESETS["SYNTHETIC: 4-Node Peel Chain"], null, 2),
-  );
+  const [graphJson, setGraphJson] = useState<string>("");
   const [parsedEdges, setParsedEdges] = useState<{ source: string; target: string }[]>([]);
   const [result, setResult] = useState<GraphScoreResponse | null>(null);
-  const [demoNotice, setDemoNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function loadSyntheticGraph(presetName?: string) {
+  async function loadSyntheticGraph() {
     setError(null);
-    setDemoNotice(null);
-    if (presetName && DEMO_GRAPH_PRESETS[presetName]) {
-      setGraphJson(JSON.stringify(DEMO_GRAPH_PRESETS[presetName], null, 2));
-      return;
-    }
     try {
       const res = await fetch(apiUrl("/v1/public/graph/template"));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setGraphJson(JSON.stringify({ nodes: data.nodes, edges: data.edges }, null, 2));
-    } catch {
-      setGraphJson(JSON.stringify(DEMO_GRAPH_PRESETS["SYNTHETIC: 4-Node Peel Chain"], null, 2));
+    } catch (err) {
+      setError(`Could not load graph template: ${String(err)}`);
     }
   }
 
   async function runGraphSage() {
     setLoading(true);
     setError(null);
-    setDemoNotice(null);
     setResult(null);
-    let parsed: { nodes?: { id: string; features?: Record<string, number> }[]; edges?: { source: string; target: string }[] };
+    let parsed: { nodes?: unknown; edges?: { source: string; target: string }[] };
     try {
-      parsed = JSON.parse(graphJson) as {
-        nodes?: { id: string; features?: Record<string, number> }[];
-        edges?: { source: string; target: string }[];
-      };
+      parsed = JSON.parse(graphJson) as { nodes?: unknown; edges?: { source: string; target: string }[] };
     } catch (err) {
       setError(`Invalid graph JSON: ${String(err)}`);
       setLoading(false);
@@ -80,41 +67,7 @@ export function GraphUploadTab() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 503 && data.error_code === "graphsage_not_loaded") {
-          const nodes = Array.isArray(parsed.nodes) ? parsed.nodes : [];
-          const demoNodes: GraphScoreNode[] = nodes.map((n, idx) => {
-            const f1 = Number(n.features?.Local_feature_1 ?? 0);
-            const f53 = Number(n.features?.Local_feature_53 ?? 0);
-            const raw = Math.min(0.95, Math.max(0.05, 0.35 + f1 * 0.25 + f53 * 0.2 - idx * 0.04));
-            const status = raw >= 0.65 ? "flag_for_review" : raw <= 0.25 ? "low_risk_no_flag" : "insufficient_evidence";
-            return {
-              node_id: String(n.id),
-              decision_status: status,
-              abstention_reason: status === "insufficient_evidence" ? "uncertainty_band" : "none",
-              calibrated_score: Number(raw.toFixed(4)),
-              raw_score: Number(raw.toFixed(4)),
-            };
-          });
-          const edges = Array.isArray(parsed.edges) ? parsed.edges : [];
-          setDemoNotice("Backend GraphSAGE artifact is not loaded on this host (graphsage_not_loaded). Showing synthetic demo preview.");
-          setResult({
-            model_id: "synthetic_demo_graphsage_2layer",
-            version: "demo-fixture",
-            role: "Lower-performing comparison model (H1 negative)",
-            edge_direction: "bidirectional",
-            label: "Synthetic demo preview — GraphSAGE comparison model (Elliptic AP 0.4235 vs XGBoost AP 0.6744).",
-            graph_checks: {
-              node_count: nodes.length,
-              edge_count: edges.length,
-              mean_degree: nodes.length > 0 ? Number(((edges.length * 2) / nodes.length).toFixed(2)) : 0,
-              mean_feature_z: 0.42,
-              graph_ood_triggered: false,
-            },
-            nodes: demoNodes,
-          });
-        } else {
-          setError(data.message ?? data.error_code ?? "GraphSAGE scoring failed");
-        }
+        setError(data.message ?? data.error_code ?? "GraphSAGE scoring failed");
       } else {
         setResult(data as GraphScoreResponse);
       }
@@ -137,11 +90,9 @@ export function GraphUploadTab() {
 
       <div className="card" style={{ display: "grid", gap: 12 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {Object.keys(DEMO_GRAPH_PRESETS).map((name) => (
-            <button key={name} type="button" className="btn btn-sm" onClick={() => loadSyntheticGraph(name)}>
-              {name}
-            </button>
-          ))}
+          <button type="button" className="btn btn-sm" onClick={loadSyntheticGraph}>
+            Load SYNTHETIC 4-Node Graph
+          </button>
         </div>
 
         <label htmlFor="graphsage-input" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
@@ -164,7 +115,6 @@ export function GraphUploadTab() {
         </div>
       </div>
 
-      {demoNotice && <div className="banner banner-info" role="status">{demoNotice}</div>}
       {error && <div className="banner banner-warn" role="alert">{error}</div>}
 
       {result && (
