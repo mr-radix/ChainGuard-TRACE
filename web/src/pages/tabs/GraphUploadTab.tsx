@@ -101,7 +101,6 @@ export function GraphUploadTab() {
             version: "demo-fixture",
             role: "Lower-performing comparison model (H1 negative)",
             edge_direction: "bidirectional",
-            ood_distance: 0.42,
             banner: "Synthetic demo preview — GraphSAGE comparison model (Elliptic AP 0.4235 vs XGBoost AP 0.6744).",
             nodes: demoNodes,
           });
