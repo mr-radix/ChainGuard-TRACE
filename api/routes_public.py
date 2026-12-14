@@ -129,30 +129,17 @@ def handle_public_post(handler: Any, payload: dict[str, Any], req_id: str, allow
     """Handle rate-limited anonymous POST /v1/public/* and /v1/auth/* routes. Returns True if handled."""
     path: str = handler.path
 
-    if path == "/v1/auth/register":
-        try:
-            user = handler.state.store.create_user(
-                username=str(payload.get("username", "")),
-                password=str(payload.get("password", "")),
-                role="analyst",
-                age_18_confirmed=bool(payload.get("age_18_confirmed", False)),
-                consent_accepted=bool(payload.get("consent_accepted", False)),
-            )
-        except ValueError as exc:
-            handler._send_json({"status": "error", "error_code": "registration_failed", "message": str(exc), "request_id": req_id}, status=422, req_id=req_id)
-            return True
-        handler._send_json({"user": user}, status=201, req_id=req_id)
-        return True
-
-    if path == "/v1/auth/login":
-        sess = handler.state.store.authenticate_user(
-            username=str(payload.get("username", "")),
-            password=str(payload.get("password", "")),
+    if path in {"/v1/auth/register", "/v1/auth/login"}:
+        handler._send_json(
+            {
+                "status": "error",
+                "error_code": "auth_temporarily_disabled",
+                "message": "Account creation and login are temporarily disabled.",
+                "request_id": req_id,
+            },
+            status=503,
+            req_id=req_id,
         )
-        if not sess:
-            handler._send_json({"status": "error", "error_code": "invalid_credentials", "request_id": req_id}, status=401, req_id=req_id)
-            return True
-        handler._send_json(sess, status=200, req_id=req_id)
         return True
 
     if not path.startswith("/v1/public/"):

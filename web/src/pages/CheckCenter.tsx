@@ -85,6 +85,17 @@ export function CheckCenter({ initialTab = "home" }: { initialTab?: TabId }) {
     setActiveTab(resolveInitialTab(initialTab));
   }, [initialTab]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.location.pathname.startsWith("/playground")) return;
+    const nextUrl = SHAREABLE_TABS.has(activeTab)
+      ? `/playground?tab=${encodeURIComponent(activeTab)}`
+      : "/playground";
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState({}, "", nextUrl);
+    }
+  }, [activeTab]);
+
   const currentTabMeta = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   const copyShareLink = () => {
