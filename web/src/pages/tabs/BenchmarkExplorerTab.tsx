@@ -18,12 +18,181 @@ interface SubgraphData {
   capped: boolean;
 }
 
+const NON_CLAIMS = [
+  "Outputs are risk assessments and investigative leads, not findings of fact.",
+  "Dataset labels are annotations from a data provider, not ground truth.",
+  "Clusters and heuristics are probabilistic; they can be wrong, especially with CoinJoin or custodial patterns.",
+  "Performance on historical benchmarks does not predict performance on future or different data.",
+  "Only Bitcoin on the listed datasets is validated.",
+];
+
+const BENCHMARK_DEMO_SAMPLES: {
+  tx_id: string;
+  time_step: number;
+  label: string;
+  evidence: EvidenceObject;
+  subgraph: SubgraphData;
+}[] = [
+  {
+    tx_id: "syn-tx-4001",
+    time_step: 40,
+    label: "Step 40 · High-Risk Lead",
+    evidence: {
+      case_id: "demo-syn-4001",
+      subject_type: "transaction",
+      subject_id: "syn-tx-4001",
+      versions: { schema_version: "1.0.0", code_version: "0.1.0-trace", split_id: "fixed_chronological" },
+      decision: { status: "flag_for_review", calibrated_risk: 0.814 },
+      components: [
+        {
+          component_type: "tabular",
+          model_id: "synthetic_demo_xgb_platt",
+          version: "demo-sample",
+          evaluation_state: "evaluated",
+          calibrated_score: 0.814,
+          calibration_status: "fitted",
+          data_source: "synthetic_demo_sample",
+        },
+      ],
+      evidence_records: [
+        {
+          evidence_id: "ev-1",
+          evidence_type: "feature",
+          description: "Local_feature_53 attribution (synthetic benchmark sample)",
+          value: 0.248,
+          direction: "increases_risk",
+          magnitude: 0.248,
+          explainer: "local_perturbation",
+          source_pointers: ["synthetic:bench-4001:Local_feature_53"],
+        },
+      ],
+      heuristic_hits: [],
+      data_quality: { missing_fraction: 0.0, period_reliability: "nominal", note: "Synthetic Benchmark Explorer sample (Decision D-28)." },
+      limitations: ["synthetic_example_only", "elliptic_raw_index_withheld"],
+      non_claims: NON_CLAIMS,
+      review: { state: "pending", reviewer_role: null, timestamp: null },
+    },
+    subgraph: {
+      center_tx_id: "syn-tx-4001",
+      time_step: 40,
+      capped: false,
+      nodes: [{ id: "syn-tx-4001" }, { id: "syn-in-101" }, { id: "syn-in-102" }, { id: "syn-out-201" }],
+      edges: [
+        { source: "syn-in-101", target: "syn-tx-4001" },
+        { source: "syn-in-102", target: "syn-tx-4001" },
+        { source: "syn-tx-4001", target: "syn-out-201" },
+      ],
+    },
+  },
+  {
+    tx_id: "syn-tx-4002",
+    time_step: 41,
+    label: "Step 41 · Low-Risk",
+    evidence: {
+      case_id: "demo-syn-4002",
+      subject_type: "transaction",
+      subject_id: "syn-tx-4002",
+      versions: { schema_version: "1.0.0", code_version: "0.1.0-trace", split_id: "fixed_chronological" },
+      decision: { status: "low_risk_no_flag", calibrated_risk: 0.062 },
+      components: [
+        {
+          component_type: "tabular",
+          model_id: "synthetic_demo_xgb_platt",
+          version: "demo-sample",
+          evaluation_state: "evaluated",
+          calibrated_score: 0.062,
+          calibration_status: "fitted",
+          data_source: "synthetic_demo_sample",
+        },
+      ],
+      evidence_records: [
+        {
+          evidence_id: "ev-1",
+          evidence_type: "feature",
+          description: "Local_feature_12 attribution (synthetic benchmark sample)",
+          value: -0.184,
+          direction: "decreases_risk",
+          magnitude: 0.184,
+          explainer: "local_perturbation",
+          source_pointers: ["synthetic:bench-4002:Local_feature_12"],
+        },
+      ],
+      heuristic_hits: [],
+      data_quality: { missing_fraction: 0.0, period_reliability: "nominal", note: "Synthetic Benchmark Explorer sample (Decision D-28)." },
+      limitations: ["synthetic_example_only", "elliptic_raw_index_withheld"],
+      non_claims: NON_CLAIMS,
+      review: { state: "pending", reviewer_role: null, timestamp: null },
+    },
+    subgraph: {
+      center_tx_id: "syn-tx-4002",
+      time_step: 41,
+      capped: false,
+      nodes: [{ id: "syn-tx-4002" }, { id: "syn-in-301" }, { id: "syn-out-302" }],
+      edges: [
+        { source: "syn-in-301", target: "syn-tx-4002" },
+        { source: "syn-tx-4002", target: "syn-out-302" },
+      ],
+    },
+  },
+  {
+    tx_id: "syn-tx-4003",
+    time_step: 42,
+    label: "Step 42 · Abstain",
+    evidence: {
+      case_id: "demo-syn-4003",
+      subject_type: "transaction",
+      subject_id: "syn-tx-4003",
+      versions: { schema_version: "1.0.0", code_version: "0.1.0-trace", split_id: "fixed_chronological" },
+      decision: { status: "insufficient_evidence", calibrated_risk: 0.412 },
+      components: [
+        {
+          component_type: "tabular",
+          model_id: "synthetic_demo_xgb_platt",
+          version: "demo-sample",
+          evaluation_state: "evaluated",
+          calibrated_score: 0.412,
+          calibration_status: "fitted",
+          data_source: "synthetic_demo_sample",
+        },
+      ],
+      evidence_records: [
+        {
+          evidence_id: "ev-1",
+          evidence_type: "feature",
+          description: "Score falls inside [0.25, 0.65] abstention band (synthetic benchmark sample)",
+          value: 0.041,
+          direction: "neutral",
+          magnitude: 0.041,
+          explainer: "abstention_policy",
+          source_pointers: ["synthetic:bench-4003:abstention_band"],
+        },
+      ],
+      heuristic_hits: [],
+      data_quality: { missing_fraction: 0.0, period_reliability: "nominal", note: "Synthetic Benchmark Explorer sample (Decision D-28)." },
+      limitations: ["synthetic_example_only", "elliptic_raw_index_withheld"],
+      non_claims: NON_CLAIMS,
+      review: { state: "pending", reviewer_role: null, timestamp: null },
+    },
+    subgraph: {
+      center_tx_id: "syn-tx-4003",
+      time_step: 42,
+      capped: false,
+      nodes: [{ id: "syn-tx-4003" }, { id: "syn-in-401" }, { id: "syn-out-402" }],
+      edges: [
+        { source: "syn-in-401", target: "syn-tx-4003" },
+        { source: "syn-tx-4003", target: "syn-out-402" },
+      ],
+    },
+  },
+];
+
 export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }) {
   const [step, setStep] = useState<number>(40);
   const [items, setItems] = useState<BrowseItem[]>([]);
   const [txId, setTxId] = useState<string>("");
   const [evidence, setEvidence] = useState<EvidenceObject | null>(null);
   const [subgraph, setSubgraph] = useState<SubgraphData | null>(null);
+  const [sampleNotice, setSampleNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -59,6 +228,16 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
     if (!trimmed) return;
     setLoading(true);
     setError(null);
+    setSampleNotice(null);
+
+    const sample = BENCHMARK_DEMO_SAMPLES.find((s) => s.tx_id === trimmed);
+    if (sample) {
+      setEvidence(sample.evidence);
+      setSubgraph(sample.subgraph);
+      setSampleNotice("Showing local synthetic Benchmark Explorer sample (raw Elliptic feature index is withheld from public redistribution under CC BY-NC-ND 4.0). Any custom ID you enter queries the live backend directly.");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await fetch(apiUrl("/v1/public/score"), {
@@ -170,8 +349,32 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
           </div>
         </div>
       ) : (
-        <div className="banner banner-info">
-          <strong>No Elliptic feature index loaded on this public host:</strong> Raw Elliptic dataset features are withheld from public redistribution (CC BY-NC-ND 4.0). Submitting any ID queries the live backend runtime directly. For real-time Bitcoin mainnet txid/address scanning, use <strong>Live On-Chain Check</strong>; for real-time ML scoring on your own inputs, use <strong>Your Data (Rows)</strong> or <strong>GraphSAGE</strong>.
+        <div className="card" style={{ display: "grid", gap: 10 }}>
+          <div className="banner banner-info" style={{ margin: 0 }}>
+            <strong>Why sample entries are shown here:</strong> The raw Elliptic feature matrix (<span className="mono">41 MB</span>) is withheld from public redistribution under <span className="mono">CC BY-NC-ND 4.0</span>. Click any synthetic sample below to inspect the <span className="mono">EvidenceObject</span> and 1-hop subgraph layout, or enter any custom ID above to query the live backend directly. For real-time scoring on your own inputs, use <strong>Your Data (Rows)</strong>, <strong>GraphSAGE</strong>, or <strong>Live On-Chain Check</strong>.
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {BENCHMARK_DEMO_SAMPLES.map((s) => (
+              <button
+                key={s.tx_id}
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setStep(s.time_step);
+                  setTxId(s.tx_id);
+                  void scoreTx(s.tx_id);
+                }}
+              >
+                <span className="mono">{s.tx_id}</span> · {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {sampleNotice && (
+        <div className="banner banner-info" role="status">
+          {sampleNotice}
         </div>
       )}
 
