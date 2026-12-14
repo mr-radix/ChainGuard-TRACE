@@ -52,7 +52,7 @@ ChainGuard-TRACE/
 ├── .env.example                  # Root environment template (backend + proxy + build args)
 │
 ├── paper/                        # Preprint manuscript (main.tex, main.md, figures, refs.bib)
-├── docs/                         # Technical docs, claims register, decisions log, book chapters
+├── docs/                         # Technical docs, claims register, and decisions log
 ├── research/                     # Retired Engine W benchmark (research/engine_w/)
 └── tests/                        # Unit, leakage, integration, contract, and regression suites
 ```
