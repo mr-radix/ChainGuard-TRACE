@@ -10,8 +10,6 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [age18, setAge18] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [sessions, setSessions] = useState<{ id: number; title: string; tool: string; created_at: number }[]>([]);
   const [apiKeys, setApiKeys] = useState<{ id: number; key_prefix: string; scope: string; revoked: number }[]>([]);
