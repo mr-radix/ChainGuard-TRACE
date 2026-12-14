@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvidenceView } from "../../components/EvidenceView";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
+import { DEMO_BENCHMARK_PRESETS } from "../../content/demoFixtures";
 import { apiUrl } from "../../lib/api";
 import type { EvidenceObject } from "../../types/evidence";
 
@@ -24,6 +25,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
   const [txId, setTxId] = useState<string>("");
   const [evidence, setEvidence] = useState<EvidenceObject | null>(null);
   const [subgraph, setSubgraph] = useState<SubgraphData | null>(null);
+  const [demoNotice, setDemoNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -55,24 +57,49 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
   }, [step]);
 
   async function scoreTx(targetId: string) {
-    if (!targetId.trim()) return;
+    const trimmed = targetId.trim();
+    if (!trimmed) return;
     setLoading(true);
     setError(null);
+    setDemoNotice(null);
+
+    const preset = DEMO_BENCHMARK_PRESETS.find((p) => p.tx_id === trimmed);
+    if (preset) {
+      setEvidence(preset.evidence);
+      setSubgraph(preset.subgraph);
+      setDemoNotice("Showing synthetic demo fixture (Decision D-28).");
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch(apiUrl("/v1/public/score"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ blockchain: "BTC", subject_type: "transaction", subject_id: targetId.trim() }),
+        body: JSON.stringify({ blockchain: "BTC", subject_type: "transaction", subject_id: trimmed }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.message ?? data.error_code ?? "Scoring failed");
-        setEvidence(null);
-      } else {
-        setEvidence(data.evidence as EvidenceObject);
+        if (res.status === 503 && data.error_code === "no_runtime") {
+          const fallback = DEMO_BENCHMARK_PRESETS[0];
+          setEvidence({
+            ...fallback.evidence,
+            case_id: `demo-${trimmed}`,
+            subject_id: trimmed,
+            decision: { status: "insufficient_evidence", calibrated_risk: 0.412 },
+          });
+          setSubgraph({ ...fallback.subgraph, center_tx_id: trimmed });
+          setDemoNotice("Backend model artifact is not loaded on this host (no_runtime). Showing synthetic demo fallback.");
+        } else {
+          setError(data.message ?? data.error_code ?? "Scoring failed");
+          setEvidence(null);
+        }
+        setLoading(false);
+        return;
       }
 
-      const subRes = await fetch(apiUrl(`/v1/public/benchmark/subgraph/${encodeURIComponent(targetId.trim())}`));
+      setEvidence(data.evidence as EvidenceObject);
+      const subRes = await fetch(apiUrl(`/v1/public/benchmark/subgraph/${encodeURIComponent(trimmed)}`));
       if (subRes.ok) {
         setSubgraph((await subRes.json()) as SubgraphData);
       } else {
@@ -146,7 +173,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
         )}
       </div>
 
-      {items.length > 0 && (
+      {items.length > 0 ? (
         <div className="card">
           <div className="muted" style={{ fontSize: "0.82rem", marginBottom: 8 }}>
             Sampled index entries for step {step} (click to load):
@@ -166,6 +193,34 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
               </button>
             ))}
           </div>
+        </div>
+      ) : (
+        <div className="card">
+          <div className="muted" style={{ fontSize: "0.82rem", marginBottom: 8 }}>
+            Synthetic demo transactions (click any option to inspect EvidenceObject &amp; 1-hop subgraph):
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {DEMO_BENCHMARK_PRESETS.map((preset) => (
+              <button
+                key={preset.tx_id}
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setStep(preset.time_step);
+                  setTxId(preset.tx_id);
+                  void scoreTx(preset.tx_id);
+                }}
+              >
+                <span className="mono">{preset.tx_id}</span> · {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {demoNotice && (
+        <div className="banner banner-info" role="status">
+          {demoNotice}
         </div>
       )}
 
