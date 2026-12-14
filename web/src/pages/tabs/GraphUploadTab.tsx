@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
+import { apiUrl } from "../../lib/api";
 
 interface GraphScoreNode {
   node_id: string;
@@ -34,7 +35,7 @@ export function GraphUploadTab() {
 
   async function loadSyntheticGraph() {
     setError(null);
-    const res = await fetch("/v1/public/graph/template");
+    const res = await fetch(apiUrl("/v1/public/graph/template"));
     const data = await res.json();
     setGraphJson(JSON.stringify({ nodes: data.nodes, edges: data.edges }, null, 2));
   }
@@ -46,7 +47,7 @@ export function GraphUploadTab() {
     try {
       const parsed = JSON.parse(graphJson);
       setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
-      const res = await fetch("/v1/public/score/graph", {
+      const res = await fetch(apiUrl("/v1/public/score/graph"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed),

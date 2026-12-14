@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiUrl } from "../../lib/api";
 
 interface RowResult {
   row_index: number;
@@ -25,7 +26,7 @@ export function RowUploadTab() {
   const [loading, setLoading] = useState(false);
 
   async function downloadTemplate() {
-    const res = await fetch("/v1/public/score/rows/template");
+    const res = await fetch(apiUrl("/v1/public/score/rows/template"));
     const data = await res.json();
     const blob = new Blob([`${data.csv_header}\n`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -37,7 +38,7 @@ export function RowUploadTab() {
   }
 
   async function loadSyntheticExample() {
-    const res = await fetch("/v1/public/score/rows/template");
+    const res = await fetch(apiUrl("/v1/public/score/rows/template"));
     const data = await res.json();
     const cols = data.feature_cols as string[];
     const row: Record<string, number> = {};
@@ -53,7 +54,7 @@ export function RowUploadTab() {
     try {
       const parsed = JSON.parse(jsonText);
       const rows = Array.isArray(parsed) ? parsed : [parsed];
-      const res = await fetch("/v1/public/score/rows", {
+      const res = await fetch(apiUrl("/v1/public/score/rows"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rows }),

@@ -398,9 +398,7 @@ def run_pipeline(
         "splits": {}
     }
 
-    # =========================================================================
-    # SPLIT 1: FORWARD TEMPORAL HOLDOUT (Protocol §3.2, §A1.1, §A2.1-A2.4)
-    # =========================================================================
+    # Split 1: forward temporal holdout (Protocol §3.2, §A1.1, §A2.1-A2.4)
     if "temporal" in requested_splits:
         print("\n" + "-" * 70)
         print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] RUNNING SPLIT: FORWARD TEMPORAL HOLDOUT")
@@ -557,9 +555,7 @@ def run_pipeline(
 
         results["splits"]["temporal"] = temporal_results
 
-    # =========================================================================
-    # SPLIT 2: 5-FOLD STRATIFIED GROUP K-FOLD (Protocol §3.1 & A1.1)
-    # =========================================================================
+    # Split 2: 5-fold stratified group k-fold (Protocol §3.1 & A1.1)
     if "cv" in requested_splits:
         print("\n" + "-" * 70)
         print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] RUNNING SPLIT: 5-FOLD STRATIFIED GROUP K-FOLD")
@@ -651,9 +647,7 @@ def run_pipeline(
 
         results["splits"]["group_kfold"] = cv_results
 
-    # =========================================================================
-    # SPLIT 3: LEAVE-FAMILY-OUT (Protocol §3.3 & A1.5)
-    # =========================================================================
+    # Split 3: leave-family-out (Protocol §3.3 & A1.5)
     if "family" in requested_splits:
         print("\n" + "-" * 70)
         print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] RUNNING SPLIT: LEAVE-FAMILY-OUT")
