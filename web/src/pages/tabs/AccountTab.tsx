@@ -10,8 +10,6 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [age18, setAge18] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [sessions, setSessions] = useState<{ id: number; title: string; tool: string; created_at: number }[]>([]);
   const [apiKeys, setApiKeys] = useState<{ id: number; key_prefix: string; scope: string; revoked: number }[]>([]);
@@ -30,29 +28,13 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
     if (authToken) void refreshAccount(authToken);
   }, [authToken]);
 
+  const authPaused = true;
+
   async function handleAuth() {
-    setMessage(null);
-    const endpoint = mode === "login" ? "/v1/auth/login" : "/v1/auth/register";
-    const payload =
-      mode === "login"
-        ? { username, password }
-        : { username, password, age_18_confirmed: age18, consent_accepted: consent };
-    const res = await fetch(apiUrl(endpoint), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setMessage(data.message ?? data.error_code ?? "Authentication failed");
+    if (authPaused) {
+      setMessage("Account creation and login are temporarily paused.");
       return;
     }
-    if (mode === "register") {
-      setMessage("Account created. Please sign in.");
-      setMode("login");
-      return;
-    }
-    onAuthChange(data.token, data.user.username);
   }
 
   async function createKey() {
@@ -107,11 +89,15 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
   if (!authToken) {
     return (
       <div className="card" style={{ maxWidth: 460 }}>
+        <div className="banner banner-warn" style={{ marginBottom: 12 }}>
+          <strong>Temporarily Paused:</strong> Account creation and login are temporarily disabled. All public Playground tools work without signing in.
+        </div>
+
         <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          <button type="button" className={`btn btn-sm ${mode === "login" ? "btn-primary" : ""}`} onClick={() => setMode("login")}>
+          <button type="button" className={`btn btn-sm ${mode === "login" ? "btn-primary" : ""}`} disabled onClick={() => setMode("login")}>
             Sign In
           </button>
-          <button type="button" className={`btn btn-sm ${mode === "register" ? "btn-primary" : ""}`} onClick={() => setMode("register")}>
+          <button type="button" className={`btn btn-sm ${mode === "register" ? "btn-primary" : ""}`} disabled onClick={() => setMode("register")}>
             Create Optional Account
           </button>
         </div>
@@ -119,32 +105,22 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
         <div style={{ display: "grid", gap: 10 }}>
           <input
             type="text"
+            disabled
             placeholder="Username (3-48 chars)"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-alt)", color: "var(--fg)" }}
+            style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-alt)", color: "var(--fg)", opacity: 0.6 }}
           />
           <input
             type="password"
+            disabled
             placeholder="Password (min 10 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-alt)", color: "var(--fg)" }}
+            style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-alt)", color: "var(--fg)", opacity: 0.6 }}
           />
-          {mode === "register" && (
-            <>
-              <label style={{ fontSize: "0.82rem", display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="checkbox" checked={age18} onChange={(e) => setAge18(e.target.checked)} />
-                I confirm I am 18 years or older (Decision D-30).
-              </label>
-              <label style={{ fontSize: "0.82rem", display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                I consent to storing my account credentials and opt-in saved sessions (queries are not stored by default).
-              </label>
-            </>
-          )}
-          <button type="button" className="btn btn-primary" onClick={handleAuth}>
-            {mode === "login" ? "Sign In" : "Register"}
+          <button type="button" className="btn btn-primary" disabled onClick={handleAuth}>
+            {mode === "login" ? "Sign In (Paused)" : "Register (Paused)"}
           </button>
           {message && <div className="banner banner-warn">{message}</div>}
         </div>

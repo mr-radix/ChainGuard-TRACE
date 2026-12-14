@@ -13,6 +13,7 @@ COPY requirements.lock.txt ./
 RUN pip install --no-cache-dir -r requirements.lock.txt
 
 COPY api/ ./api/
+COPY artifacts/release/ ./artifacts/release/
 COPY configs/ ./configs/
 COPY experiments/ ./experiments/
 COPY src/ ./src/

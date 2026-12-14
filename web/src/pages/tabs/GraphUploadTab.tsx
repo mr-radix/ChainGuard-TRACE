@@ -35,17 +35,30 @@ export function GraphUploadTab() {
 
   async function loadSyntheticGraph() {
     setError(null);
-    const res = await fetch(apiUrl("/v1/public/graph/template"));
-    const data = await res.json();
-    setGraphJson(JSON.stringify({ nodes: data.nodes, edges: data.edges }, null, 2));
+    try {
+      const res = await fetch(apiUrl("/v1/public/graph/template"));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setGraphJson(JSON.stringify({ nodes: data.nodes, edges: data.edges }, null, 2));
+    } catch (err) {
+      setError(`Could not load graph template: ${String(err)}`);
+    }
   }
 
   async function runGraphSage() {
     setLoading(true);
     setError(null);
     setResult(null);
+    let parsed: { nodes?: unknown; edges?: { source: string; target: string }[] };
     try {
-      const parsed = JSON.parse(graphJson);
+      parsed = JSON.parse(graphJson) as { nodes?: unknown; edges?: { source: string; target: string }[] };
+    } catch (err) {
+      setError(`Invalid graph JSON: ${String(err)}`);
+      setLoading(false);
+      return;
+    }
+
+    try {
       setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
       const res = await fetch(apiUrl("/v1/public/score/graph"), {
         method: "POST",
@@ -59,7 +72,7 @@ export function GraphUploadTab() {
         setResult(data as GraphScoreResponse);
       }
     } catch (err) {
-      setError(`Invalid graph JSON: ${String(err)}`);
+      setError(`API request failed: ${String(err)}`);
     } finally {
       setLoading(false);
     }

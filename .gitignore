@@ -10,7 +10,7 @@ ENV/
 build/
 develop-eggs/
 dist/
-downloads/
+/downloads/
 eggs/
 .eggs/
 /lib/
@@ -28,7 +28,14 @@ wheels/
 checkpoints/
 Dataset/
 Dataset/EllipticPlusPlus/
-artifacts/
+artifacts/*
+!artifacts/release/
+artifacts/release/*
+!artifacts/release/allowlist.json
+!artifacts/release/champion_metadata.json
+!artifacts/release/champion_xgb.json
+!artifacts/release/graphsage_inductive.pt
+!artifacts/release/graphsage_metadata.json
 audit_output/
 *.csv
 *.pkl

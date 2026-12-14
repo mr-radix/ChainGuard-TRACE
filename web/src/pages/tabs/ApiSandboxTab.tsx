@@ -47,12 +47,22 @@ export function ApiSandboxTab() {
   async function runRequest() {
     setLoading(true);
     setResponse("");
+    const targetUrl = apiUrl(ex.path);
+    const reqInit: RequestInit = {
+      method: ex.method,
+      headers: ex.method === "POST" ? { "Content-Type": "application/json" } : undefined,
+      body: ex.method === "POST" ? ex.body : undefined,
+    };
+
     try {
-      const res = await fetch(apiUrl(ex.path), {
-        method: ex.method,
-        headers: ex.method === "POST" ? { "Content-Type": "application/json" } : undefined,
-        body: ex.method === "POST" ? ex.body : undefined,
-      });
+      let res: Response;
+      try {
+        res = await fetch(targetUrl, reqInit);
+      } catch {
+        // Retry once after 2s in case a free-tier backend is waking from idle
+        await new Promise((r) => setTimeout(r, 2000));
+        res = await fetch(targetUrl, reqInit);
+      }
       const text = await res.text();
       try {
         setResponse(`HTTP ${res.status}\n${JSON.stringify(JSON.parse(text), null, 2)}`);
@@ -60,7 +70,7 @@ export function ApiSandboxTab() {
         setResponse(`HTTP ${res.status}\n${text}`);
       }
     } catch (err) {
-      setResponse(String(err));
+      setResponse(`Request failed (${targetUrl}): ${String(err)}\nIf the Render backend is waking from idle, wait ~20 seconds and click Send Request again.`);
     } finally {
       setLoading(false);
     }
