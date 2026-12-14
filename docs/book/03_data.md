@@ -32,7 +32,7 @@
 | **Engine W (BitcoinHeist)** | In-sample CV optimistic | **`0.0318` PR-AUC** (vs `0.0256` base rate) | Chronological 2016–2017 held-out split revealed >96% false-alarm share; retired |
 
 ## 3.4 DFRWS USA 2026 Feature-Level Leakage Caveat (`Decision D-26`)
-Per Safar et al. (DFRWS USA 2026), Elliptic local features include address-level aggregates computed at one future reference time (block `575,059`), and train/test splits share addresses. Additionally, Elliptic data spans `2016-01` to `2017-10` (mostly pre-SegWit). Consequently, **every Elliptic evaluation is reported as a chronological split with feature-level leakage caveats**.
+Per Safar et al. (DFRWS USA 2026), Elliptic local features include address-level aggregates computed at one future reference time (block `575,059`), and train/test splits share addresses. The dataset also spans `2016-01` to `2017-10` (mostly pre-SegWit). Because of these two constraints, **every Elliptic evaluation is reported as a chronological split with feature-level leakage caveats**.
 
 ## 3.5 SHA-256 Verified Dataset Checksums (`12/12` Local Files)
 All `12` dataset files under `Dataset/` are verified against `configs/data/dataset_manifest.json` (`A2_dataset_sha256.txt`), including `elliptic_txs_features.csv` (`689,683,771` bytes), `elliptic_txs_classes.csv`, `elliptic_txs_edgelist.csv`, all `9` Elliptic++ CSVs, and `BitcoinHeistData.csv` (`235,882,597` bytes). Raw datasets are git-ignored and never redistributed.

@@ -11,7 +11,7 @@
 
 | Field | Type / Enum | Enforcement Rule |
 |---|---|---|
-| `decision_status` | `flag_for_review` \| `low_risk_no_flag` \| `insufficient_evidence` \| `unreliable_period` \| `pattern_only` \| `model_stale` | Every output carries an explicit decision state; `insufficient_evidence` is first-class |
+| `decision_status` | `flag_for_review` \| `low_risk_no_flag` \| `insufficient_evidence` \| `unreliable_period` \| `pattern_only` \| `model_stale` | Every output carries an explicit decision state; `insufficient_evidence` is an explicit outcome |
 | `calibrated_risk` | `float \| null` | `null` when abstained or live model disabled; never `0` for `not_evaluated` |
 | `components` | `dict[str, ComponentStatus]` | Every component states `evaluated`, `not_evaluated`, or `abstained` with `model_id` & `version` |
 | `evidence_records` | `list[EvidenceRecord]` | Must resolve to real identifiers (`txId` / `address`); synthetic/fabricated IDs rejected |

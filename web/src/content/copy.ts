@@ -30,21 +30,21 @@ export const SITE_COPY = {
       kicker: "Introducing",
       title: "ChainGuard-TRACE",
       subtitle: "Calibrated, explainable, evidence-linked risk leads",
-      text: "A research project on Bitcoin transaction risk models: honest temporal evaluation, calibrated probabilities, abstention, and a traceable evidence record for every result.",
+      text: "We test Bitcoin transaction risk models under chronological splits, calibrate their probabilities, abstain when evidence is thin, and attach a source-linked record to every output.",
       ctaLabel: "Playground",
       blockTitle: "Three ideas behind every result",
       ideas: [
         {
           name: "Calibration",
-          desc: "Probabilities are calibrated against validation windows and checked for drift rather than presented as raw, overconfident scores.",
+          desc: "Probabilities are calibrated on validation windows and checked for drift rather than shown as raw scores.",
         },
         {
           name: "Abstention",
-          desc: "When evidence is incomplete, out-of-distribution, or conflicting, the model abstains with insufficient_evidence instead of guessing.",
+          desc: "When evidence is incomplete, out of distribution, or conflicting, the model returns insufficient_evidence instead of guessing.",
         },
         {
           name: "Evidence trail",
-          desc: "Every result packages model version, evaluated vs. not_evaluated components, data-quality flags, and standing non-claims.",
+          desc: "Every result records the model version, evaluated vs. not_evaluated components, data-quality flags, and standing non-claims.",
         },
       ],
     },
@@ -52,13 +52,13 @@ export const SITE_COPY = {
       id: "scene-shift",
       kicker: "Temporal evaluation",
       title: "When the data changes",
-      text: "Models trained on the past can fail when the world shifts. In our benchmark tests performance collapsed after time step 43. We show it instead of hiding it.",
+      text: "Models trained on historical blocks can fail when transaction patterns shift. In our benchmark, performance collapsed after time step 43, and we report that drop in full.",
       ctaLabel: "Inspect Evaluation Card",
       magnifierTitle: "Evidence record",
       magnifierSub: "traceable to source",
       blockTitle: "Every output carries its evidence",
       blockText:
-        "Each output records the exact model version, which components were evaluated versus not_evaluated, and known dataset caveats such as pre-SegWit time spans and live-model deferral.",
+        "Each output records the model version, which components were evaluated versus not_evaluated, and known dataset caveats such as pre-SegWit time spans and live-model deferral.",
     },
     scene4: {
       id: "scene-tools",
@@ -92,9 +92,9 @@ export const SITE_COPY = {
   whatItIs: {
     title: "What ChainGuard-TRACE Is (and Is Not)",
     is: [
-      "A free, non-commercial research platform demonstrating calibrated tabular risk scoring, abstention under uncertainty, and step-level drift monitoring on Bitcoin transaction graphs.",
+      "A free, non-commercial research demo for calibrated tabular risk scoring, abstention under uncertainty, and step-level drift checks on Bitcoin transaction graphs.",
       "An evidence-linked workspace where every output carries provenance pointers, data-quality flags, and standing non-claims.",
-      "A transparent benchmark reporting negative results (GNNs vs tabular, drift lead-time, and heuristic precision) with equal prominence.",
+      "A benchmark that reports negative results (GNNs vs tabular, drift lead time, and heuristic precision) alongside positive ones.",
     ],
     isNot: [
       "Not an attribution, identity, ownership, control, or guilt determination tool.",
@@ -142,7 +142,7 @@ export const SITE_COPY = {
     },
     {
       title: "Abstention (H4)",
-      text: "Insufficient evidence is a first-class outcome triggered by low confidence, missingness, component disagreement, or out-of-distribution inputs.",
+      text: "The policy returns insufficient_evidence when confidence is low, features are missing, components disagree, or inputs fall out of distribution.",
     },
     {
       title: "Drift & Shift Collapse (H3 / E5)",

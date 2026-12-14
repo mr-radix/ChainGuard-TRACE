@@ -1,6 +1,6 @@
 # ChainGuard-TRACE
 
-**Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation & Evidence-Linked Tracing**
+**Bitcoin Transaction-Graph Risk Analysis, Temporal Evaluation, and Evidence-Linked Tracing**
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-GNN-ee4c2c.svg)](https://pytorch.org/)
@@ -8,38 +8,60 @@
 [![Tests](https://github.com/mr-radix/ChainGuard-TRACE/actions/workflows/test.yml/badge.svg)](https://github.com/mr-radix/ChainGuard-TRACE/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/License-Non--Commercial-red.svg)](LICENSE)
 
-**ChainGuard-TRACE** is a research-grade Bitcoin transaction-graph risk-analysis system built to produce **calibrated, explainable, evidence-linked risk leads for human investigators**, and to measure honestly when those leads can and cannot be trusted over time.
+**ChainGuard-TRACE** is a research system for Bitcoin transaction-graph risk scoring. It generates calibrated, source-linked risk leads for human review and measures when those scores hold up, or fail, over time.
 
-> **Core Thesis:** *Graph and temporal models may add value on some periods, but a forensic system must prove it generalizes to future periods, say when it does not know, and tie every statement to reproducible evidence.*
+> **Core Thesis:** *Graph and temporal models can add value in some periods, but a risk system must be tested on future periods, abstain when evidence is thin, and tie every claim to reproducible manifests.*
 
 ---
 
 ## Standing Non-Claims
 
-1. Outputs are **risk assessments and investigative leads**, not findings of fact.
+1. Outputs are **risk assessments and investigative leads**, never findings of fact.
 2. Dataset labels are annotations from a data provider, not ground truth about criminal behavior.
-3. Clusters and heuristics are probabilistic; they can be wrong, especially with CoinJoin or custodial patterns.
-4. Performance on historical benchmarks does not predict performance on future or different data.
+3. Clusters and heuristics are probabilistic; they can be wrong, especially with CoinJoin, PayJoin, or custodial wallets.
+4. Performance on historical benchmarks does not predict performance on future or live data.
 5. **Only Bitcoin on the listed datasets is validated** (other chains in `src/multichain_pipeline.py` are schema normalization only).
 
 ---
 
-## Current Status & Empirical Findings
+## Repository Layout (Backend & Frontend)
 
-| Component | Status | Notes |
-|---|---|---|
-| **Engine W (BitcoinHeist)** | **Research-Only (`research/engine_w/`)** | Leakage-free temporal eval (`2016–2017`) yielded PR-AUC `0.0318` vs `0.0256` base rate (>96% false alarms). See [research/engine_w/EVAL_REPORT_engine_w.md](research/engine_w/EVAL_REPORT_engine_w.md) and [docs/DECISIONS.md](docs/DECISIONS.md). |
-| **ChainGuard-TRACE Core (`src/chainguard_trace/`)** | **Phase 0–5 Complete (H1/H3 Negative)** | Chronological split with feature-level leakage caveats (`D-26`; `1..34` train, `35..39` val, `40..49` test). XGBoost AP `0.6744` (engineered) / `0.6710` (native) beats static GNNs (`0.4235`, **H1 Negative**). Pre-shift (`40..42`) AP `0.8870` collapses to `0.0387` post-shift (`43..49`); drift did not fire early (**H3 Negative**). |
-| **Hybrid & Reliability (`H2`, `H4`, `E10`)** | **Evaluated (Stage 4 Complete)** | `H2` (Negative under Amendment A2: `0/4` rolling windows) and `H4` (Inconclusive at `0.9874` cov; Supported at `0.50` cov) in [docs/CLAIMS.md](docs/CLAIMS.md). `E14` rerun with 2 local LLM families (`n=30`, **H6 Supported**). |
-| **Graph Heuristics (`src/chainguard_trace/forensics/`)** | **Unvalidated Heuristics** | CoinJoin downgrade, bounded taint (`haircut`/`poison`/`fifo`), monotonic peel chain, UTXO clustering & fan-in/out. Standalone degree rules scored `0.0000` prec/rec in E11. |
-| **API & Serving (`api/server.py`)** | **Live (`POST /v1/score` Wired)** | Bearer RBAC, restricted CORS, BTC-only (`422` otherwise), SHA-256 allowlisted `artifacts/release/` XGBoost + Platt runtime. `exported_models/model_registry.json` is legacy/stale by design. |
-| **Test Suite & CI** | **Automated CI (`pytest`, `ruff`, `mypy`)** | Verified via `.venv/bin/pytest -q`, `ruff`, and `mypy` in [`.github/workflows/test.yml`](.github/workflows/test.yml). |
+The codebase separates the Python API/ML backend from the React/Vite frontend so you can run or host them together or on separate providers:
+
+```text
+ChainGuard-TRACE/
+├── api/                          # Backend: HTTP REST server, validation, artifact loader
+├── src/chainguard_trace/         # Backend: ML models, calibration, abstention, drift, reporting
+├── configs/                      # Backend: splits, dataset manifest, model & serving configs
+├── experiments/                  # Backend/Research: clean-HEAD JSON manifests (phase2..phase7)
+├── artifacts/                    # Backend: SHA-256 allowlisted runtime weights & SQLite store
+│
+├── web/                          # Frontend: React 19 + TypeScript + Vite SPA
+│   ├── src/                      # Pages (Landing, Playground, Paper, Docs, Evidence, Legal)
+│   ├── public/                   # Static assets, paper figures, downloadable PDFs/TeX/MD
+│   ├── vercel.json               # SPA rewrite rules for Vercel
+│   └── public/_redirects         # SPA rewrite rules for Netlify / Cloudflare Pages
+│
+├── deployment/                   # Hosting configs
+│   ├── Dockerfile.backend        # Standalone backend container (Python 3.12)
+│   ├── Dockerfile.frontend       # Standalone frontend container (Node build -> Nginx)
+│   ├── Dockerfile.web            # Single-container combined image (Backend + web/dist)
+│   ├── nginx.frontend.conf       # Nginx SPA fallback and security headers
+│   └── Caddyfile                 # Reverse proxy + automatic TLS for Docker Compose
+├── docker-compose.yml            # Multi-service stack: backend + frontend + caddy
+├── .env.example                  # Root environment template (backend + proxy + build args)
+│
+├── paper/                        # Preprint manuscript (main.tex, main.md, figures, refs.bib)
+├── docs/                         # Technical docs, claims register, decisions log, book chapters
+├── research/                     # Retired Engine W benchmark (research/engine_w/)
+└── tests/                        # Unit, leakage, integration, contract, and regression suites
+```
 
 ---
 
-## Quickstart
+## Local Development
 
-### 1. Installation (Pinned Environment)
+### 1. Backend Setup
 
 ```bash
 git clone https://github.com/mr-radix/ChainGuard-TRACE.git
@@ -49,30 +71,111 @@ source .venv/bin/activate
 pip install -r requirements.lock.txt
 ```
 
-### 2. Run Automated Tests
-
-```bash
-pytest tests/ -q
-```
-
-### 3. Reproducible Engine W Evaluation (Research-Only)
-
-```bash
-python3 -m src.training.pipeline --mode smoke --output-dir artifacts/smoke_check
-```
-
-### 4. Secured REST API (`api/server.py`, BTC-Only)
+Start the API server on `http://127.0.0.1:8090`:
 
 ```bash
 CHAINGUARD_TRACE_API_TOKEN=dev-token python3 -m api.server
 ```
 
-| Method | Endpoint | Description |
+### 2. Frontend Setup
+
+In a second terminal:
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Vite runs on `http://localhost:5173` and proxies `/health` and `/v1/*` to `http://127.0.0.1:8090` (configured in `web/vite.config.ts`).
+
+---
+
+## Hosting & Deployment
+
+You can host ChainGuard-TRACE in three ways depending on your infrastructure.
+
+### Option A: Docker Compose (Backend + Frontend + Caddy TLS)
+
+Runs `backend`, `frontend`, and `caddy` as separate containers behind a single domain:
+
+```bash
+cp .env.example .env
+# Edit .env: set DOMAIN, CHAINGUARD_TRACE_API_TOKEN, and optional CHAINGUARD_ESPLORA_URL
+docker compose up --build -d
+```
+
+Caddy routes `/health` and `/v1/*` to `backend:8090` and all other paths to `frontend:80`.
+
+### Option B: Split Hosting (Frontend & Backend on Separate Hosts)
+
+Host the static frontend on Vercel, Netlify, Cloudflare Pages, or Nginx, and host the Python backend on Railway, Render, Fly.io, Cloud Run, or a VPS.
+
+1. **Deploy the Backend** using `deployment/Dockerfile.backend`:
+   - Exposes port `$PORT` (defaults to `8090`) and binds to `CHAINGUARD_HOST=0.0.0.0`.
+   - Set `CHAINGUARD_CORS_ORIGINS` to your frontend URL (for example `https://your-app.vercel.app`).
+   - Set `CHAINGUARD_TRACE_API_TOKEN` for authenticated endpoints and `CHAINGUARD_DB_PATH` (if persisting SQLite to a volume).
+2. **Deploy the Frontend** from `web/`:
+   - Build command: `npm ci && npm run build`
+   - Output directory: `web/dist`
+   - Set build-time env var `VITE_API_BASE_URL` to your backend URL (for example `https://api.your-domain.com`).
+   - `web/vercel.json` and `web/public/_redirects` handle client-side routing fallback automatically.
+
+### Option C: Single Combined Container
+
+If you prefer a single container where `api.server` serves both the REST API and `web/dist`:
+
+```bash
+docker build -f deployment/Dockerfile.web -t chainguard-trace .
+docker run -p 8090:8090 -e CHAINGUARD_HOST=0.0.0.0 -e CHAINGUARD_TRACE_API_TOKEN=dev-token chainguard-trace
+```
+
+---
+
+## Environment Variables
+
+| Variable | Scope | Default | Purpose |
+|---|---|---|---|
+| `CHAINGUARD_HOST` | Backend | `127.0.0.1` (`0.0.0.0` in Docker) | Bind address for `api.server` |
+| `PORT` | Backend | `8090` | Listen port (`PORT` or `CHAINGUARD_PORT` overrides `serving.json`) |
+| `CHAINGUARD_CORS_ORIGINS` | Backend | `http://localhost:8090,...` | Comma-separated allowed frontend origins for CORS |
+| `CHAINGUARD_TRACE_API_TOKEN` | Backend | *(unset)* | Admin bearer token for protected `/v1/*` routes |
+| `CHAINGUARD_DB_PATH` | Backend | `:memory:` | SQLite path for user/session/API-key persistence |
+| `CHAINGUARD_ESPLORA_URL` | Backend | *(unset)* | Optional Esplora base URL for Live On-Chain Check facts |
+| `VITE_API_BASE_URL` | Frontend (build) | *(empty / same-origin)* | Backend base URL when frontend is hosted separately |
+| `DOMAIN` | Caddy | `localhost` | Public domain for automatic TLS in `docker-compose.yml` |
+
+---
+
+## Key Empirical Findings
+
+All metrics below trace to clean-HEAD manifests under `experiments/phase*/manifest.json` and `docs/CLAIMS.md`.
+
+| Component | Status | Summary |
 |---|---|---|
-| `GET` | `/health` | Service health check and standing non-claims |
-| `GET` | `/v1/models` | List allowlisted, SHA-256 verified models |
-| `POST` | `/v1/score` | Score dataset-indexed BTC transaction ID and return `EvidenceObject` v1 |
-| `GET` | `/v1/evidence/<case_id>` | Retrieve stored `EvidenceObject` v1 for a scored case |
+| **Tabular vs. GNNs (`E2`, `E3`, `E6`)** | **H1 & H2 Negative** | On Elliptic chronological splits (`1..34` train, `35..39` val, `40..49` test; `D-26` leakage caveats), XGBoost AP `0.6744` (engineered) / `0.6719` (native) beats static GraphSAGE (`0.4235 ± 0.0365`) and temporal `HybridGatedModel` (`0.5248 ± 0.0533`, `0/4` rolling windows). |
+| **Regime Shift & Drift (`E5`, `H3`)** | **H3 Negative** | XGBoost AP drops from `0.8870` (steps `40..42`) to `0.0387` (steps `43..49`). Feature-mean drift did not fire before step 43 (`first_alert_step=None`); Score PSI crossed `0.25` at step 43. |
+| **Calibration & Abstention (`E7`, `H4`)** | **Supported at 0.50 Cov** | Platt scaling lowers ECE from `0.0479` to `0.0242` (Isotonic `0.0183`). Abstention cuts selective risk at `0.50` coverage (`0.0073` vs `0.0281`). |
+| **Heuristics & Elliptic++ (`E11`, `E13`)** | **Negative / Private** | Standalone `fanout_ge_10` scored `0.0000` precision and recall. Address-disjoint Elliptic++ Actor XGBoost reached `0.2693` AP (private research only per `D-27`). |
+| **Grounded Reporting (`E14`, `H6`)** | **H6 Supported** | Deterministic `verify_report` reduced unsupported LLM claims from `1.0000` (`S1`) and `0.9056` (`S2`) to `0.0000` (`S3`) across `n=30` test cases. |
+| **Engine W (BitcoinHeist)** | **Retired (`research/engine_w/`)** | Temporal evaluation (`2016–2017`) yielded `0.0318` PR-AUC vs `0.0256` base rate (>96% false alarms). |
+
+---
+
+## REST API Endpoints
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/health` | Public | Service health, live-scoring status, and `STANDING_NON_CLAIMS` |
+| `GET` | `/v1/public/lab/comparison` | Public | Audited model comparison, per-step shift, and negative results |
+| `GET` | `/v1/public/benchmark/browse` | Public | Capped Elliptic `txId`/step index (no raw feature vectors) |
+| `POST` | `/v1/public/score` | Public | Ephemeral `EvidenceObject` scoring for an indexed Elliptic `txId` |
+| `POST` | `/v1/public/score/rows` | Public | Score up to 50 CSV/JSON rows with OOD abstention |
+| `POST` | `/v1/public/heuristics` | Public | Run descriptive structural detectors on a submitted graph |
+| `GET` | `/v1/models` | Authenticated | List SHA-256 allowlisted models |
+| `POST` | `/v1/score` | Analyst / Admin | Score indexed BTC transaction ID and store `EvidenceObject` |
+
+See [docs/api.md](docs/api.md) for full request and response schemas.
 
 ---
 
@@ -83,65 +186,37 @@ See [docs/data/MANIFEST.md](docs/data/MANIFEST.md) for SHA-256 checksums, row co
 | Dataset | Role | Scale | Expected Path |
 |---|---|---|---|
 | **Elliptic** | Primary benchmark (tx-level) | 203,769 nodes, 234,355 edges, 49 steps | `Dataset/Elliptic/` |
-| **Elliptic++** | Secondary benchmark (tx + actors) | 203,769 txs (182 feats), 822,942 addresses (local) | `Dataset/Elliptic++ Dataset/` |
-| **BitcoinHeist** | Research-only negative result (Engine W) | 2,916,697 rows (2,631,095 addresses) | `Dataset/Bitcoin Heist Ransomware Address/BitcoinHeistData.csv` |
+| **Elliptic++** | Secondary benchmark (private research) | 203,769 txs (182 feats), 822,942 addresses | `Dataset/Elliptic++ Dataset/` |
+| **BitcoinHeist** | Retired negative result (Engine W) | 2,916,697 rows (2,631,095 addresses) | `Dataset/Bitcoin Heist Ransomware Address/BitcoinHeistData.csv` |
 
 ---
 
-## Project Structure
+## Testing & Verification
 
-```text
-ChainGuard-TRACE/
-├── LICENSE                           # Non-Commercial Personal & Educational Use License
-├── PROTOCOL.md                       # Pre-registered research questions, hypotheses & splits
-├── README.md                         # Project overview & quickstart
-├── requirements.lock.txt             # Exact pinned dependencies (Python 3.12)
-├── api/                              # Secured REST API (server.py, artifact_loader.py)
-├── dashboard/                        # Investigator dashboard prototype (index.html)
-├── configs/                          # Split definitions, dataset manifest, model & policy configs
-├── deployment/                       # Container build (Dockerfile.trace; website rebuild pending)
-├── docs/                             # CLAIMS.md, DECISIONS.md, planning/, model card, eval reports
-├── experiments/                      # Archived JSON run manifests (phase2..phase7)
-├── exported_models/                  # Legacy registry marker (see artifacts/release/)
-├── research/engine_w/                # Retired Engine W benchmark (not served)
-├── scripts/                          # Reproducible experiment runners (reproduce_all.py)
-├── tests/                            # Automated tests (unit, leakage, integration, contract, regression)
-└── src/
-    ├── chainguard_trace/             # Core package (ingestion, features, forensics, models,
-    │                                 # calibration, uncertainty, explain, fusion, evidence,
-    │                                 # reporting, evaluation, schema, audit)
-    ├── models/elliptic_gnn.py        # Leakage-safe Elliptic GNN pipeline (save/load)
-    ├── data_loading.py               # Fail-loud dataset loaders
-    ├── anomaly_detection.py          # Held legacy anomaly detectors (migrated to chainguard_trace)
-    ├── graph_analysis.py             # Held legacy graph heuristics (migrated to chainguard_trace)
-    └── risk_scoring.py               # Held legacy risk fusion (migrated to chainguard_trace)
+```bash
+# Backend unit, integration, leakage, and contract tests
+pytest tests/ -q
+
+# Frontend typecheck, production build, and unit tests
+npm --prefix web run build
+node --test web/tests/northline.test.ts
 ```
 
 ---
 
-## Governance, Claims & Reports
+## Documentation & Paper
 
+- **Paper:** [paper/main.tex](paper/main.tex) | [paper/main.md](paper/main.md)
+- **Docs Index:** [docs/index.md](docs/index.md)
 - **Claims Register:** [docs/CLAIMS.md](docs/CLAIMS.md)
 - **Decisions Log:** [docs/DECISIONS.md](docs/DECISIONS.md)
-- **Engine W Evaluation Report & Model Card:** [research/engine_w/EVAL_REPORT_engine_w.md](research/engine_w/EVAL_REPORT_engine_w.md) | [research/engine_w/MODEL_CARD_engine_w.md](research/engine_w/MODEL_CARD_engine_w.md)
 - **Dataset Manifest:** [docs/data/MANIFEST.md](docs/data/MANIFEST.md)
-
----
-
-## References
-
-1. **BitcoinHeist:** Akcora, C. G., Gel, Y. R., & Kantarcioglu, M. (2020). *BitcoinHeist: Topological Data Analysis for Ransomware Prediction on the Bitcoin Blockchain.* IEEE TKDE ([arXiv:1906.07852](https://arxiv.org/abs/1906.07852)).
-2. **Elliptic:** Weber, M., et al. (2019). *Anti-Money Laundering in Bitcoin: Experimenting with Graph Convolutional Networks for Financial Forensics.* KDD Workshop ([arXiv:1908.02591](https://arxiv.org/abs/1908.02591)).
-3. **GraphSAGE:** Hamilton, W. L., Ying, R., & Leskovec, J. (2017). *Inductive Representation Learning on Large Graphs.* NeurIPS ([arXiv:1706.02216](https://arxiv.org/abs/1706.02216)).
-4. **UTXO Clustering:** Meiklejohn, S., et al. (2013). *A Fistful of Bitcoins: Characterizing Payments Among Men with No Names.* ACM IMC ([DOI:10.1145/2504730.2504747](https://doi.org/10.1145/2504730.2504747)).
-5. **Isolation Forest:** Liu, F. T., Ting, K. M., & Zhou, Z.-H. (2008). *Isolation Forest.* IEEE ICDM ([DOI:10.1109/ICDM.2008.17](https://doi.org/10.1109/ICDM.2008.17)).
-6. **XGBoost:** Chen, T., & Guestrin, C. (2016). *XGBoost: A Scalable Tree Boosting System.* ACM KDD ([arXiv:1603.02754](https://arxiv.org/abs/1603.02754)).
 
 ---
 
 ## License
 
 This project is licensed under the **Non-Commercial Personal & Educational Use License**.
-Permission is granted strictly for **personal, educational, testing, research, and demonstration purposes only**. Commercial use, commercial distribution, paid services, or integration into commercial products is strictly prohibited without prior written consent from [@mr-radix](https://github.com/mr-radix).
+Permission is granted strictly for personal, educational, testing, research, and demonstration purposes only. Commercial use, commercial distribution, paid services, or integration into commercial products is prohibited without prior written consent from [@mr-radix](https://github.com/mr-radix).
 
 See [LICENSE](LICENSE) for full details.

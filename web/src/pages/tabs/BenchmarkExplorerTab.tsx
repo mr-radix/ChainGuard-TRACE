@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvidenceView } from "../../components/EvidenceView";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
+import { apiUrl } from "../../lib/api";
 import type { EvidenceObject } from "../../types/evidence";
 
 interface BrowseItem {
@@ -28,7 +29,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
 
   useEffect(() => {
     let active = true;
-    fetch(`/v1/public/benchmark/browse?step=${step}`)
+    fetch(apiUrl(`/v1/public/benchmark/browse?step=${step}`))
       .then((r) => r.json())
       .then((d) => {
         if (!active) return;
@@ -51,7 +52,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/v1/public/score", {
+      const res = await fetch(apiUrl("/v1/public/score"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blockchain: "BTC", subject_type: "transaction", subject_id: targetId.trim() }),
@@ -64,7 +65,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
         setEvidence(data.evidence as EvidenceObject);
       }
 
-      const subRes = await fetch(`/v1/public/benchmark/subgraph/${encodeURIComponent(targetId.trim())}`);
+      const subRes = await fetch(apiUrl(`/v1/public/benchmark/subgraph/${encodeURIComponent(targetId.trim())}`));
       if (subRes.ok) {
         setSubgraph((await subRes.json()) as SubgraphData);
       } else {
@@ -79,7 +80,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
 
   async function saveCurrent() {
     if (!authToken || !evidence) return;
-    await fetch("/v1/account/sessions", {
+    await fetch(apiUrl("/v1/account/sessions"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
       body: JSON.stringify({

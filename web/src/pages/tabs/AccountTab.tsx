@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiUrl } from "../../lib/api";
 
 interface Props {
   authToken: string | null;
@@ -18,8 +19,8 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
 
   async function refreshAccount(tok: string) {
     const [sRes, kRes] = await Promise.all([
-      fetch("/v1/account/sessions", { headers: { Authorization: `Bearer ${tok}` } }),
-      fetch("/v1/account/api-keys", { headers: { Authorization: `Bearer ${tok}` } }),
+      fetch(apiUrl("/v1/account/sessions"), { headers: { Authorization: `Bearer ${tok}` } }),
+      fetch(apiUrl("/v1/account/api-keys"), { headers: { Authorization: `Bearer ${tok}` } }),
     ]);
     if (sRes.ok) setSessions((await sRes.json()).sessions ?? []);
     if (kRes.ok) setApiKeys((await kRes.json()).api_keys ?? []);
@@ -36,7 +37,7 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
       mode === "login"
         ? { username, password }
         : { username, password, age_18_confirmed: age18, consent_accepted: consent };
-    const res = await fetch(endpoint, {
+    const res = await fetch(apiUrl(endpoint), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -56,7 +57,7 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
 
   async function createKey() {
     if (!authToken) return;
-    const res = await fetch("/v1/account/api-keys", {
+    const res = await fetch(apiUrl("/v1/account/api-keys"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
       body: "{}",
@@ -70,7 +71,7 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
 
   async function revokeKey(id: number) {
     if (!authToken) return;
-    await fetch("/v1/account/api-keys/revoke", {
+    await fetch(apiUrl("/v1/account/api-keys/revoke"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
       body: JSON.stringify({ id }),
@@ -80,7 +81,7 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
 
   async function deleteSession(id?: number) {
     if (!authToken) return;
-    await fetch("/v1/account/sessions/delete", {
+    await fetch(apiUrl("/v1/account/sessions/delete"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
       body: JSON.stringify(id !== undefined ? { id } : {}),
@@ -90,7 +91,7 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
 
   async function deleteAccount() {
     if (!authToken) return;
-    const res = await fetch("/v1/account/delete", {
+    const res = await fetch(apiUrl("/v1/account/delete"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
       body: "{}",

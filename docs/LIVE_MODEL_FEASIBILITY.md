@@ -18,7 +18,7 @@
 **Key Finding:**
 - **Elliptic / Elliptic++ `txId`s** cannot be directly looked up on-chain from the official dataset files (**UNVERIFIED / ABSENT** in dataset & Weber et al. 2019).
   - *Third-party mapping note (`Decision D-26`):* A third-party public mapping from Elliptic `txId`s to real Bitcoin tx hashes (~99.5%) is reported by the DFRWS USA 2026 paper *"The Enemy of Reproducibility is Opacity"* (`https://dfrws.org/wp-content/uploads/2026/04/DFRWS_USA_2026_Camera_Ready_Paper_65.pdf`). Treat it as a derivative of Elliptic (`CC BY-NC-ND 4.0`), **do not redistribute**, licence **UNVERIFIED**; the authors' dataset builder is **GPL-3**, **do not copy its code**.
-  - *Feature-level leakage & era caveats (`Decision D-26`):* The same paper reports that Elliptic local features include address-level aggregates computed at one future reference time (block `575,059`) and that train/test splits share addresses. Furthermore, Elliptic data spans `2016-01` to `2017-10` (mostly pre-SegWit).
+  - *Feature-level leakage & era caveats (`Decision D-26`):* The same paper reports that Elliptic local features include address-level aggregates computed at one future reference time (block `575,059`) and that train/test splits share addresses. Elliptic data also spans `2016-01` to `2017-10` (mostly pre-SegWit).
 - **Elliptic++ `wallets_features.csv`** *does* contain **822,942 real Bitcoin addresses** with real block heights (`391,200`–`487,975`), **however** those observations are from **2016–2017 (~9 years old in 2026)** and Elliptic++ has no verified repository licence (`Decision D-27`: private research use only). Transaction patterns, fee markets (SegWit, Taproot, RBF, Ordinals), and wallet software have shifted dramatically since 2017.
 
 ---

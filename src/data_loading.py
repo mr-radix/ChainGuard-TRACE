@@ -122,13 +122,11 @@ def load_bitcoinheist(
     else:
         df = pd.read_csv(resolved_path)
 
-    # Ensure correct data types
     numeric_cols = ['year', 'day', 'length', 'weight', 'count', 'looped', 'neighbors', 'income']
     for col in numeric_cols:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
 
-    # Create binary target column
     df['is_ransomware'] = (df['label'].astype(str).str.lower() != 'white').astype(int)
     df.attrs['data_source'] = 'real_dataset'
 

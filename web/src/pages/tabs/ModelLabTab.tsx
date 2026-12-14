@@ -4,6 +4,7 @@ import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvaluationCard } from "../../components/EvaluationCard";
 import { DriftAndPsiChart, ModelComparisonChart } from "../../components/ManifestCharts";
 import { PerStepShiftChart } from "../../components/PerStepShiftChart";
+import { apiUrl } from "../../lib/api";
 import type { EvaluationCardData } from "../../types/evidence";
 
 const COVERAGE_POINTS = [
@@ -30,7 +31,7 @@ export function ModelLabTab() {
 
   useEffect(() => {
     let active = true;
-    fetch("/v1/public/lab/comparison")
+    fetch(apiUrl("/v1/public/lab/comparison"))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d && d.evaluation_cards) setData(d);

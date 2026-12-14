@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiUrl } from "../../lib/api";
 
 const EXAMPLES = [
   {
@@ -47,7 +48,7 @@ export function ApiSandboxTab() {
     setLoading(true);
     setResponse("");
     try {
-      const res = await fetch(ex.path, {
+      const res = await fetch(apiUrl(ex.path), {
         method: ex.method,
         headers: ex.method === "POST" ? { "Content-Type": "application/json" } : undefined,
         body: ex.method === "POST" ? ex.body : undefined,

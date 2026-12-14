@@ -489,7 +489,9 @@ class TraceServiceState:
         else:
             env_tok = os.environ.get("CHAINGUARD_TRACE_API_TOKEN", "")
             self.tokens = {env_tok: "admin"} if env_tok else {}
-        self.allowed_origins = set(allowed_origins or ["http://localhost:8090", "http://127.0.0.1:8090", "http://localhost:5173"])
+        default_origins = ["http://localhost:8090", "http://127.0.0.1:8090", "http://localhost:5173"]
+        extra_origins = [o.strip() for o in os.environ.get("CHAINGUARD_CORS_ORIGINS", "").split(",") if o.strip()]
+        self.allowed_origins = set(allowed_origins or default_origins) | set(extra_origins)
         self.max_request_bytes = max_request_bytes
         self.rate_limit_per_minute = rate_limit_per_minute
         self.cases: dict[str, EvidenceObject] = {}
@@ -546,6 +548,18 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
         if origin in self.state.allowed_origins:
             return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
         return {}
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        cors = self._cors_headers()
+        if cors:
+            for k, v in cors.items():
+                self.send_header(k, v)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            self.send_header("Access-Control-Max-Age", "600")
+        self.end_headers()
 
     def _send_json(self, payload: dict[str, Any], status: int = 200, req_id: str | None = None) -> None:
         body = json.dumps(payload).encode("utf-8")
@@ -1023,9 +1037,8 @@ if __name__ == "__main__":
     enforce_launch_guards()
     cfg_path = Path("configs/serving/serving.json")
     cfg = json.loads(cfg_path.read_text()) if cfg_path.is_file() else {}
-    srv = create_server(
-        host=cfg.get("host", "127.0.0.1"),
-        port=int(cfg.get("port", 8090)),
-    )
+    host = os.environ.get("CHAINGUARD_HOST") or os.environ.get("HOST") or cfg.get("host", "127.0.0.1")
+    port = int(os.environ.get("PORT") or os.environ.get("CHAINGUARD_PORT") or cfg.get("port", 8090))
+    srv = create_server(host=host, port=port)
     print(f"[chainguard-trace-api] Listening on {srv.server_address}")
     srv.serve_forever()

@@ -9,7 +9,7 @@
 | **Isotonic Regression** | **`0.0183`** | `0.0257` | Validation `35..39` | Comparison calibrator |
 
 ## 6.2 Selective Abstention & Risk-Coverage (`H4` / `E8`)
-Abstention (`insufficient_evidence`) is a first-class decision triggered by confidence band (`0.25 < p < 0.65`), OOD feature distance, missing features, or unreliable/shifted period:
+The policy returns `insufficient_evidence` whenever a prediction falls inside the uncertainty band (`0.25 < p < 0.65`), shows high OOD feature distance, lacks required features, or lands in an unreliable or shifted period:
 
 | Operating Regime | Coverage | Selective Risk (95% Bootstrap CI) | Always-Predict Risk (95% CI) | Protocol Verdict |
 |---|---|---|---|---|

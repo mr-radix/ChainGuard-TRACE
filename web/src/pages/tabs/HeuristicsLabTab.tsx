@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
+import { apiUrl } from "../../lib/api";
 
 interface DetectorResult {
   detector_name: string;
@@ -60,7 +61,7 @@ export function HeuristicsLabTab() {
       const parsed = JSON.parse(graphJson);
       setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
       setSourceNode(String(parsed.source_node ?? ""));
-      const res = await fetch("/v1/public/heuristics", {
+      const res = await fetch(apiUrl("/v1/public/heuristics"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...parsed, taint_policy: policy }),

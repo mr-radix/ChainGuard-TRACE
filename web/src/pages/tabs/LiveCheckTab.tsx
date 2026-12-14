@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
+import { apiUrl } from "../../lib/api";
 
 interface LiveStatus {
   provider: { configured: boolean; provider_host?: string; circuit_open?: boolean };
@@ -77,7 +78,7 @@ export function LiveCheckTab() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch("/v1/public/live/status")
+    fetch(apiUrl("/v1/public/live/status"))
       .then((r) => r.json())
       .then((d) => setStatus(d as LiveStatus))
       .catch(() => setStatus(null));
@@ -108,7 +109,7 @@ export function LiveCheckTab() {
     setError(null);
     setResult(null);
     try {
-      const res = await fetch("/v1/public/live/check", {
+      const res = await fetch(apiUrl("/v1/public/live/check"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blockchain: chain, subject_type: subjectType, subject_id: subjectId.trim() }),

@@ -34,7 +34,6 @@ This runs the experiment pipeline scripts (`run_e0_data_audit.py` through `run_p
 ```bash
 python3 scripts/generate_web_claims.py
 python3 scripts/generate_docs_portal.py
-python3 scripts/generate_book.py
 python3 scripts/generate_paper.py
 pytest tests/contract/test_web_copy_and_claims.py tests/contract/test_docs_truth.py -q
 ```
