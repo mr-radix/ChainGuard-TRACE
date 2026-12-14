@@ -95,13 +95,21 @@ export function GraphUploadTab() {
               raw_score: Number(raw.toFixed(4)),
             };
           });
+          const edges = Array.isArray(parsed.edges) ? parsed.edges : [];
           setDemoNotice("Backend GraphSAGE artifact is not loaded on this host (graphsage_not_loaded). Showing synthetic demo preview.");
           setResult({
             model_id: "synthetic_demo_graphsage_2layer",
             version: "demo-fixture",
             role: "Lower-performing comparison model (H1 negative)",
             edge_direction: "bidirectional",
-            banner: "Synthetic demo preview — GraphSAGE comparison model (Elliptic AP 0.4235 vs XGBoost AP 0.6744).",
+            label: "Synthetic demo preview — GraphSAGE comparison model (Elliptic AP 0.4235 vs XGBoost AP 0.6744).",
+            graph_checks: {
+              node_count: nodes.length,
+              edge_count: edges.length,
+              mean_degree: nodes.length > 0 ? Number(((edges.length * 2) / nodes.length).toFixed(2)) : 0,
+              mean_feature_z: 0.42,
+              graph_ood_triggered: false,
+            },
             nodes: demoNodes,
           });
         } else {
