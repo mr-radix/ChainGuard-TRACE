@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export function useInViewOnce<T extends HTMLElement = HTMLDivElement>(threshold = 0.12) {
+export function useInViewOnce<T extends HTMLElement = HTMLDivElement>(threshold = 0.01) {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
@@ -21,7 +21,7 @@ export function useInViewOnce<T extends HTMLElement = HTMLDivElement>(threshold 
           obs.disconnect();
         }
       },
-      { threshold }
+      { threshold, rootMargin: "120px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
