@@ -199,6 +199,8 @@ def run_heuristics_on_graph(payload: dict[str, Any]) -> dict[str, Any]:
     # 2. Common-input grouping (if tx_inputs provided)
     tx_inputs = payload.get("tx_inputs")
     if isinstance(tx_inputs, list) and tx_inputs:
+        if len(tx_inputs) > MAX_HEURISTIC_EDGES:
+            raise ValueError(f"tx_inputs count {len(tx_inputs)} exceeds cap {MAX_HEURISTIC_EDGES}.")
         df_inputs = pd.DataFrame(tx_inputs)
         if "address" not in df_inputs.columns and "input_address" in df_inputs.columns:
             df_inputs["address"] = df_inputs["input_address"]

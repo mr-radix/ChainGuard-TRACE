@@ -10,8 +10,9 @@ services:
       - CHAINGUARD_ESPLORA_URL=${CHAINGUARD_ESPLORA_URL:-}
       - CHAINGUARD_TRACE_API_TOKEN=${CHAINGUARD_TRACE_API_TOKEN:-}
       - CHAINGUARD_CORS_ORIGINS=${CHAINGUARD_CORS_ORIGINS:-http://localhost:5173,http://localhost:8090}
-    ports:
-      - "8090:8090"
+      - CHAINGUARD_TRUST_PRIVATE_PROXIES=1
+    expose:
+      - "8090"
     volumes:
       - ./artifacts:/app/artifacts
     restart: unless-stopped

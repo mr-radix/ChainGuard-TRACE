@@ -10,6 +10,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,9 +35,17 @@ class ProviderConfig:
     timeout_seconds: float = 5.0
     max_response_bytes: int = 512_000
     cache_ttl_seconds: float = 60.0
+    max_cache_entries: int = 256
     circuit_failure_threshold: int = 3
     circuit_reset_seconds: float = 30.0
     allow_private_hosts: bool = False  # Only True in local unit/mock tests
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject HTTP redirects so upstream 3xx responses cannot bypass the SSRF guard."""
+
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+        raise PermissionError("SSRF guard: HTTP redirects are disallowed for provider requests.")
 
 
 class EsploraProvider:
@@ -51,7 +60,8 @@ class EsploraProvider:
         self.config = config
         self.base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
         self._allowed_netloc = parsed.netloc
-        self._cache: dict[str, tuple[float, Any]] = {}
+        self._cache: OrderedDict[str, tuple[float, Any]] = OrderedDict()
+        self._opener = urllib.request.build_opener(_NoRedirectHandler)
         self._failures = 0
         self._circuit_open_until = 0.0
 
@@ -80,8 +90,11 @@ class EsploraProvider:
             raise RuntimeError("Provider circuit breaker is open; try again later.")
 
         cached = self._cache.get(path)
-        if cached and (now - cached[0]) < self.config.cache_ttl_seconds:
-            return cached[1]
+        if cached is not None:
+            if (now - cached[0]) < self.config.cache_ttl_seconds:
+                self._cache.move_to_end(path)
+                return cached[1]
+            self._cache.pop(path, None)
 
         full_url = f"{self.base_url}{path}"
         parsed = urllib.parse.urlparse(full_url)
@@ -90,7 +103,7 @@ class EsploraProvider:
 
         req = urllib.request.Request(full_url, headers={"Accept": "application/json"}, method="GET")
         try:
-            with urllib.request.urlopen(req, timeout=self.config.timeout_seconds) as resp:
+            with self._opener.open(req, timeout=self.config.timeout_seconds) as resp:
                 raw = resp.read(self.config.max_response_bytes + 1)
                 if len(raw) > self.config.max_response_bytes:
                     raise ValueError("Provider response exceeded max_response_bytes cap.")
@@ -110,8 +123,17 @@ class EsploraProvider:
             raise RuntimeError(f"Provider fetch failed: {exc}") from exc
 
         self._failures = 0
+        self._evict_expired_cache(now)
         self._cache[path] = (now, data)
+        self._cache.move_to_end(path)
+        while len(self._cache) > max(1, self.config.max_cache_entries):
+            self._cache.popitem(last=False)
         return data
+
+    def _evict_expired_cache(self, now: float) -> None:
+        expired = [k for k, (ts, _) in self._cache.items() if (now - ts) >= self.config.cache_ttl_seconds]
+        for k in expired:
+            self._cache.pop(k, None)
 
     def fetch_transaction(self, txid: str, max_neighbor_txs: int = 10) -> dict[str, Any]:
         if not is_valid_btc_txid(txid):

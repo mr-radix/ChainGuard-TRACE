@@ -221,6 +221,13 @@ def handle_public_post(handler: Any, payload: dict[str, Any], req_id: str, allow
             handler._send_json({"status": "error", "error_code": "provider_not_configured", "message": "No Esplora provider configured.", "request_id": req_id}, status=503, req_id=req_id)
             return True
         subject_type = str(payload.get("subject_type", "address"))
+        if subject_type not in {"address", "transaction"}:
+            handler._send_json(
+                {"status": "error", "error_code": "invalid_subject_type", "message": "subject_type must be 'address' or 'transaction'.", "request_id": req_id},
+                status=422,
+                req_id=req_id,
+            )
+            return True
         subject_id = str(payload.get("subject_id", "")).strip()
         if subject_type == "address" and not validate_crypto_address(subject_id, "BTC"):
             handler._send_json({"status": "error", "error_code": "invalid_btc_address", "request_id": req_id}, status=422, req_id=req_id)

@@ -65,6 +65,8 @@ ROUTE_ALLOWLISTS: dict[str, frozenset[str]] = {
 
 NESTED_EDGE_KEYS = frozenset({"source", "target", "amount", "timestamp", "tx_id"})
 NESTED_NODE_KEYS = frozenset({"id", "features", "label"})
+NESTED_TX_INPUT_KEYS = frozenset({"tx_hash", "address", "input_address"})
+MAX_TX_INPUTS = 5000
 
 
 def _safe_key(k: str) -> str:
@@ -128,6 +130,15 @@ def validate_route_payload(path: str, payload: dict[str, Any]) -> str | None:
                     bad_e = sorted(set(e.keys()) - NESTED_EDGE_KEYS)
                     if bad_e:
                         return f"Unexpected edge[{idx}] fields: {[_safe_key(k) for k in bad_e[:3]]}"
+        tx_inputs = payload.get("tx_inputs")
+        if isinstance(tx_inputs, list):
+            if len(tx_inputs) > MAX_TX_INPUTS:
+                return f"tx_inputs count {len(tx_inputs)} exceeds maximum {MAX_TX_INPUTS}."
+            for idx, item in enumerate(tx_inputs):
+                if isinstance(item, dict):
+                    bad_t = sorted(set(item.keys()) - NESTED_TX_INPUT_KEYS)
+                    if bad_t:
+                        return f"Unexpected tx_inputs[{idx}] fields: {[_safe_key(k) for k in bad_t[:3]]}"
 
     if path == "/v1/public/score/graph":
         nodes = payload.get("nodes")
