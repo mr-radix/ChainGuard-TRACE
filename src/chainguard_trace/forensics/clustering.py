@@ -12,20 +12,37 @@ class UnionFind:
 
     def __init__(self) -> None:
         self.parent: dict[str, str] = {}
+        self.rank: dict[str, int] = {}
 
     def find(self, item: str) -> str:
         if item not in self.parent:
             self.parent[item] = item
+            self.rank[item] = 0
             return item
-        if self.parent[item] != item:
-            self.parent[item] = self.find(self.parent[item])
-        return self.parent[item]
+        root = item
+        while self.parent[root] != root:
+            root = self.parent[root]
+        curr = item
+        while curr != root:
+            nxt = self.parent[curr]
+            self.parent[curr] = root
+            curr = nxt
+        return root
 
     def union(self, item1: str, item2: str) -> None:
         root1 = self.find(item1)
         root2 = self.find(item2)
-        if root1 != root2:
+        if root1 == root2:
+            return
+        r1 = self.rank.get(root1, 0)
+        r2 = self.rank.get(root2, 0)
+        if r1 < r2:
+            self.parent[root1] = root2
+        elif r1 > r2:
             self.parent[root2] = root1
+        else:
+            self.parent[root2] = root1
+            self.rank[root1] = r1 + 1
 
     def get_clusters(self) -> dict[str, str]:
         return {item: self.find(item) for item in self.parent}

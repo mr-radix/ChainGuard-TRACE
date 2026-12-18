@@ -61,14 +61,16 @@ export function PaperPage() {
             <a href="/downloads/CITATION.cff" download="CITATION.cff" className="btn btn-sm">CITATION.cff</a>
             <a href="#sec-abstract" className="btn btn-sm">Abstract</a>
             <a href="#sec-intro" className="btn btn-sm">1. Intro</a>
-            <a href="#sec-protocol" className="btn btn-sm">2. Protocol</a>
-            <a href="#sec-datasets" className="btn btn-sm">3. Methods &amp; Data</a>
-            <a href="#sec-results" className="btn btn-sm">4. Results</a>
-            <a href="#sec-reliability" className="btn btn-sm">5. Reliability</a>
-            <a href="#sec-reporting" className="btn btn-sm">6. Reporting</a>
-            <a href="#sec-discussion" className="btn btn-sm">7. Discussion</a>
-            <a href="#sec-limitations" className="btn btn-sm">8. Limitations</a>
-            <a href="#sec-references" className="btn btn-sm">9. References</a>
+            <a href="#sec-related" className="btn btn-sm">2. Related Work</a>
+            <a href="#sec-protocol" className="btn btn-sm">3. Protocol</a>
+            <a href="#sec-datasets" className="btn btn-sm">4. Data</a>
+            <a href="#sec-results" className="btn btn-sm">5. Results</a>
+            <a href="#sec-reliability" className="btn btn-sm">6. Reliability</a>
+            <a href="#sec-reporting" className="btn btn-sm">7. Reporting</a>
+            <a href="#sec-discussion" className="btn btn-sm">8. Discussion</a>
+            <a href="#sec-conclusion" className="btn btn-sm">9. Conclusion</a>
+            <a href="#sec-limitations" className="btn btn-sm">10. Limitations</a>
+            <a href="#sec-references" className="btn btn-sm">11. References</a>
             <a href="#sec-appendices" className="btn btn-sm">Appendices A–C</a>
           </div>
           <div className="panel" style={{ borderLeft: "4px solid var(--warn)", marginTop: 10, fontSize: "0.86rem" }}>
@@ -99,6 +101,20 @@ export function PaperPage() {
         </p>
         <p className="muted" style={{ margin: 0 }}>
           Under strict chronological splits, we wanted to know whether static or temporal-gated GNNs still beat tuned tabular trees once unknown labels (<span className="mono">77.15%</span>) are excluded and scalers are fit only on training data, and whether calibration, abstention, drift monitors, and deterministic claim verification keep outputs honest when performance breaks down. Outputs are strictly <strong>investigative leads for human review</strong>, never findings of fact, identity attribution, or proof of crime.
+        </p>
+      </section>
+
+      {/* Related Work */}
+      <section id="sec-related" className="section">
+        <h2 className="section-title">Related Work</h2>
+        <p className="muted" style={{ margin: "0 0 10px" }}>
+          <strong>Cryptocurrency Benchmarks &amp; Leakage:</strong> Weber et al. (2019) introduced Elliptic (<span className="mono">203,769</span> transactions), Akcora et al. (2020) introduced BitcoinHeist, Elmougy &amp; Liu (2023) added actor features in Elliptic++, and Bellei et al. (2024) introduced Elliptic2 for subgraph detection. Safar et al. (2026) showed that Elliptic&apos;s local features include address-level aggregates from future block <span className="mono">575,059</span> and that splits share addresses.
+        </p>
+        <p className="muted" style={{ margin: "0 0 10px" }}>
+          <strong>Tabular Trees vs. Static &amp; Dynamic GNNs:</strong> XGBoost (Chen &amp; Guestrin, 2016) frequently outperforms deep models on tabular data with uninformative features and irregular boundaries (Grinsztajn et al., 2022). We benchmark GCN (Kipf &amp; Welling, 2017), GraphSAGE (Hamilton et al., 2017), GAT (Veličković et al., 2018), and temporal-gated hybrids (cf. EvolveGCN, Pareja et al., 2020) under strict rolling-origin splits.
+        </p>
+        <p className="muted" style={{ margin: 0 }}>
+          <strong>Calibration, Drift, Abstention &amp; Grounding:</strong> Post-hoc Platt scaling (1999), Isotonic regression (Zadrozny &amp; Elkan, 2002), and temperature scaling (Guo et al., 2017) reduce ECE; drift monitors (Gama et al., 2014) and selective classification (Geifman &amp; El-Yaniv, 2017) trade coverage for risk; and SHAP-style attribution (Lundberg &amp; Lee, 2017) plus deterministic <span className="mono">verify_report</span> anchor investigative narratives.
         </p>
       </section>
 
@@ -227,6 +243,18 @@ export function PaperPage() {
                 <td>Linear baseline</td>
               </tr>
               <tr>
+                <td>E3 GCN (2-layer incoming)</td>
+                <td className="mono">0.2883 ± 0.0297</td>
+                <td className="mono">0.3047</td>
+                <td>Static GNN baseline</td>
+              </tr>
+              <tr>
+                <td>E3 GAT (2-layer incoming)</td>
+                <td className="mono">0.2871 ± 0.0380</td>
+                <td className="mono">0.3276</td>
+                <td>Static GNN baseline</td>
+              </tr>
+              <tr>
                 <td>E3 GraphSAGE (2-layer both)</td>
                 <td className="mono">0.4235 ± 0.0365</td>
                 <td className="mono">0.4441 ± 0.0289</td>
@@ -236,13 +264,19 @@ export function PaperPage() {
                 <td>E6 Hybrid Gated (<span className="mono">hybrid_full</span>)</td>
                 <td className="mono">0.5248 ± 0.0533</td>
                 <td className="mono">0.5191 ± 0.0439</td>
-                <td>H2 not supported on <span className="mono">w1..w4</span></td>
+                <td>H2 not supported on <span className="mono">w1..w4</span> (static: <span className="mono">0.5246</span>)</td>
               </tr>
               <tr>
                 <td>E11 Heuristics (<span className="mono">fanout_ge_10</span>)</td>
                 <td className="mono">0.0569</td>
                 <td className="mono">0.0000</td>
                 <td>Precision <span className="mono">0.0000</span>, Recall <span className="mono">0.0000</span></td>
+              </tr>
+              <tr>
+                <td>E12 Elliptic++ TX XGBoost</td>
+                <td className="mono">0.6823 ± 0.0000</td>
+                <td className="mono">0.7139 ± 0.0000</td>
+                <td>182 features (private research, D-27)</td>
               </tr>
               <tr>
                 <td>E13 Elliptic++ Actor XGBoost</td>
@@ -331,10 +365,18 @@ export function PaperPage() {
       <section id="sec-discussion" className="section">
         <h2 className="section-title">Discussion</h2>
         <p className="muted" style={{ margin: "0 0 10px" }}>
-          On chronological Elliptic splits, tuned tabular XGBoost (<span className="mono">0.6744</span> AP) beat static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>) and temporal hybrid gating (<span className="mono">0.5248 ± 0.0533</span>), and every model collapsed after step 43 (<span className="mono">0.8870 → 0.0387</span>). Elliptic&apos;s 165 features already fold in local neighborhood statistics and block-575,059 address-level aggregates, which leaves 1-hop message passing with <span className="mono">77.15%</span> unlabeled nodes little new structural signal to exploit.
+          On chronological Elliptic splits, tuned tabular XGBoost (<span className="mono">0.6744</span> AP) beat static GraphSAGE (<span className="mono">0.4235 ± 0.0365</span>), GCN (<span className="mono">0.2883</span>), GAT (<span className="mono">0.2871</span>), and temporal hybrid gating (<span className="mono">0.5248 ± 0.0533</span>), and every model collapsed after step 43 (<span className="mono">0.8870 → 0.0387</span>). Elliptic&apos;s 165 features already fold in local neighborhood statistics and block-575,059 address-level aggregates, leaving 1-hop message passing with <span className="mono">77.15%</span> unlabeled nodes little new structural signal; removing temporal gating (<span className="mono">hybrid_static_no_temporal</span>, <span className="mono">0.5246</span>) matched <span className="mono">hybrid_full</span> and outperformed it on rolling windows <span className="mono">w3</span> and <span className="mono">w4</span>.
         </p>
         <p className="muted" style={{ margin: 0 }}>
-          Two alternative explanations remain open: deeper multi-hop UTXO graphs beyond Elliptic&apos;s 1-hop same-step edges could shift that ranking if reconstructed from raw blocks, and the step-43 collapse may stem from an unmeasured label-shift event rather than covariate drift. Point-in-time raw chain extraction without future aggregates is required before any live-scoring model can be evaluated.
+          Three failure modes stand out: <span className="mono">fanout_ge_10</span> scored <span className="mono">0.0000</span> precision/recall because high-fan-out batching occurs mostly in licit exchange payouts; feature-mean drift stayed silent before step 43 while Score PSI fired at step 43; and in E14 S2, <span className="mono">qwen3.5:4b</span> paraphrased feature indices into unverified prose (<span className="mono">1.0000</span> unsupported, <span className="mono">0.0000</span> survival under <span className="mono">verify_report</span>; <span className="mono">gemma3:4b</span> <span className="mono">0.8111</span> unsupported, <span className="mono">0.1889</span> survival). Point-in-time raw chain extraction without future aggregates is required before any live-scoring model can be evaluated.
+        </p>
+      </section>
+
+      {/* 5c. Conclusion */}
+      <section id="sec-conclusion" className="section">
+        <h2 className="section-title">Conclusion</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Under strict chronological splits on Elliptic, Elliptic++, and BitcoinHeist, tuned tabular XGBoost (<span className="mono">0.6744</span> AP) outperforms static and temporal-gated GNNs, while all tested models collapse after step 43 (<span className="mono">0.8870 → 0.0387</span>) with zero lead time from feature-mean drift and <span className="mono">0.0000</span> precision/recall from standalone degree heuristics. Validation-fitted Platt scaling (ECE <span className="mono">0.0479 → 0.0242</span>), selective abstention at <span className="mono">0.50</span> coverage (risk <span className="mono">0.0281 → 0.0073</span>), and deterministic <span className="mono">verify_report</span> gating (<span className="mono">1.0000 → 0.0000</span>) bound overconfidence and ungrounded LLM narratives.
         </p>
       </section>
 
@@ -416,7 +458,7 @@ export function PaperPage() {
               <h3 style={{ margin: "0 0 8px", fontSize: "1rem" }}>Appendix C: Primary Citations &amp; Author Notes</h3>
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.85rem", display: "grid", gap: 6 }}>
                 <li><strong>Verified in Repo Docs:</strong> <span className="mono">weber2019anti</span> (arXiv:1908.02591) and <span className="mono">safar2026opacity</span> (DFRWS USA 2026).</li>
-                <li><strong>External Cross-Check Queue:</strong> <span className="mono">elmougy2023demystifying</span>, <span className="mono">bellei2024elliptic2</span> (expand <span className="mono">and others</span> co-authors), <span className="mono">akcora2020bitcoinheist</span>, <span className="mono">hamilton2017inductive</span>, <span className="mono">chen2016xgboost</span>.</li>
+                <li><strong>Verified Bibliographic Records:</strong> All 17 entries in <span className="mono">refs.bib</span> (including <span className="mono">bellei2024elliptic2</span> full 9-author list, <span className="mono">kipf2017gcn</span>, <span className="mono">velickovic2018gat</span>, <span className="mono">pareja2020evolvegcn</span>, <span className="mono">grinsztajn2022tree</span>, <span className="mono">guo2017calibration</span>, <span className="mono">geifman2017selectivenet</span>, <span className="mono">gama2014survey</span>, <span className="mono">lundberg2017unified</span>) are tracked in <span className="mono">LITERATURE_TO_VERIFY.md</span>.</li>
                 <li><strong>Config Note:</strong> <span className="mono">tabular_baselines.json</span> lists <span className="mono">n_estimators: 100</span> while <span className="mono">baselines.py</span> runs <span className="mono">150</span> with early stopping.</li>
               </ul>
             </div>

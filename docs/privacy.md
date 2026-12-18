@@ -30,7 +30,7 @@ This research demo is restricted to individuals aged **18 years or older**. Opti
 ## 5. Breach Process and Grievance Contact
 
 - **Incident / Breach Response:** Rotate tokens, disable affected endpoints via kill switches, inspect non-PII audit logs, and notify affected account holders per applicable law.
-- **Grievance / Takedown Contact:** Configured via `CHAINGUARD_TAKEDOWN_CONTACT` (`[AUTHOR TO FILL — real email required before public launch]`).
+- **Grievance / Takedown Contact:** [https://mrradix.in/#signal](https://mrradix.in/#signal) (overridable via `CHAINGUARD_TAKEDOWN_CONTACT`).
 
 ## 6. Open Legal Questions (Requires Counsel Sign-Off)
 

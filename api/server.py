@@ -1,5 +1,7 @@
 """Secured, typed ChainGuard-TRACE REST API server (v1)."""
 
+import hashlib
+import ipaddress
 import json
 import os
 import time
@@ -495,7 +497,14 @@ class TraceServiceState:
         self.max_request_bytes = max_request_bytes
         self.rate_limit_per_minute = rate_limit_per_minute
         self.cases: dict[str, EvidenceObject] = {}
+        self.case_owners: dict[str, str] = {}
         self.rate_buckets: dict[str, list[float]] = defaultdict(list)
+        self.trusted_proxies: set[str] = {
+            p.strip()
+            for p in os.environ.get("CHAINGUARD_TRUSTED_PROXIES", "127.0.0.1,::1").split(",")
+            if p.strip()
+        }
+        self.trust_private_proxies: bool = os.environ.get("CHAINGUARD_TRUST_PRIVATE_PROXIES", "0") == "1"
         self.provider: EsploraProvider | None = provider if provider is not None else EsploraProvider.from_env()
         self.public_lists = PublicSourceRegistry()
         self.store = TraceStore(db_path or os.environ.get("CHAINGUARD_DB_PATH", ":memory:"))
@@ -524,6 +533,18 @@ class TraceServiceState:
             return None
         token = auth_header.removeprefix("Bearer ").strip()
         return self.store.get_session_user(token)
+
+    def principal_id(self, auth_header: str | None) -> str | None:
+        if not auth_header or not auth_header.startswith("Bearer "):
+            return None
+        token = auth_header.removeprefix("Bearer ").strip()
+        user = self.store.get_session_user(token)
+        if user is not None:
+            return f"user:{user['id']}"
+        if self.authenticate(auth_header) is not None:
+            digest = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+            return f"token:{digest}"
+        return None
 
     def check_rate_limit(self, client_ip: str) -> bool:
         now = time.time()
@@ -576,6 +597,46 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
+
+    def _client_ip(self) -> str:
+        peer_ip = self.client_address[0]
+        is_trusted = peer_ip in self.state.trusted_proxies
+        if not is_trusted and self.state.trust_private_proxies:
+            try:
+                is_trusted = ipaddress.ip_address(peer_ip).is_private
+            except ValueError:
+                is_trusted = False
+        if is_trusted:
+            xff = self.headers.get("X-Forwarded-For", "")
+            if xff:
+                candidate = xff.split(",")[0].strip()
+                try:
+                    ipaddress.ip_address(candidate)
+                    return candidate
+                except ValueError:
+                    pass
+            xri = self.headers.get("X-Real-IP", "").strip()
+            if xri:
+                try:
+                    ipaddress.ip_address(xri)
+                    return xri
+                except ValueError:
+                    pass
+        return peer_ip
+
+    def _can_access_case(self, case_id: str, role: str, req_id: str, read_only: bool = False) -> bool:
+        owner = self.state.case_owners.get(case_id)
+        if owner is None or role == "admin" or (read_only and role == "viewer"):
+            return True
+        principal = self.state.principal_id(self.headers.get("Authorization"))
+        if principal is not None and principal == owner:
+            return True
+        self._send_json(
+            {"status": "error", "error_code": "forbidden", "message": "Case belongs to another principal", "request_id": req_id},
+            status=403,
+            req_id=req_id,
+        )
+        return False
 
     def _require_role(self, allowed_roles: set[str], req_id: str) -> str | None:
         role = self.state.authenticate(self.headers.get("Authorization"))
@@ -654,7 +715,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if not self.state.check_rate_limit(self.client_address[0]):
+        if not self.state.check_rate_limit(self._client_ip()):
             self._send_json({"status": "error", "error_code": "rate_limited", "request_id": req_id}, status=429, req_id=req_id)
             return
 
@@ -776,6 +837,9 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             if ev is None:
                 self._send_json({"status": "error", "error_code": "not_found", "request_id": req_id}, status=404, req_id=req_id)
                 return
+            role = self.state.authenticate(self.headers.get("Authorization")) or ""
+            if not self._can_access_case(case_id, role, req_id, read_only=True):
+                return
             self._send_json({"evidence": ev.to_dict()}, status=200, req_id=req_id)
             return
 
@@ -783,7 +847,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         req_id = str(uuid.uuid4())
-        if not self.state.check_rate_limit(self.client_address[0]):
+        if not self.state.check_rate_limit(self._client_ip()):
             self._send_json({"status": "error", "error_code": "rate_limited", "request_id": req_id}, status=429, req_id=req_id)
             return
 
@@ -887,6 +951,9 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                 return
 
             case_id = str(payload.get("case_id") or f"case-{req_id[:8]}")
+            role = self.state.authenticate(self.headers.get("Authorization")) or ""
+            if case_id in self.state.cases and not self._can_access_case(case_id, role, req_id):
+                return
             if self.state.runtime is not None:
                 ev = self.state.runtime.score_subject(
                     case_id=case_id,
@@ -916,6 +983,9 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                     limitations=["no_validated_serving_artifact_loaded"],
                 )
             self.state.cases[case_id] = ev
+            principal = self.state.principal_id(self.headers.get("Authorization"))
+            if principal is not None and case_id not in self.state.case_owners:
+                self.state.case_owners[case_id] = principal
             self._send_json({"evidence": ev.to_dict()}, status=200, req_id=req_id)
             return
 
@@ -944,6 +1014,13 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                 self._send_json({"status": "error", "error_code": "provider_not_configured", "message": "No Esplora provider configured.", "request_id": req_id}, status=503, req_id=req_id)
                 return
             subject_type = str(payload.get("subject_type", "address"))
+            if subject_type not in {"address", "transaction"}:
+                self._send_json(
+                    {"status": "error", "error_code": "invalid_subject_type", "message": "subject_type must be 'address' or 'transaction'.", "request_id": req_id},
+                    status=422,
+                    req_id=req_id,
+                )
+                return
             subject_id = str(payload.get("subject_id", "")).strip()
             if subject_type == "address" and not validate_crypto_address(subject_id, "BTC"):
                 self._send_json({"status": "error", "error_code": "invalid_btc_address", "request_id": req_id}, status=422, req_id=req_id)
@@ -1015,6 +1092,9 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
             ev_obj = self.state.cases.get(case_id)
             if ev_obj is None:
                 self._send_json({"status": "error", "error_code": "not_found", "request_id": req_id}, status=404, req_id=req_id)
+                return
+            role = self.state.authenticate(self.headers.get("Authorization")) or ""
+            if not self._can_access_case(case_id, role, req_id, read_only=True):
                 return
             report = generate_grounded_report(ev_obj, apply_verifier=True)
             self._send_json({"report": report}, status=200, req_id=req_id)

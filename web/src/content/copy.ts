@@ -191,7 +191,7 @@ export const SITE_COPY = {
     privacySummary:
       "DRAFT (aligned with DPDP Act 2023 / Rules 2025; core obligations effective 13 May 2027, subject to Gazette verification): 18+ only. Inputs are processed ephemerally by default and never logged, stored without explicit opt-in, or used to train/tune/calibrate models. Live results have no public share links.",
     takedownContact:
-      "Takedown & misuse contact: research-takedown@chainguard-trace.example (placeholder: confirm monitored address in the Release Checklist).",
+      "Contact, takedown & misuse reports: https://mrradix.in/#signal",
   },
 };
 

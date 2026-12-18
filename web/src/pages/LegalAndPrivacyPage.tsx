@@ -15,16 +15,6 @@ export function LegalAndPrivacyPage({
   useEffect(() => {
     setSec(initialSection);
   }, [initialSection]);
-  const [takedownId, setTakedownId] = useState("");
-  const [takedownReason, setTakedownReason] = useState("");
-  const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
-
-  function handleTakedownPreview() {
-    if (!takedownId.trim() || !takedownReason.trim()) return;
-    setSubmittedNotice(
-      `Draft takedown request prepared locally for identifier "${takedownId.trim()}". Please send this request to the monitored takedown contact once finalized in the Release Checklist.`
-    );
-  }
 
   return (
     <div className="tab-panel-enter" style={{ maxWidth: 920, margin: "0 auto" }}>
@@ -197,29 +187,18 @@ export function LegalAndPrivacyPage({
           <div className="card" style={{ display: "grid", gap: 12 }}>
             <h2 className="section-title">Takedown &amp; Misuse Reporting</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Live results are ephemeral and not publicly shareable by link. If you believe a result or imported public-list entry about a Bitcoin identifier you control is inaccurate or harmful, you can prepare a takedown/review request below.
+              Live results are ephemeral and not publicly shareable by link. If you believe a result or imported public-list entry about a Bitcoin identifier you control is inaccurate or harmful, submit your request via the contact form.
             </p>
-            <p className="muted mono" style={{ margin: 0, fontSize: "0.82rem" }}>{SITE_COPY.legal.takedownContact}</p>
-            <input
-              type="text"
-              placeholder="Bitcoin address or txid"
-              value={takedownId}
-              onChange={(e) => setTakedownId(e.target.value)}
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid var(--glass-border)", background: "var(--glass-alt)", color: "var(--fg)" }}
-            />
-            <textarea
-              rows={4}
-              placeholder="Reason for review / takedown or misuse report (do not include sensitive personal data)"
-              value={takedownReason}
-              onChange={(e) => setTakedownReason(e.target.value)}
-              style={{ padding: "8px 10px", borderRadius: 6, border: "1px solid var(--glass-border)", background: "var(--glass-alt)", color: "var(--fg)" }}
-            />
             <div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={handleTakedownPreview}>
-                Prepare Takedown Notice
-              </button>
+              <a
+                href="https://mrradix.in/#signal"
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-primary btn-sm"
+              >
+                Open Contact Form (mrradix.in/#signal)
+              </a>
             </div>
-            {submittedNotice && <div className="banner banner-info">{submittedNotice}</div>}
           </div>
         </section>
       )}

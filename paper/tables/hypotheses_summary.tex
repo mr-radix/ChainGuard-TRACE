@@ -1,0 +1,12 @@
+\begin{tabular}{lllc}
+\toprule
+ID & Pre-Registered Hypothesis & Measured Result (Manifest-Backed) & Verdict \\
+\midrule
+H1 & Static GNNs outperform tabular baselines & GraphSAGE AP 0.4235 $\pm$ 0.0365 $<$ XGBoost 0.6744 & Refuted \\
+H2 & Temporal hybrid beats static on rolling splits & Beats \texttt{static\_no\_temporal} on 0/4 windows & Not Supported \\
+H3 & Feature-mean drift alerts before step-43 collapse & \texttt{first\_alert\_step=None} (0-step lead) & Negative \\
+H4 & Abstention lowers selective risk below always-predict & 0.50 cov: 0.0073 vs.\ 0.0281 (0.9874 cov overlaps) & Partial \\
+H5 & Local perturbations beat random \& global deletion & XGBoost +0.8030 / +0.0988; RF +0.5130 / $-$0.0184 & Partial \\
+H6 & Verifier cuts unsupported LLM claims to 0 & S1 1.0000, S2 0.9056 $\to$ S3 0.0000 ($n=30$) & Supported \\
+\bottomrule
+\end{tabular}
