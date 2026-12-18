@@ -46,12 +46,12 @@ Generated via `/research` primary-source audit against `experiments/phase*/manif
 ## 3. Primary Citations Verification (`paper/refs.bib` & `docs/paper/LITERATURE_TO_VERIFY.md`)
 
 - **Verified against local repo docs:** `weber2019anti` (`arXiv:1908.02591`, `docs/LIVE_MODEL_FEASIBILITY.md:13`), `safar2026opacity` (DFRWS USA 2026, `docs/LIVE_MODEL_FEASIBILITY.md:20`, `PROTOCOL.md:82`, `docs/DECISIONS.md:160`).
-- **Tracked in `LITERATURE_TO_VERIFY.md` (arXiv IDs/venues present in `refs.bib`, awaiting external cross-check before submission):** `elmougy2023demystifying` (`arXiv:2306.06108`), `bellei2024elliptic2` (`arXiv:2404.19109`; note `and others` truncation), `akcora2020bitcoinheist` (`arXiv:1906.07852`), `hamilton2017inductive` (`arXiv:1706.02216`), `chen2016xgboost` (`arXiv:1603.02754`).
+- **Verified against primary bibliographic records (`LITERATURE_TO_VERIFY.md`):** `elmougy2023demystifying` (`arXiv:2306.06108`), `bellei2024elliptic2` (`arXiv:2404.19109`, full 9-author list expanded), `akcora2020bitcoinheist` (`arXiv:1906.07852`), `hamilton2017inductive` (`arXiv:1706.02216`), `chen2016xgboost` (`arXiv:1603.02754`), `kipf2017gcn` (`arXiv:1609.02907`), `velickovic2018gat` (`arXiv:1710.10903`), `pareja2020evolvegcn` (`arXiv:1902.10191`), `grinsztajn2022tree` (NeurIPS 2022), `platt1999probabilistic` (MIT Press 1999), `zadrozny2002transforming` (KDD 2002), `guo2017calibration` (ICML 2017), `geifman2017selectivenet` (NeurIPS 2017), `gama2014survey` (ACM CSUR 2014), and `lundberg2017unified` (NeurIPS 2017).
 
 ---
 
 ## 4. Discrepancies Found & Resolved
 
-1. **Resolved in `scripts/generate_paper.py`:** Updated `paper/main.md` `H6`/`E14` summary and `paper/main.tex` Figure 5 caption to accurately reflect the `2` real local LLM families (`gemma3:4b`, `qwen3.5:4b`) on `n=30` real Elliptic `txId`s per `experiments/phase6_reporting/manifest.json`.
-2. **Resolved in `scripts/generate_paper.py`:** Fixed `` (`Decision D-27`) `` Markdown backticks in `paper/main.tex` to `\texttt{Decision D-27}`.
-3. **Documented for Author Review:** `configs/models/tabular_baselines.json` lists `n_estimators: 100` while `baselines.py` uses `150` with early stopping; `bellei2024elliptic2` co-authors should be expanded before camera-ready submission; manifest commits (`f1d70fa`..`ce5c78b`) predate head doc commits (`dirty=false`).
+1. **Resolved:** Updated `paper/main.md` `H6`/`E14` summary and `paper/main.tex` Figure 5 caption to accurately reflect the `2` real local LLM families (`gemma3:4b`, `qwen3.5:4b`) on `n=30` real Elliptic `txId`s per `experiments/phase6_reporting/manifest.json`.
+2. **Resolved:** Expanded `bellei2024elliptic2` co-authors in `paper/refs.bib` and added verified comparative citations across GNNs, tabular deep learning, calibration, abstention, concept drift, and attribution.
+3. **Documented for Author Review:** `configs/models/tabular_baselines.json` lists `n_estimators: 100` while `baselines.py` uses `150` with early stopping; manifest commits (`f1d70fa`..`ce5c78b`) predate head doc commits (`dirty=false`).
