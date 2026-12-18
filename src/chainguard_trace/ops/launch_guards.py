@@ -22,9 +22,11 @@ def evaluate_launch_guards(env: dict[str, str] | None = None, repo_root: Path | 
     root = repo_root if repo_root is not None else Path(".")
     checks: list[dict[str, str]] = []
 
-    # LG-01: Takedown / grievance email must be configured and non-reserved
-    email = cfg.get("CHAINGUARD_TAKEDOWN_EMAIL", "").strip().lower()
-    if not email or "@" not in email or any(email.endswith(d) or f"@{d}" in email for d in RESERVED_DOMAINS):
+    # LG-01: Takedown / grievance contact (email or https URL) must be configured and non-reserved
+    contact = (cfg.get("CHAINGUARD_TAKEDOWN_EMAIL") or cfg.get("CHAINGUARD_TAKEDOWN_CONTACT") or "").strip().lower()
+    is_valid_url = contact.startswith("https://") and not any(d in contact for d in RESERVED_DOMAINS)
+    is_valid_email = "@" in contact and not any(contact.endswith(d) or f"@{d}" in contact for d in RESERVED_DOMAINS)
+    if not contact or not (is_valid_url or is_valid_email):
         checks.append({"id": "LG-01", "name": "Takedown Contact", "status": "FAIL", "detail": "Missing or reserved/example domain"})
     else:
         checks.append({"id": "LG-01", "name": "Takedown Contact", "status": "PASS", "detail": "Configured non-reserved domain"})

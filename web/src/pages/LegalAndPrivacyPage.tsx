@@ -22,7 +22,7 @@ export function LegalAndPrivacyPage({
   function handleTakedownPreview() {
     if (!takedownId.trim() || !takedownReason.trim()) return;
     setSubmittedNotice(
-      `Draft takedown request prepared locally for identifier "${takedownId.trim()}". Please send this request to the monitored takedown contact once finalized in the Release Checklist.`
+      `Draft takedown request prepared locally for identifier "${takedownId.trim()}". Submit this request via https://mrradix.in/#signal.`
     );
   }
 
@@ -199,7 +199,12 @@ export function LegalAndPrivacyPage({
             <p className="muted" style={{ margin: 0 }}>
               Live results are ephemeral and not publicly shareable by link. If you believe a result or imported public-list entry about a Bitcoin identifier you control is inaccurate or harmful, you can prepare a takedown/review request below.
             </p>
-            <p className="muted mono" style={{ margin: 0, fontSize: "0.82rem" }}>{SITE_COPY.legal.takedownContact}</p>
+            <p className="muted mono" style={{ margin: 0, fontSize: "0.82rem" }}>
+              {SITE_COPY.legal.takedownContact} ·{" "}
+              <a href="https://mrradix.in/#signal" target="_blank" rel="noreferrer" style={{ color: "var(--accent-strong)" }}>
+                Open Contact
+              </a>
+            </p>
             <input
               type="text"
               placeholder="Bitcoin address or txid"

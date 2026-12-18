@@ -22,5 +22,5 @@ ChainGuard-TRACE is a free, non-commercial research demo for studying temporal e
 
 Any party who believes an identifier, public-list entry, or demo output causes harm or contains an error may request review or takedown via:
 
-- **Contact:** Configured via `CHAINGUARD_TAKEDOWN_CONTACT` (`[AUTHOR TO FILL — real email required before public launch]`)
+- **Contact:** [https://mrradix.in/#signal](https://mrradix.in/#signal) (overridable via `CHAINGUARD_TAKEDOWN_CONTACT`)
 - **Expected Response Time:** Within 7 days (best-effort, non-commercial research project)

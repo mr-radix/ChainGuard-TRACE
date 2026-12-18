@@ -4,7 +4,7 @@
 
 ## Reporting a Vulnerability
 
-- **Private Contact:** `[AUTHOR TO FILL — private security email required before public launch]`
+- **Private Contact:** [https://mrradix.in/#signal](https://mrradix.in/#signal)
 - **Expected Response Time:** Within 5 business days (best-effort, non-commercial research project)
 
 Please do **not** open a public GitHub issue for security vulnerabilities. Include steps to reproduce and affected versions.

@@ -211,6 +211,7 @@ node --test web/tests/northline.test.ts
 - **Claims Register:** [docs/CLAIMS.md](docs/CLAIMS.md)
 - **Decisions Log:** [docs/DECISIONS.md](docs/DECISIONS.md)
 - **Dataset Manifest:** [docs/data/MANIFEST.md](docs/data/MANIFEST.md)
+- **Contact (Security, Takedown & Inquiries):** [https://mrradix.in/#signal](https://mrradix.in/#signal)
 
 ---
 
