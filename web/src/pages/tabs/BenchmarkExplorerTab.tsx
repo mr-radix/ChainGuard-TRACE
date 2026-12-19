@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { AttributionBanner } from "../../components/AttributionBanner";
 import { EvidenceView } from "../../components/EvidenceView";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
-import { apiUrl } from "../../lib/api";
+import { apiUrl, fetchWithRetry, formatApiError } from "../../lib/api";
 import type { EvidenceObject } from "../../types/evidence";
 
 interface BrowseItem {
@@ -184,6 +184,167 @@ const BENCHMARK_DEMO_SAMPLES: {
       ],
     },
   },
+  {
+    tx_id: "syn-tx-4301",
+    time_step: 43,
+    label: "Step 43 · Post-Shift Drift",
+    evidence: {
+      case_id: "demo-syn-4301",
+      subject_type: "transaction",
+      subject_id: "syn-tx-4301",
+      versions: { schema_version: "1.0.0", code_version: "0.1.0-trace", split_id: "fixed_chronological" },
+      decision: { status: "unreliable_period", calibrated_risk: 0.742 },
+      components: [
+        {
+          component_type: "tabular",
+          model_id: "synthetic_demo_xgb_platt",
+          version: "demo-sample",
+          evaluation_state: "evaluated",
+          calibrated_score: 0.742,
+          calibration_status: "fitted",
+          data_source: "synthetic_demo_sample",
+        },
+      ],
+      evidence_records: [
+        {
+          evidence_id: "ev-1",
+          evidence_type: "feature",
+          description: "Score PSI crossed 0.25 regime-shift threshold at step 43 (synthetic benchmark sample)",
+          value: 0.312,
+          direction: "increases_risk",
+          magnitude: 0.312,
+          explainer: "score_psi_drift_gate",
+          source_pointers: ["synthetic:bench-4301:score_psi"],
+        },
+      ],
+      heuristic_hits: [],
+      data_quality: { missing_fraction: 0.0, period_reliability: "drifted", note: "Post-shift regime (steps 43–49); predictions gated as unreliable_period." },
+      limitations: ["synthetic_example_only", "elliptic_raw_index_withheld", "post_shift_regime"],
+      non_claims: NON_CLAIMS,
+      review: { state: "pending", reviewer_role: null, timestamp: null },
+    },
+    subgraph: {
+      center_tx_id: "syn-tx-4301",
+      time_step: 43,
+      capped: false,
+      nodes: [{ id: "syn-tx-4301" }, { id: "syn-in-501" }, { id: "syn-in-502" }, { id: "syn-out-503" }, { id: "syn-out-504" }],
+      edges: [
+        { source: "syn-in-501", target: "syn-tx-4301" },
+        { source: "syn-in-502", target: "syn-tx-4301" },
+        { source: "syn-tx-4301", target: "syn-out-503" },
+        { source: "syn-tx-4301", target: "syn-out-504" },
+      ],
+    },
+  },
+  {
+    tx_id: "syn-tx-4502",
+    time_step: 45,
+    label: "Step 45 · Missing Features",
+    evidence: {
+      case_id: "demo-syn-4502",
+      subject_type: "transaction",
+      subject_id: "syn-tx-4502",
+      versions: { schema_version: "1.0.0", code_version: "0.1.0-trace", split_id: "fixed_chronological" },
+      decision: { status: "insufficient_evidence", calibrated_risk: 0.388 },
+      components: [
+        {
+          component_type: "tabular",
+          model_id: "synthetic_demo_xgb_platt",
+          version: "demo-sample",
+          evaluation_state: "evaluated",
+          calibrated_score: 0.388,
+          calibration_status: "fitted",
+          data_source: "synthetic_demo_sample",
+        },
+      ],
+      evidence_records: [
+        {
+          evidence_id: "ev-1",
+          evidence_type: "feature",
+          description: "42% of local features missing; abstention triggered (synthetic benchmark sample)",
+          value: 0.42,
+          direction: "neutral",
+          magnitude: 0.42,
+          explainer: "missingness_gate",
+          source_pointers: ["synthetic:bench-4502:missing_fraction"],
+        },
+      ],
+      heuristic_hits: [],
+      data_quality: { missing_fraction: 0.42, period_reliability: "drifted", note: "High feature missingness + post-shift regime." },
+      limitations: ["synthetic_example_only", "elliptic_raw_index_withheld", "high_missingness"],
+      non_claims: NON_CLAIMS,
+      review: { state: "pending", reviewer_role: null, timestamp: null },
+    },
+    subgraph: {
+      center_tx_id: "syn-tx-4502",
+      time_step: 45,
+      capped: false,
+      nodes: [{ id: "syn-tx-4502" }, { id: "syn-in-601" }, { id: "syn-out-602" }],
+      edges: [
+        { source: "syn-in-601", target: "syn-tx-4502" },
+        { source: "syn-tx-4502", target: "syn-out-602" },
+      ],
+    },
+  },
+  {
+    tx_id: "syn-tx-4801",
+    time_step: 48,
+    label: "Step 48 · Late Window + Peel",
+    evidence: {
+      case_id: "demo-syn-4801",
+      subject_type: "transaction",
+      subject_id: "syn-tx-4801",
+      versions: { schema_version: "1.0.0", code_version: "0.1.0-trace", split_id: "fixed_chronological" },
+      decision: { status: "unreliable_period", calibrated_risk: 0.891 },
+      components: [
+        {
+          component_type: "tabular",
+          model_id: "synthetic_demo_xgb_platt",
+          version: "demo-sample",
+          evaluation_state: "evaluated",
+          calibrated_score: 0.891,
+          calibration_status: "fitted",
+          data_source: "synthetic_demo_sample",
+        },
+      ],
+      evidence_records: [
+        {
+          evidence_id: "ev-1",
+          evidence_type: "feature",
+          description: "Local_feature_89 attribution in late step 48 (synthetic benchmark sample)",
+          value: 0.341,
+          direction: "increases_risk",
+          magnitude: 0.341,
+          explainer: "local_perturbation",
+          source_pointers: ["synthetic:bench-4801:Local_feature_89"],
+        },
+      ],
+      heuristic_hits: [
+        {
+          detector_name: "peel_chain",
+          parameters: { min_hops: 3 },
+          matched_structure: "syn-tx-4801 -> syn-out-701 -> syn-out-702",
+          confidence_qualifier: "pattern_only",
+          validation_status: "unvalidated",
+        },
+      ],
+      data_quality: { missing_fraction: 0.0, period_reliability: "drifted", note: "Late test window (step 48); treat as unreliable_period." },
+      limitations: ["synthetic_example_only", "elliptic_raw_index_withheld", "post_shift_regime"],
+      non_claims: NON_CLAIMS,
+      review: { state: "pending", reviewer_role: null, timestamp: null },
+    },
+    subgraph: {
+      center_tx_id: "syn-tx-4801",
+      time_step: 48,
+      capped: false,
+      nodes: [{ id: "syn-tx-4801" }, { id: "syn-in-700" }, { id: "syn-out-701" }, { id: "syn-out-702" }],
+      edges: [
+        { source: "syn-in-700", target: "syn-tx-4801" },
+        { source: "syn-tx-4801", target: "syn-out-701" },
+        { source: "syn-out-701", target: "syn-out-702" },
+      ],
+    },
+  },
 ];
 
 export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }) {
@@ -215,7 +376,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
       .catch((err) => {
         if (active) {
           setItems([]);
-          setError(`Could not load benchmark index: ${String(err)}`);
+          setError(formatApiError(err, "Benchmark index load"));
         }
       });
     return () => {
@@ -240,7 +401,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
     }
 
     try {
-      const res = await fetch(apiUrl("/v1/public/score"), {
+      const res = await fetchWithRetry("/v1/public/score", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blockchain: "BTC", subject_type: "transaction", subject_id: trimmed }),
@@ -260,7 +421,7 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
         setSubgraph(null);
       }
     } catch (err) {
-      setError(String(err));
+      setError(formatApiError(err, "Transaction scoring"));
     } finally {
       setLoading(false);
     }
@@ -351,14 +512,38 @@ export function BenchmarkExplorerTab({ authToken }: { authToken: string | null }
       ) : (
         <div className="card" style={{ display: "grid", gap: 10 }}>
           <div className="banner banner-info" style={{ margin: 0 }}>
-            <strong>Why sample entries are shown here:</strong> The raw Elliptic feature matrix (<span className="mono">41 MB</span>) is withheld from public redistribution under <span className="mono">CC BY-NC-ND 4.0</span>. Click any synthetic sample below to inspect the <span className="mono">EvidenceObject</span> and 1-hop subgraph layout, or enter any custom ID above to query the live backend directly. For real-time scoring on your own inputs, use <strong>Your Data (Rows)</strong>, <strong>GraphSAGE</strong>, or <strong>Live On-Chain Check</strong>.
+            <strong>Benchmark Samples Only (Real-Time Everywhere Else):</strong> Only the synthetic Elliptic samples below are pre-packaged here because the raw <span className="mono">41 MB</span> Elliptic feature matrix is withheld under <span className="mono">CC BY-NC-ND 4.0</span>. Any custom ID you enter above—and all other tools (<strong>Your Data (Rows)</strong>, <strong>GraphSAGE</strong>, <strong>Heuristics Lab</strong>, <strong>Live On-Chain Check</strong>, <strong>API Sandbox</strong>)—run in <strong>real time</strong> against the live backend.
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+            <label htmlFor="bench-sample-select" style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+              Select Sample:
+            </label>
+            <select
+              id="bench-sample-select"
+              value={BENCHMARK_DEMO_SAMPLES.some((s) => s.tx_id === txId) ? txId : ""}
+              onChange={(e) => {
+                const chosen = BENCHMARK_DEMO_SAMPLES.find((s) => s.tx_id === e.target.value);
+                if (!chosen) return;
+                setStep(chosen.time_step);
+                setTxId(chosen.tx_id);
+                void scoreTx(chosen.tx_id);
+              }}
+              style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-alt)", color: "var(--fg)", minWidth: 260 }}
+            >
+              <option value="">-- Choose a synthetic benchmark sample --</option>
+              {BENCHMARK_DEMO_SAMPLES.map((s) => (
+                <option key={s.tx_id} value={s.tx_id}>
+                  {s.tx_id} · {s.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {BENCHMARK_DEMO_SAMPLES.map((s) => (
               <button
                 key={s.tx_id}
                 type="button"
-                className="btn btn-sm"
+                className={`btn btn-sm ${txId === s.tx_id ? "btn-primary" : ""}`}
                 onClick={() => {
                   setStep(s.time_step);
                   setTxId(s.tx_id);

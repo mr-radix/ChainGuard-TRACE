@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ToolIcon } from "../components/ToolIcon";
+import { useBackendStatus } from "../lib/backendStatus";
 import { AccountTab } from "./tabs/AccountTab";
 import { ApiSandboxTab } from "./tabs/ApiSandboxTab";
 import { BenchmarkExplorerTab } from "./tabs/BenchmarkExplorerTab";
@@ -42,6 +43,7 @@ const TABS: { id: TabId; label: string; group: string }[] = [
 ];
 
 const SHAREABLE_TABS = new Set<TabId>(["home", "tour", "benchmark", "model-lab", "break-it", "heuristics", "api-sandbox", "methodology"]);
+const API_DEPENDENT_TABS = new Set<TabId>(["benchmark", "rows", "graph", "heuristics", "live", "api-sandbox", "account"]);
 
 const PLAYGROUND_GROUPS: {
   group: string;
@@ -76,6 +78,7 @@ function resolveInitialTab(fallback: TabId): TabId {
 }
 
 export function CheckCenter({ initialTab = "home" }: { initialTab?: TabId }) {
+  const { status: apiStatus, retry: retryApi } = useBackendStatus();
   const [activeTab, setActiveTab] = useState<TabId>(() => resolveInitialTab(initialTab));
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
@@ -150,6 +153,33 @@ export function CheckCenter({ initialTab = "home" }: { initialTab?: TabId }) {
           </button>
         ))}
       </div>
+
+      {apiStatus === "offline" && (
+        <div className="banner banner-warn" role="status" style={{ marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div>
+            <strong>Backend API Offline:</strong>{" "}
+            {API_DEPENDENT_TABS.has(activeTab)
+              ? "This tool requires the backend API, which is currently unreachable. Client-side tabs (5-Min Tour, Model Lab, Break It Labs, Methodology) still work offline."
+              : "Live API tools (Benchmark Explorer, Row/Graph Scoring, Heuristics, Live Check, API Sandbox) are unavailable, while bundled offline tools remain active."}
+          </div>
+          <button type="button" className="btn btn-sm" onClick={retryApi}>
+            Retry Connection
+          </button>
+        </div>
+      )}
+
+      {(apiStatus === "checking" || apiStatus === "waking") && API_DEPENDENT_TABS.has(activeTab) && (
+        <div className="banner banner-info" role="status" aria-live="polite" style={{ marginBottom: 14 }}>
+          <div className="cg-loading-row">
+            <span className="cg-spinner" aria-hidden="true" />
+            <span>
+              {apiStatus === "waking"
+                ? "Backend API is waking from idle (Render free tier may take ~20s)…"
+                : "Connecting to backend API…"}
+            </span>
+          </div>
+        </div>
+      )}
 
       <div key={activeTab} role="tabpanel" className="tab-panel-enter">
         {activeTab === "home" && (

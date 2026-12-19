@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BackendStatusBadge } from "./components/BackendStatusBadge";
 import { ChainGuardLogo } from "./components/ChainGuardLogo";
+import { BackendStatusProvider } from "./lib/backendStatus";
 import { SITE_COPY } from "./content/copy";
 import {
   detectCapabilities,
@@ -164,6 +165,7 @@ export function App() {
   };
 
   return (
+    <BackendStatusProvider>
     <div>
       {!isSimpleView && mountedAfterPaint ? (
         <div className="nl-global-backdrop" aria-hidden="true">
@@ -350,5 +352,6 @@ export function App() {
         </div>
       </footer>
     </div>
+    </BackendStatusProvider>
   );
 }

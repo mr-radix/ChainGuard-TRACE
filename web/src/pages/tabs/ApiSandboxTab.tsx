@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiUrl } from "../../lib/api";
+import { apiUrl, fetchWithRetry, formatApiError } from "../../lib/api";
 
 const EXAMPLES = [
   {
@@ -35,6 +35,18 @@ const EXAMPLES = [
     path: "/v1/public/live/status",
     body: "",
   },
+  {
+    name: "Row Schema Template (165 Cols)",
+    method: "GET",
+    path: "/v1/public/score/rows/template",
+    body: "",
+  },
+  {
+    name: "GraphSAGE 4-Node Template",
+    method: "GET",
+    path: "/v1/public/graph/template",
+    body: "",
+  },
 ];
 
 export function ApiSandboxTab() {
@@ -57,32 +69,16 @@ export function ApiSandboxTab() {
     };
 
     try {
-      const retryDelaysMs = [3000, 6000, 10000];
-      let res: Response | null = null;
-      let lastErr: unknown = null;
-
-      for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
-        try {
-          const candidate = await fetch(targetUrl, reqInit);
-          if (candidate.status >= 502 && candidate.status <= 504 && attempt < retryDelaysMs.length) {
-            setStatusMsg(`Backend returned HTTP ${candidate.status} (waking from idle) — retrying (${attempt + 1}/${retryDelaysMs.length})...`);
-            await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
-            continue;
-          }
-          res = candidate;
-          break;
-        } catch (err) {
-          lastErr = err;
-          if (attempt < retryDelaysMs.length) {
-            setStatusMsg(`Backend may be waking from idle — retrying (${attempt + 1}/${retryDelaysMs.length})...`);
-            await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
-          }
-        }
-      }
-
-      if (!res) {
-        throw lastErr ?? new Error("Failed to fetch");
-      }
+      const res = await fetchWithRetry(ex.path, reqInit, {
+        retryDelaysMs: [3000, 6000, 10000],
+        onRetry: (attempt, total, status) => {
+          setStatusMsg(
+            status
+              ? `Backend returned HTTP ${status} (waking from idle) — retrying (${attempt}/${total})...`
+              : `Backend may be waking from idle — retrying (${attempt}/${total})...`,
+          );
+        },
+      });
 
       const text = await res.text();
       try {
@@ -91,7 +87,7 @@ export function ApiSandboxTab() {
         setResponse(`HTTP ${res.status}\n${text}`);
       }
     } catch (err) {
-      setResponse(`Request failed (${targetUrl}): ${String(err)}\nIf the Render backend is waking from idle, wait ~20 seconds and click Send Request again.`);
+      setResponse(formatApiError(err, `Request (${targetUrl})`));
     } finally {
       setStatusMsg("");
       setLoading(false);

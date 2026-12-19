@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
-import { apiUrl } from "../../lib/api";
+import { apiUrl, fetchWithRetry, formatApiError } from "../../lib/api";
 
 interface LiveStatus {
   provider: { configured: boolean; provider_host?: string; circuit_open?: boolean };
@@ -79,9 +79,15 @@ export function LiveCheckTab() {
 
   useEffect(() => {
     fetch(apiUrl("/v1/public/live/status"))
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d) => setStatus(d as LiveStatus))
-      .catch(() => setStatus(null));
+      .catch((err) => {
+        setStatus(null);
+        setError(formatApiError(err, "Live status check"));
+      });
   }, []);
 
   useEffect(() => {
@@ -109,7 +115,7 @@ export function LiveCheckTab() {
     setError(null);
     setResult(null);
     try {
-      const res = await fetch(apiUrl("/v1/public/live/check"), {
+      const res = await fetchWithRetry("/v1/public/live/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ blockchain: chain, subject_type: subjectType, subject_id: subjectId.trim() }),
@@ -121,7 +127,7 @@ export function LiveCheckTab() {
         setResult(data as LiveCheckResult);
       }
     } catch (err) {
-      setError(String(err));
+      setError(formatApiError(err, "Live check"));
     } finally {
       setLoading(false);
     }
@@ -217,7 +223,18 @@ export function LiveCheckTab() {
                 setSubjectId("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa");
               }}
             >
-              Sample Mainnet Address
+              Sample Legacy Address
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setChain("BTC");
+                setSubjectType("address");
+                setSubjectId("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh");
+              }}
+            >
+              Sample Bech32 Address
             </button>
             <button
               type="button"
@@ -228,7 +245,18 @@ export function LiveCheckTab() {
                 setSubjectId("4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b");
               }}
             >
-              Sample Mainnet Txid
+              Sample Genesis Txid
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setChain("BTC");
+                setSubjectType("transaction");
+                setSubjectId("a1075db55d416d3ca199f55b6084e2115b9345e16c5cf302fc80e9d5fbf5d48d");
+              }}
+            >
+              Sample Pizza Txid
             </button>
           </div>
 
