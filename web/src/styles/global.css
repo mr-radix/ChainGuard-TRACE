@@ -503,6 +503,41 @@ html.light .btn-primary:hover:not(:disabled) {
 .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: rgba(201, 139, 139, 0.48); }
 .badge-muted { color: var(--fg-muted); background: var(--glass-alt); }
 
+@keyframes cg-spin {
+  to { transform: rotate(360deg); }
+}
+
+.cg-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: cg-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.cg-spinner-md {
+  width: 16px;
+  height: 16px;
+}
+
+.cg-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.cg-loading-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 html.light .badge-ok { color: #1f2026; background: rgba(42, 41, 46, 0.1); border-color: rgba(42, 41, 46, 0.35); }
 html.light .badge-warn { color: #7a5210; background: rgba(212, 180, 131, 0.28); border-color: #9e7328; }
 html.light .badge-danger { color: #8a2c2c; background: rgba(201, 139, 139, 0.26); border-color: #9e4444; }

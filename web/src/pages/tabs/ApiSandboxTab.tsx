@@ -40,6 +40,7 @@ const EXAMPLES = [
 export function ApiSandboxTab() {
   const [selected, setSelected] = useState(0);
   const [response, setResponse] = useState<string>("");
+  const [statusMsg, setStatusMsg] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
   const ex = EXAMPLES[selected];
@@ -47,6 +48,7 @@ export function ApiSandboxTab() {
   async function runRequest() {
     setLoading(true);
     setResponse("");
+    setStatusMsg("Sending request to backend...");
     const targetUrl = apiUrl(ex.path);
     const reqInit: RequestInit = {
       method: ex.method,
@@ -55,14 +57,33 @@ export function ApiSandboxTab() {
     };
 
     try {
-      let res: Response;
-      try {
-        res = await fetch(targetUrl, reqInit);
-      } catch {
-        // Retry once after 2s in case a free-tier backend is waking from idle
-        await new Promise((r) => setTimeout(r, 2000));
-        res = await fetch(targetUrl, reqInit);
+      const retryDelaysMs = [3000, 6000, 10000];
+      let res: Response | null = null;
+      let lastErr: unknown = null;
+
+      for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+        try {
+          const candidate = await fetch(targetUrl, reqInit);
+          if (candidate.status >= 502 && candidate.status <= 504 && attempt < retryDelaysMs.length) {
+            setStatusMsg(`Backend returned HTTP ${candidate.status} (waking from idle) — retrying (${attempt + 1}/${retryDelaysMs.length})...`);
+            await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
+            continue;
+          }
+          res = candidate;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < retryDelaysMs.length) {
+            setStatusMsg(`Backend may be waking from idle — retrying (${attempt + 1}/${retryDelaysMs.length})...`);
+            await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
+          }
+        }
       }
+
+      if (!res) {
+        throw lastErr ?? new Error("Failed to fetch");
+      }
+
       const text = await res.text();
       try {
         setResponse(`HTTP ${res.status}\n${JSON.stringify(JSON.parse(text), null, 2)}`);
@@ -72,6 +93,7 @@ export function ApiSandboxTab() {
     } catch (err) {
       setResponse(`Request failed (${targetUrl}): ${String(err)}\nIf the Render backend is waking from idle, wait ~20 seconds and click Send Request again.`);
     } finally {
+      setStatusMsg("");
       setLoading(false);
     }
   }
@@ -102,11 +124,21 @@ export function ApiSandboxTab() {
         )}
 
         <div>
-          <button type="button" className="btn btn-primary btn-sm" disabled={loading} onClick={runRequest}>
-            {loading ? "Sending..." : "Send Request"}
+          <button type="button" className="btn btn-primary btn-sm cg-loading-row" disabled={loading} onClick={runRequest}>
+            {loading && <span className="cg-spinner" aria-hidden="true" />}
+            <span>{loading ? "Sending..." : "Send Request"}</span>
           </button>
         </div>
       </div>
+
+      {loading && statusMsg && (
+        <div className="card" role="status" aria-live="polite">
+          <div className="cg-loading-row muted" style={{ fontSize: "0.86rem" }}>
+            <span className="cg-spinner cg-spinner-md" aria-hidden="true" />
+            <span>{statusMsg}</span>
+          </div>
+        </div>
+      )}
 
       {response && (
         <div className="card">
