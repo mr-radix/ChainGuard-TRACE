@@ -1,5 +1,6 @@
 """Secured, typed ChainGuard-TRACE REST API server (v1)."""
 
+import fnmatch
 import hashlib
 import ipaddress
 import json
@@ -492,8 +493,13 @@ class TraceServiceState:
             env_tok = os.environ.get("CHAINGUARD_TRACE_API_TOKEN", "")
             self.tokens = {env_tok: "admin"} if env_tok else {}
         default_origins = ["http://localhost:8090", "http://127.0.0.1:8090", "http://localhost:5173"]
-        extra_origins = [o.strip() for o in os.environ.get("CHAINGUARD_CORS_ORIGINS", "").split(",") if o.strip()]
-        self.allowed_origins = set(allowed_origins or default_origins) | set(extra_origins)
+        raw_origins = allowed_origins if allowed_origins is not None else default_origins
+        extra_origins = [
+            o.strip().rstrip("/")
+            for o in os.environ.get("CHAINGUARD_CORS_ORIGINS", "").split(",")
+            if o.strip()
+        ]
+        self.allowed_origins = {o.strip().rstrip("/") for o in raw_origins if o.strip()} | set(extra_origins)
         self.max_request_bytes = max_request_bytes
         self.rate_limit_per_minute = rate_limit_per_minute
         self.cases: dict[str, EvidenceObject] = {}
@@ -546,6 +552,21 @@ class TraceServiceState:
             return f"token:{digest}"
         return None
 
+    def is_origin_allowed(self, origin: str) -> bool:
+        normalized = origin.strip().rstrip("/")
+        if not normalized:
+            return False
+        if "*" in self.allowed_origins or normalized in self.allowed_origins:
+            return True
+        org_scheme, org_sep, org_host = normalized.partition("://")
+        for pat in self.allowed_origins:
+            if "*" not in pat:
+                continue
+            pat_scheme, pat_sep, pat_host = pat.partition("://")
+            if pat_sep and org_sep and pat_scheme == org_scheme and fnmatch.fnmatchcase(org_host, pat_host):
+                return True
+        return False
+
     def check_rate_limit(self, client_ip: str) -> bool:
         now = time.time()
         window = [t for t in self.rate_buckets[client_ip] if now - t < 60.0]
@@ -565,9 +586,12 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
         return
 
     def _cors_headers(self) -> dict[str, str]:
-        origin = self.headers.get("Origin", "")
-        if origin in self.state.allowed_origins:
+        req_path = self.path.split("?", 1)[0]
+        origin = self.headers.get("Origin", "").strip().rstrip("/")
+        if origin and self.state.is_origin_allowed(origin):
             return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
+        if req_path == "/health":
+            return {"Access-Control-Allow-Origin": "*"}
         return {}
 
     def do_OPTIONS(self) -> None:
@@ -577,9 +601,23 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
         if cors:
             for k, v in cors.items():
                 self.send_header(k, v)
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
             self.send_header("Access-Control-Max-Age", "600")
+        self.end_headers()
+
+    def do_HEAD(self) -> None:
+        req_path = self.path.split("?", 1)[0]
+        if req_path == "/health":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "0")
+            for k, v in self._cors_headers().items():
+                self.send_header(k, v)
+            self.end_headers()
+            return
+        self.send_response(404)
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def _send_json(self, payload: dict[str, Any], status: int = 200, req_id: str | None = None) -> None:
@@ -701,7 +739,7 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                 self.wfile.write(html)
                 return
 
-        if self.path == "/health":
+        if req_path == "/health":
             self._send_json(
                 {
                     "status": "ok",
@@ -1121,4 +1159,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT") or os.environ.get("CHAINGUARD_PORT") or cfg.get("port", 8090))
     srv = create_server(host=host, port=port)
     print(f"[chainguard-trace-api] Listening on {srv.server_address}")
+    print(f"[chainguard-trace-api] CORS origins: {sorted(TraceAPIHandler.state.allowed_origins)}")
     srv.serve_forever()

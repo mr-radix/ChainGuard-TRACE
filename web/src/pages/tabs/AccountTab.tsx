@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiUrl } from "../../lib/api";
+import { apiUrl, formatApiError } from "../../lib/api";
 
 interface Props {
   authToken: string | null;
@@ -16,12 +16,16 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
   const [newKey, setNewKey] = useState<string | null>(null);
 
   async function refreshAccount(tok: string) {
-    const [sRes, kRes] = await Promise.all([
-      fetch(apiUrl("/v1/account/sessions"), { headers: { Authorization: `Bearer ${tok}` } }),
-      fetch(apiUrl("/v1/account/api-keys"), { headers: { Authorization: `Bearer ${tok}` } }),
-    ]);
-    if (sRes.ok) setSessions((await sRes.json()).sessions ?? []);
-    if (kRes.ok) setApiKeys((await kRes.json()).api_keys ?? []);
+    try {
+      const [sRes, kRes] = await Promise.all([
+        fetch(apiUrl("/v1/account/sessions"), { headers: { Authorization: `Bearer ${tok}` } }),
+        fetch(apiUrl("/v1/account/api-keys"), { headers: { Authorization: `Bearer ${tok}` } }),
+      ]);
+      if (sRes.ok) setSessions((await sRes.json()).sessions ?? []);
+      if (kRes.ok) setApiKeys((await kRes.json()).api_keys ?? []);
+    } catch (err) {
+      setMessage(formatApiError(err, "Account refresh"));
+    }
   }
 
   useEffect(() => {
@@ -39,50 +43,68 @@ export function AccountTab({ authToken, onAuthChange }: Props) {
 
   async function createKey() {
     if (!authToken) return;
-    const res = await fetch(apiUrl("/v1/account/api-keys"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
-      body: "{}",
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setNewKey(data.api_key.api_key);
-      void refreshAccount(authToken);
+    try {
+      const res = await fetch(apiUrl("/v1/account/api-keys"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+        body: "{}",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNewKey(data.api_key.api_key);
+        void refreshAccount(authToken);
+      } else {
+        setMessage(data.message ?? data.error_code ?? "Could not create API key.");
+      }
+    } catch (err) {
+      setMessage(formatApiError(err, "Create API key"));
     }
   }
 
   async function revokeKey(id: number) {
     if (!authToken) return;
-    await fetch(apiUrl("/v1/account/api-keys/revoke"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ id }),
-    });
-    void refreshAccount(authToken);
+    try {
+      await fetch(apiUrl("/v1/account/api-keys/revoke"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ id }),
+      });
+      void refreshAccount(authToken);
+    } catch (err) {
+      setMessage(formatApiError(err, "Revoke API key"));
+    }
   }
 
   async function deleteSession(id?: number) {
     if (!authToken) return;
-    await fetch(apiUrl("/v1/account/sessions/delete"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify(id !== undefined ? { id } : {}),
-    });
-    void refreshAccount(authToken);
+    try {
+      await fetch(apiUrl("/v1/account/sessions/delete"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify(id !== undefined ? { id } : {}),
+      });
+      void refreshAccount(authToken);
+    } catch (err) {
+      setMessage(formatApiError(err, "Delete session"));
+    }
   }
 
   async function deleteAccount() {
     if (!authToken) return;
-    const res = await fetch(apiUrl("/v1/account/delete"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
-      body: "{}",
-    });
-    if (res.ok) {
-      onAuthChange(null, null);
-      setSessions([]);
-      setApiKeys([]);
-      setMessage("Account deleted.");
+    try {
+      const res = await fetch(apiUrl("/v1/account/delete"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+        body: "{}",
+      });
+      if (res.ok) {
+        onAuthChange(null, null);
+        setSessions([]);
+        setApiKeys([]);
+        setMessage("Account deleted.");
+      }
+    } catch (err) {
+      setMessage(formatApiError(err, "Delete account"));
     }
   }
 

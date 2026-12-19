@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiUrl } from "../../lib/api";
+import { fetchWithRetry, formatApiError } from "../../lib/api";
 
 interface RowResult {
   row_index: number;
@@ -19,6 +19,40 @@ function csvSafeCell(val: unknown): string {
   return `"${escaped.replaceAll('"', '""')}"`;
 }
 
+type RowPresetId = "nominal" | "ood" | "sparse" | "batch";
+
+const ROW_PRESETS: { id: RowPresetId; label: string }[] = [
+  { id: "nominal", label: "Sample 1: Nominal Row" },
+  { id: "ood", label: "Sample 2: High-Magnitude OOD" },
+  { id: "sparse", label: "Sample 3: Sparse (~40% Missing)" },
+  { id: "batch", label: "Sample 4: 3-Row Mixed Batch" },
+];
+
+function buildPresetRows(cols: string[], preset: RowPresetId): Record<string, number>[] {
+  const makeRow = (fn: (idx: number) => number | null): Record<string, number> => {
+    const row: Record<string, number> = {};
+    cols.forEach((c, idx) => {
+      const val = fn(idx);
+      if (val !== null) row[c] = Number(val.toFixed(4));
+    });
+    return row;
+  };
+  if (preset === "ood") {
+    return [makeRow((idx) => Math.cos(idx + 1) * 6.5)];
+  }
+  if (preset === "sparse") {
+    return [makeRow((idx) => (idx % 5 === 0 || idx % 5 === 2 ? null : Math.sin(idx + 1) * 0.3))];
+  }
+  if (preset === "batch") {
+    return [
+      makeRow((idx) => Math.sin(idx + 1) * 0.25),
+      makeRow((idx) => Math.sin(idx + 2) * 1.15),
+      makeRow((idx) => Math.cos(idx + 1) * 6.5),
+    ];
+  }
+  return [makeRow((idx) => Math.sin(idx + 1) * 0.25)];
+}
+
 export function RowUploadTab() {
   const [jsonText, setJsonText] = useState<string>("");
   const [results, setResults] = useState<RowResult[] | null>(null);
@@ -28,7 +62,7 @@ export function RowUploadTab() {
   async function downloadTemplate() {
     setError(null);
     try {
-      const res = await fetch(apiUrl("/v1/public/score/rows/template"));
+      const res = await fetchWithRetry("/v1/public/score/rows/template");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const blob = new Blob([`${data.csv_header}\n`], { type: "text/csv;charset=utf-8" });
@@ -39,24 +73,20 @@ export function RowUploadTab() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(`Could not fetch row template: ${String(err)}`);
+      setError(formatApiError(err, "Row template fetch"));
     }
   }
 
-  async function loadSyntheticExample() {
+  async function loadSyntheticExample(preset: RowPresetId = "nominal") {
     setError(null);
     try {
-      const res = await fetch(apiUrl("/v1/public/score/rows/template"));
+      const res = await fetchWithRetry("/v1/public/score/rows/template");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const cols = data.feature_cols as string[];
-      const row: Record<string, number> = {};
-      cols.forEach((c, idx) => {
-        row[c] = Number((Math.sin(idx + 1) * 0.25).toFixed(4));
-      });
-      setJsonText(JSON.stringify([row], null, 2));
+      setJsonText(JSON.stringify(buildPresetRows(cols, preset), null, 2));
     } catch (err) {
-      setError(`Could not load synthetic example row: ${String(err)}`);
+      setError(formatApiError(err, "Synthetic example load"));
     }
   }
 
@@ -74,7 +104,7 @@ export function RowUploadTab() {
 
     try {
       const rows = Array.isArray(parsed) ? parsed : [parsed];
-      const res = await fetch(apiUrl("/v1/public/score/rows"), {
+      const res = await fetchWithRetry("/v1/public/score/rows", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rows }),
@@ -87,7 +117,7 @@ export function RowUploadTab() {
         setResults(data.results as RowResult[]);
       }
     } catch (err) {
-      setError(`API request failed: ${String(err)}`);
+      setError(formatApiError(err, "Row scoring"));
     } finally {
       setLoading(false);
     }
@@ -121,13 +151,15 @@ export function RowUploadTab() {
       </div>
 
       <div className="card" style={{ display: "grid", gap: 12 }}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="btn btn-sm" onClick={downloadTemplate}>
             Download CSV Template (165 cols)
           </button>
-          <button type="button" className="btn btn-sm" onClick={loadSyntheticExample}>
-            Load Synthetic Example Row
-          </button>
+          {ROW_PRESETS.map((p) => (
+            <button key={p.id} type="button" className="btn btn-sm" onClick={() => void loadSyntheticExample(p.id)}>
+              {p.label}
+            </button>
+          ))}
         </div>
 
         <label htmlFor="row-json-input" style={{ fontSize: "0.85rem", fontWeight: 600 }}>

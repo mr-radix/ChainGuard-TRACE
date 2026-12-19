@@ -75,6 +75,25 @@ def test_api_auth_rbac_cors_and_evidence_flow():
         assert st == 200
         assert "Access-Control-Allow-Origin" not in hdrs
 
+        # 3b. /health allows cross-origin liveness checks & HEAD
+        st, hdrs, _ = _req(f"{base}/health", headers={"Origin": "https://any-frontend.vercel.app"})
+        assert st == 200
+        assert hdrs.get("Access-Control-Allow-Origin") == "*"
+        req_head = urllib.request.Request(f"{base}/health", method="HEAD")
+        with urllib.request.urlopen(req_head, timeout=5) as resp:
+            assert resp.status == 200
+
+        # 3c. Wildcard & trailing-slash normalization in allowed_origins
+        assert state.is_origin_allowed("http://localhost:8090/")
+        wc_state = TraceServiceState(
+            tokens={"t": "viewer"},
+            allowed_origins=["https://*.vercel.app/", "https://example.com/"],
+        )
+        assert wc_state.is_origin_allowed("https://chainguard-trace.vercel.app")
+        assert wc_state.is_origin_allowed("https://example.com")
+        assert not wc_state.is_origin_allowed("http://chainguard-trace.vercel.app")
+        assert not wc_state.is_origin_allowed("https://evil.example")
+
         # 4. Viewer cannot POST /v1/score (RBAC 403)
         st, _, _ = _req(f"{base}/v1/score", method="POST", data={"subject_id": "tx1"}, headers={"Authorization": "Bearer viewer-tok"})
         assert st == 403

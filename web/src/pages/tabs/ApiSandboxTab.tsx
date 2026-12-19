@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiUrl } from "../../lib/api";
+import { apiUrl, fetchWithRetry, formatApiError } from "../../lib/api";
 
 const EXAMPLES = [
   {
@@ -35,11 +35,24 @@ const EXAMPLES = [
     path: "/v1/public/live/status",
     body: "",
   },
+  {
+    name: "Row Schema Template (165 Cols)",
+    method: "GET",
+    path: "/v1/public/score/rows/template",
+    body: "",
+  },
+  {
+    name: "GraphSAGE 4-Node Template",
+    method: "GET",
+    path: "/v1/public/graph/template",
+    body: "",
+  },
 ];
 
 export function ApiSandboxTab() {
   const [selected, setSelected] = useState(0);
   const [response, setResponse] = useState<string>("");
+  const [statusMsg, setStatusMsg] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
   const ex = EXAMPLES[selected];
@@ -47,6 +60,7 @@ export function ApiSandboxTab() {
   async function runRequest() {
     setLoading(true);
     setResponse("");
+    setStatusMsg("Sending request to backend...");
     const targetUrl = apiUrl(ex.path);
     const reqInit: RequestInit = {
       method: ex.method,
@@ -55,14 +69,17 @@ export function ApiSandboxTab() {
     };
 
     try {
-      let res: Response;
-      try {
-        res = await fetch(targetUrl, reqInit);
-      } catch {
-        // Retry once after 2s in case a free-tier backend is waking from idle
-        await new Promise((r) => setTimeout(r, 2000));
-        res = await fetch(targetUrl, reqInit);
-      }
+      const res = await fetchWithRetry(ex.path, reqInit, {
+        retryDelaysMs: [3000, 6000, 10000],
+        onRetry: (attempt, total, status) => {
+          setStatusMsg(
+            status
+              ? `Backend returned HTTP ${status} (waking from idle) — retrying (${attempt}/${total})...`
+              : `Backend may be waking from idle — retrying (${attempt}/${total})...`,
+          );
+        },
+      });
+
       const text = await res.text();
       try {
         setResponse(`HTTP ${res.status}\n${JSON.stringify(JSON.parse(text), null, 2)}`);
@@ -70,8 +87,9 @@ export function ApiSandboxTab() {
         setResponse(`HTTP ${res.status}\n${text}`);
       }
     } catch (err) {
-      setResponse(`Request failed (${targetUrl}): ${String(err)}\nIf the Render backend is waking from idle, wait ~20 seconds and click Send Request again.`);
+      setResponse(formatApiError(err, `Request (${targetUrl})`));
     } finally {
+      setStatusMsg("");
       setLoading(false);
     }
   }
@@ -102,11 +120,21 @@ export function ApiSandboxTab() {
         )}
 
         <div>
-          <button type="button" className="btn btn-primary btn-sm" disabled={loading} onClick={runRequest}>
-            {loading ? "Sending..." : "Send Request"}
+          <button type="button" className="btn btn-primary btn-sm cg-loading-row" disabled={loading} onClick={runRequest}>
+            {loading && <span className="cg-spinner" aria-hidden="true" />}
+            <span>{loading ? "Sending..." : "Send Request"}</span>
           </button>
         </div>
       </div>
+
+      {loading && statusMsg && (
+        <div className="card" role="status" aria-live="polite">
+          <div className="cg-loading-row muted" style={{ fontSize: "0.86rem" }}>
+            <span className="cg-spinner cg-spinner-md" aria-hidden="true" />
+            <span>{statusMsg}</span>
+          </div>
+        </div>
+      )}
 
       {response && (
         <div className="card">

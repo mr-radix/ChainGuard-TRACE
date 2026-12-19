@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
-import { apiUrl } from "../../lib/api";
+import { fetchWithRetry, formatApiError } from "../../lib/api";
 
 interface GraphScoreNode {
   node_id: string;
@@ -26,6 +26,63 @@ interface GraphScoreResponse {
   nodes: GraphScoreNode[];
 }
 
+type GraphPresetId = "default4" | "peel5" | "fanout6" | "cycle6";
+
+const GRAPH_PRESETS: { id: GraphPresetId; label: string }[] = [
+  { id: "default4", label: "Sample 1: 4-Node Default" },
+  { id: "peel5", label: "Sample 2: 5-Node Peel Chain" },
+  { id: "fanout6", label: "Sample 3: 6-Node Fan-Out Star" },
+  { id: "cycle6", label: "Sample 4: 6-Node Mixing Cycle" },
+];
+
+function buildGraphPreset(
+  baseFeatures: Record<string, number>,
+  preset: GraphPresetId,
+): { nodes: { id: string; features: Record<string, number> }[]; edges: { source: string; target: string }[] } {
+  const scaleFeatures = (factor: number): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(baseFeatures)) {
+      out[k] = Number((v * factor).toFixed(4));
+    }
+    return out;
+  };
+  if (preset === "peel5") {
+    const ids = ["syn-p1", "syn-p2", "syn-p3", "syn-p4", "syn-p5"];
+    return {
+      nodes: ids.map((id, i) => ({ id, features: scaleFeatures(0.8 + i * 0.15) })),
+      edges: [
+        { source: "syn-p1", target: "syn-p2" },
+        { source: "syn-p2", target: "syn-p3" },
+        { source: "syn-p3", target: "syn-p4" },
+        { source: "syn-p4", target: "syn-p5" },
+      ],
+    };
+  }
+  if (preset === "fanout6") {
+    const leaves = ["syn-l1", "syn-l2", "syn-l3", "syn-l4", "syn-l5"];
+    return {
+      nodes: [
+        { id: "syn-hub", features: scaleFeatures(1.4) },
+        ...leaves.map((id, i) => ({ id, features: scaleFeatures(0.6 + i * 0.1) })),
+      ],
+      edges: leaves.map((id) => ({ source: "syn-hub", target: id })),
+    };
+  }
+  const ids = ["syn-c1", "syn-c2", "syn-c3", "syn-c4", "syn-c5", "syn-c6"];
+  return {
+    nodes: ids.map((id, i) => ({ id, features: scaleFeatures(0.9 + i * 0.12) })),
+    edges: [
+      { source: "syn-c1", target: "syn-c2" },
+      { source: "syn-c2", target: "syn-c3" },
+      { source: "syn-c3", target: "syn-c4" },
+      { source: "syn-c4", target: "syn-c5" },
+      { source: "syn-c5", target: "syn-c6" },
+      { source: "syn-c6", target: "syn-c1" },
+      { source: "syn-c2", target: "syn-c5" },
+    ],
+  };
+}
+
 export function GraphUploadTab() {
   const [graphJson, setGraphJson] = useState<string>("");
   const [parsedEdges, setParsedEdges] = useState<{ source: string; target: string }[]>([]);
@@ -33,15 +90,20 @@ export function GraphUploadTab() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function loadSyntheticGraph() {
+  async function loadSyntheticGraph(preset: GraphPresetId = "default4") {
     setError(null);
     try {
-      const res = await fetch(apiUrl("/v1/public/graph/template"));
+      const res = await fetchWithRetry("/v1/public/graph/template");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setGraphJson(JSON.stringify({ nodes: data.nodes, edges: data.edges }, null, 2));
+      if (preset === "default4") {
+        setGraphJson(JSON.stringify({ nodes: data.nodes, edges: data.edges }, null, 2));
+      } else {
+        const baseFeatures = (data.nodes?.[0]?.features ?? {}) as Record<string, number>;
+        setGraphJson(JSON.stringify(buildGraphPreset(baseFeatures, preset), null, 2));
+      }
     } catch (err) {
-      setError(`Could not load graph template: ${String(err)}`);
+      setError(formatApiError(err, "Graph template load"));
     }
   }
 
@@ -60,7 +122,7 @@ export function GraphUploadTab() {
 
     try {
       setParsedEdges(Array.isArray(parsed.edges) ? parsed.edges : []);
-      const res = await fetch(apiUrl("/v1/public/score/graph"), {
+      const res = await fetchWithRetry("/v1/public/score/graph", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed),
@@ -72,7 +134,7 @@ export function GraphUploadTab() {
         setResult(data as GraphScoreResponse);
       }
     } catch (err) {
-      setError(`API request failed: ${String(err)}`);
+      setError(formatApiError(err, "GraphSAGE scoring"));
     } finally {
       setLoading(false);
     }
@@ -90,9 +152,11 @@ export function GraphUploadTab() {
 
       <div className="card" style={{ display: "grid", gap: 12 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="btn btn-sm" onClick={loadSyntheticGraph}>
-            Load SYNTHETIC 4-Node Graph
-          </button>
+          {GRAPH_PRESETS.map((p) => (
+            <button key={p.id} type="button" className="btn btn-sm" onClick={() => void loadSyntheticGraph(p.id)}>
+              {p.label}
+            </button>
+          ))}
         </div>
 
         <label htmlFor="graphsage-input" style={{ fontSize: "0.85rem", fontWeight: 600 }}>

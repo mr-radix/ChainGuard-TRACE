@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { InteractiveGraphView } from "../../components/InteractiveGraphView";
-import { apiUrl } from "../../lib/api";
+import { fetchWithRetry, formatApiError } from "../../lib/api";
 
 interface DetectorResult {
   detector_name: string;
@@ -43,6 +43,24 @@ const SYNTHETIC_DEMOS: Record<string, object> = {
       { source: "syn-cj-tx", target: "syn-out4", amount: 0.5, timestamp: 1 },
     ],
   },
+  "SYNTHETIC: High Fan-Out (12)": {
+    source_node: "syn-hub",
+    edges: Array.from({ length: 12 }, (_, i) => ({
+      source: "syn-hub",
+      target: `syn-leaf-${i + 1}`,
+      amount: Number((1.2 - i * 0.05).toFixed(2)),
+      timestamp: i + 1,
+    })),
+  },
+  "SYNTHETIC: High Fan-In (10)": {
+    source_node: "syn-in-1",
+    edges: Array.from({ length: 10 }, (_, i) => ({
+      source: `syn-in-${i + 1}`,
+      target: "syn-sink",
+      amount: Number((0.75 + i * 0.1).toFixed(2)),
+      timestamp: i + 1,
+    })),
+  },
 };
 
 export function HeuristicsLabTab() {
@@ -69,7 +87,7 @@ export function HeuristicsLabTab() {
     try {
       setParsedEdges(Array.isArray(parsed.edges) ? (parsed.edges as { source: string; target: string; amount?: number }[]) : []);
       setSourceNode(String(parsed.source_node ?? ""));
-      const res = await fetch(apiUrl("/v1/public/heuristics"), {
+      const res = await fetchWithRetry("/v1/public/heuristics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...parsed, taint_policy: policy }),
@@ -82,7 +100,7 @@ export function HeuristicsLabTab() {
         setDetectors(data.detectors as DetectorResult[]);
       }
     } catch (err) {
-      setError(`API request failed: ${String(err)}`);
+      setError(formatApiError(err, "Heuristics check"));
     } finally {
       setLoading(false);
     }

@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { BackendStatusBadge } from "./components/BackendStatusBadge";
 import { ChainGuardLogo } from "./components/ChainGuardLogo";
+import { BackendStatusProvider } from "./lib/backendStatus";
 import { SITE_COPY } from "./content/copy";
 import {
   detectCapabilities,
@@ -163,6 +165,7 @@ export function App() {
   };
 
   return (
+    <BackendStatusProvider>
     <div>
       {!isSimpleView && mountedAfterPaint ? (
         <div className="nl-global-backdrop" aria-hidden="true">
@@ -260,6 +263,7 @@ export function App() {
             >
               GitHub ↗
             </a>
+            <BackendStatusBadge />
             <a
               href="https://github.com/mr-radix"
               target="_blank"
@@ -297,7 +301,16 @@ export function App() {
             onOpenLegal={() => navigate("legal", undefined, "privacy")}
           />
         )}
-        <Suspense fallback={<div className="container" style={{ padding: "32px 0" }}>Loading view…</div>}>
+        <Suspense
+          fallback={
+            <div className="container" style={{ padding: "32px 0" }}>
+              <div className="cg-loading-row muted" role="status" aria-live="polite">
+                <span className="cg-spinner cg-spinner-md" aria-hidden="true" />
+                <span>Loading view…</span>
+              </div>
+            </div>
+          }
+        >
           {view === "docs" && <DocsPortalPage />}
           {view === "playground" && <CheckCenter initialTab={activeToolTab} />}
           {view === "evidence" && (
@@ -339,5 +352,6 @@ export function App() {
         </div>
       </footer>
     </div>
+    </BackendStatusProvider>
   );
 }
