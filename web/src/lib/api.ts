@@ -2,9 +2,12 @@ const rawBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 
 export const API_BASE_URL = rawBase.replace(/\/+$/, "");
 
+let preferSameOrigin = false;
+
 export function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (preferSameOrigin) return normalized;
   return `${API_BASE_URL}${normalized}`;
 }
 
@@ -55,6 +58,26 @@ export async function fetchWithRetry(
         options.onRetry?.(attempt + 1, retryDelaysMs.length);
         await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
       }
+    }
+  }
+
+  if (
+    lastErr &&
+    API_BASE_URL &&
+    typeof window !== "undefined" &&
+    window.location.origin !== API_BASE_URL &&
+    !/^https?:\/\//i.test(path)
+  ) {
+    const normalized = path.startsWith("/") ? path : `/${path}`;
+    try {
+      const sameOriginRes = await fetch(normalized, init);
+      const ctype = sameOriginRes.headers.get("content-type") ?? "";
+      if (ctype.includes("application/json")) {
+        preferSameOrigin = true;
+        return sameOriginRes;
+      }
+    } catch {
+      // Ignore same-origin fallback failure and throw original error
     }
   }
 

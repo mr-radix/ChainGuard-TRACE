@@ -42,6 +42,16 @@ export function BackendStatusProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [checkHealth]);
 
+  useEffect(() => {
+    if (status !== "offline") return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void checkHealth();
+      }
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [status, checkHealth]);
+
   const retry = useCallback(() => {
     void checkHealth();
   }, [checkHealth]);
