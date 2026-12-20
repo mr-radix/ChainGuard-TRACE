@@ -5,16 +5,18 @@ import hashlib
 import ipaddress
 import json
 import os
+import threading
 import time
 import uuid
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import torch
-from xgboost import XGBClassifier
+
+if TYPE_CHECKING:
+    from src.chainguard_trace.models.graph.gnn import ConfigurableGNN
 
 from api.artifact_loader import VerifiedArtifactLoader
 from api.routes_public import handle_public_get, handle_public_post
@@ -28,10 +30,6 @@ from src.chainguard_trace.forensics.runner import (
 )
 from src.chainguard_trace.live.provider import EsploraProvider, is_valid_btc_txid
 from src.chainguard_trace.live.public_lists import PublicSourceRegistry
-from src.chainguard_trace.models.graph.gnn import (
-    ConfigurableGNN,
-    prepare_edge_direction,
-)
 from src.chainguard_trace.reporting.pipeline import generate_grounded_report
 from src.chainguard_trace.schema.address import validate_crypto_address
 from src.chainguard_trace.schema.evidence import (
@@ -51,6 +49,8 @@ class TraceArtifactRuntime:
     """Verified, allowlist-checked runtime for ChainGuard-TRACE champion inference."""
 
     def __init__(self, allowlist_path: str | Path) -> None:
+        from xgboost import XGBClassifier
+
         allow_p = Path(allowlist_path)
         allow_data = json.loads(allow_p.read_text(encoding="utf-8"))
         loader = VerifiedArtifactLoader(allowlist_path=str(allow_p))
@@ -100,13 +100,15 @@ class TraceArtifactRuntime:
             self.tx_to_idx = {int(tx): i for i, tx in enumerate(tx_ids)}
 
         # Optional SHA-256 verified inductive GraphSAGE (lower-performing comparison)
-        self.graphsage: ConfigurableGNN | None = None
+        self.graphsage: "ConfigurableGNN | None" = None
         self.gs_meta: dict[str, Any] | None = None
         self.gs_mean: np.ndarray | None = None
         self.gs_std: np.ndarray | None = None
         gs_w_path = files.get("graphsage_weights")
         gs_m_path = files.get("graphsage_metadata")
         if gs_w_path and gs_m_path and Path(gs_w_path).is_file() and Path(gs_m_path).is_file():
+            from src.chainguard_trace.models.graph.gnn import ConfigurableGNN
+
             self.gs_meta = loader.load_json_verified("graphsage_metadata", str(gs_m_path))
             state_dict = loader.load_torch_weights_only("graphsage_weights", str(gs_w_path))
             gs_model = ConfigurableGNN(
@@ -372,6 +374,10 @@ class TraceArtifactRuntime:
 
     def score_graph_upload(self, nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> dict[str, Any]:
         """Run inductive GraphSAGE on a caller-supplied graph with caps and graph-level OOD checks."""
+        import torch
+
+        from src.chainguard_trace.models.graph.gnn import prepare_edge_direction
+
         if self.graphsage is None or self.gs_meta is None or self.gs_mean is None or self.gs_std is None:
             raise RuntimeError("Audited GraphSAGE artifact is not loaded.")
         if not nodes or len(nodes) > 100:
@@ -486,6 +492,7 @@ class TraceServiceState:
         allowlist_path: str | Path | None = None,
         provider: EsploraProvider | None = None,
         db_path: str | Path | None = None,
+        defer_runtime: bool = False,
     ) -> None:
         if tokens is not None:
             self.tokens = dict(tokens)
@@ -515,13 +522,39 @@ class TraceServiceState:
         self.public_lists = PublicSourceRegistry()
         self.store = TraceStore(db_path or os.environ.get("CHAINGUARD_DB_PATH", ":memory:"))
 
+        self._allowlist_path = allowlist_path
+        self._runtime_lock = threading.Lock()
+        self._runtime_event = threading.Event()
+        self._runtime_loading = False
         self.runtime: TraceArtifactRuntime | None = None
-        if allowlist_path is not None:
-            self.runtime = TraceArtifactRuntime(allowlist_path)
-        else:
-            default_allow = Path("artifacts/release/allowlist.json")
-            if default_allow.is_file():
-                self.runtime = TraceArtifactRuntime(default_allow)
+        if not defer_runtime:
+            self.load_runtime()
+
+    def is_runtime_loading(self) -> bool:
+        return self._runtime_loading and not self._runtime_event.is_set()
+
+    def load_runtime(self) -> None:
+        with self._runtime_lock:
+            if self._runtime_event.is_set():
+                return
+            self._runtime_loading = True
+            try:
+                if self._allowlist_path is not None:
+                    self.runtime = TraceArtifactRuntime(self._allowlist_path)
+                else:
+                    default_allow = Path("artifacts/release/allowlist.json")
+                    if default_allow.is_file():
+                        self.runtime = TraceArtifactRuntime(default_allow)
+            finally:
+                self._runtime_loading = False
+                self._runtime_event.set()
+
+    def ensure_runtime(self, timeout: float = 60.0) -> TraceArtifactRuntime | None:
+        if self.runtime is not None:
+            return self.runtime
+        if self._runtime_loading:
+            self._runtime_event.wait(timeout=timeout)
+        return self.runtime
 
     def authenticate(self, auth_header: str | None) -> str | None:
         if not auth_header or not auth_header.startswith("Bearer "):
@@ -579,7 +612,7 @@ class TraceServiceState:
 
 
 class TraceAPIHandler(BaseHTTPRequestHandler):
-    state: TraceServiceState = TraceServiceState()
+    state: TraceServiceState = TraceServiceState(defer_runtime=True)
     timeout = 10.0
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -745,7 +778,13 @@ class TraceAPIHandler(BaseHTTPRequestHandler):
                     "status": "ok",
                     "service": "chainguard-trace",
                     "version": CODE_VERSION,
-                    "scoring_status": "ready" if self.state.runtime is not None else "no_artifact_loaded",
+                    "scoring_status": (
+                        "ready"
+                        if self.state.runtime is not None
+                        else "loading"
+                        if self.state.is_runtime_loading()
+                        else "no_artifact_loaded"
+                    ),
                     "non_claims": STANDING_NON_CLAIMS,
                 },
                 status=200,
@@ -1160,4 +1199,5 @@ if __name__ == "__main__":
     srv = create_server(host=host, port=port)
     print(f"[chainguard-trace-api] Listening on {srv.server_address}")
     print(f"[chainguard-trace-api] CORS origins: {sorted(TraceAPIHandler.state.allowed_origins)}")
+    threading.Thread(target=TraceAPIHandler.state.load_runtime, daemon=True).start()
     srv.serve_forever()
