@@ -11,8 +11,10 @@ import { PerStepShiftChart } from "../components/PerStepShiftChart";
 
 const BIBTEX = `@misc{chainguard_trace_2026,
   title={Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models},
-  author={Mr Radix},
+  author={Yadav, Rohit},
   year={2026},
+  doi={10.5281/zenodo.25442788},
+  url={https://doi.org/10.5281/zenodo.25442788},
   howpublished={\\url{https://github.com/mr-radix/ChainGuard-TRACE}},
   note={Research-only non-commercial benchmark; v0.1.1-trace}
 }`;
@@ -37,7 +39,7 @@ export function PaperPage() {
         <div className="hero-glass">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div className="muted mono" style={{ fontSize: "0.78rem", letterSpacing: "0.05em" }}>
-              RESEARCH PAPER · PREPRINT DRAFT · v0.1.1-trace
+              RESEARCH PAPER · PREPRINT (DOI: 10.5281/zenodo.25442788) · v0.1.1-trace
             </div>
             <ChainGuardLogo size={40} variant="stamp" compact />
           </div>
@@ -45,11 +47,19 @@ export function PaperPage() {
             Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models
           </h1>
           <p className="muted" style={{ margin: "0 0 14px", fontSize: "0.95rem" }}>
-            <strong>Author:</strong> Mr Radix · <strong>Scope:</strong> Bitcoin-only historical benchmarks (Elliptic, Elliptic++, BitcoinHeist) · <strong>Status:</strong> Non-commercial research &amp; negative-result benchmark
+            <strong>Author:</strong> Rohit Yadav · <strong>Scope:</strong> Bitcoin-only historical benchmarks (Elliptic, Elliptic++, BitcoinHeist) · <strong>Status:</strong> Non-commercial research &amp; negative-result benchmark
           </p>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }} className="no-print">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}>
+            <a
+              href="https://doi.org/10.5281/zenodo.25442788"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-primary btn-sm"
+            >
+              Zenodo Preprint (DOI ↗)
+            </a>
+            <button type="button" className="btn btn-sm" onClick={() => window.print()}>
               Print / Save PDF
             </button>
             <button type="button" className="btn btn-sm" onClick={copyBibtex}>

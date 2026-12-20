@@ -206,6 +206,7 @@ node --test web/tests/northline.test.ts
 
 ## Documentation & Paper
 
+- **Preprint (Zenodo DOI):** [10.5281/zenodo.25442788](https://doi.org/10.5281/zenodo.25442788)
 - **Paper:** [paper/main.tex](paper/main.tex) | [paper/main.md](paper/main.md)
 - **Docs Index:** [docs/index.md](docs/index.md)
 - **Claims Register:** [docs/CLAIMS.md](docs/CLAIMS.md)
