@@ -1,7 +1,7 @@
 # Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models
 
 **Version:** `v0.1.1-trace` | **Date:** 2026-12-18  
-**Authors:** Mr Radix *([VERIFY: affiliation, ORCID, and AI-assistance disclosure before submission])*
+**Authors:** Rohit Yadav — Independent Researcher (https://mrradix.in)
 
 ## Abstract
 Bitcoin transaction-graph risk models are often evaluated with random or cross-validated splits that leak future structure into training, leaving temporal generalization, probability calibration, selective abstention, and claim grounding untested. We introduce ChainGuard-TRACE, a pre-registered evaluation, calibration, and abstention protocol tested on Elliptic, Elliptic++ (private research use), and BitcoinHeist. Using chronological splits (train 1--34, validation 35--39, test 40--49) and noting known feature-level leakage (block 575,059 address aggregates and train/test address overlap), tuned tabular XGBoost (AP 0.6744 engineered, 0.6719 native) beats static GraphSAGE (AP 0.4235 ± 0.0365, H1 refuted), GCN (0.2883 ± 0.0297), GAT (0.2871 ± 0.0380), and temporal hybrid gating (AP 0.5248 ± 0.0533, H2 not supported on 0/4 rolling windows). After time step 43, XGBoost AP drops from 0.8870 to 0.0387 without prior feature-mean drift alerts (H3 negative), and standalone degree heuristics score 0.0000 precision and 0.0000 recall. Validation-fitted Platt scaling lowers ECE from 0.0479 to 0.0242 (Isotonic 0.0183), selective abstention cuts risk at 0.50 coverage from 0.0281 to 0.0073, and deterministic verification drops unsupported LLM claims from 1.0000 (S1) and 0.9056 (S2) to 0.0000 (S3).
@@ -108,7 +108,7 @@ Under strict chronological splits on Elliptic, Elliptic++, and BitcoinHeist, tun
 ## 8. Limitations, Ethics, and Author Disclosures
 Our findings are bounded by the historical 2016–2017 pre-SegWit span, block-575,059 feature leakage, `77.15%` unknown labels, 1-hop truncation, the step-43 collapse, unvalidated heuristics, and disabled live scoring.
 
-Model outputs are investigative leads for human review only, never findings of fact, identity, ownership, or legal guilt. Code is released under `LICENSE` (Non-Commercial Personal \& Educational Use License); raw datasets and trained weights are withheld pending upstream permissions. All results trace to clean-HEAD manifests (`dirty=false`). Affiliation, ORCID, funding, competing interests, and AI-assistance disclosure remain `[VERIFY]` items to be completed by the human author prior to submission.
+Model outputs are investigative leads for human review only, never findings of fact, identity, ownership, or legal guilt. Code is released under `LICENSE` (Non-Commercial Personal \& Educational Use License); raw datasets and trained weights are withheld pending upstream permissions. All results trace to clean-HEAD manifests (`dirty=false`). The author is an independent researcher and declares no external funding and no competing interests. AI coding and editorial assistants were used for software engineering, formatting, and prose editing; all experimental runs, manifests, and quantitative claims were verified against repository artifacts.
 
 *Evidence: `experiments/phase2_baselines`..`phase7_robustness`, `docs/CLAIMS.md`*
 

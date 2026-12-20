@@ -6,4 +6,5 @@ date-released: "2026-12-12"
 url: "https://github.com/mr-radix/ChainGuard-TRACE"
 license: "NOASSERTION"
 authors:
-  - name: "Mr Radix"
+  - family-names: "Yadav"
+    given-names: "Rohit"
