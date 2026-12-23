@@ -1,0 +1,117 @@
+\begin{thebibliography}{10}
+
+\bibitem{akcora2020bitcoinheist}
+Cuneyt~Gurcan Akcora, Yitao Li, Yulia~R. Gel, and Murat Kantarcioglu.
+\newblock Bitcoinheist: Topological data analysis for ransomware prediction on
+  the bitcoin blockchain.
+\newblock In {\em IJCAI}, 2020.
+\newblock arXiv:1906.07852.
+
+\bibitem{bellei2024elliptic2}
+Claudio Bellei, Muhua Xu, Ross Phillips, Tom Robinson, Mark Weber, Tim Kaler,
+  Charles~E. Leiserson, Arvind, and Jie Chen.
+\newblock The shape of money laundering: Subgraph representation learning on
+  the blockchain with the elliptic2 dataset.
+\newblock {\em arXiv preprint arXiv:2404.19109}, 2024.
+
+\bibitem{chen2016xgboost}
+Tianqi Chen and Carlos Guestrin.
+\newblock Xgboost: A scalable tree boosting system.
+\newblock In {\em ACM SIGKDD}, 2016.
+\newblock arXiv:1603.02754.
+
+\bibitem{elmougy2023demystifying}
+Youssef Elmougy and Ling Liu.
+\newblock Demystifying fraudulent transactions and illicit nodes in the bitcoin
+  network for financial forensics.
+\newblock In {\em Proceedings of the 29th ACM SIGKDD Conference on Knowledge
+  Discovery and Data Mining}, 2023.
+\newblock arXiv:2306.06108.
+
+\bibitem{gama2014survey}
+Jo{\~a}o Gama, Indr{\.e} {\v{Z}}liobait{\.e}, Albert Bifet, Mykola Pechenizkiy,
+  and Abdelhamid Bouchachia.
+\newblock A survey on concept drift adaptation.
+\newblock {\em ACM Computing Surveys}, 46(4):44:1--44:37, 2014.
+
+\bibitem{geifman2017selectivenet}
+Yonatan Geifman and Ran El-Yaniv.
+\newblock Selective classification for deep neural networks.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2017.
+
+\bibitem{grinsztajn2022tree}
+L{\'e}o Grinsztajn, Edouard Oyallon, and Ga{\"e}l Varoquaux.
+\newblock Why do tree-based models still outperform deep learning on typical
+  tabular data?
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2022.
+
+\bibitem{guo2017calibration}
+Chuan Guo, Geoff Pleiss, Yu~Sun, and Kilian~Q. Weinberger.
+\newblock On calibration of modern neural networks.
+\newblock In {\em Proceedings of the 34th International Conference on Machine
+  Learning (ICML)}, 2017.
+
+\bibitem{hamilton2017inductive}
+William~L. Hamilton, Rex Ying, and Jure Leskovec.
+\newblock Inductive representation learning on large graphs.
+\newblock In {\em NeurIPS}, 2017.
+\newblock arXiv:1706.02216.
+
+\bibitem{kipf2017gcn}
+Thomas~N. Kipf and Max Welling.
+\newblock Semi-supervised classification with graph convolutional networks.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2017.
+\newblock arXiv:1609.02907.
+
+\bibitem{lundberg2017unified}
+Scott~M. Lundberg and Su-In Lee.
+\newblock A unified approach to interpreting model predictions.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  2017.
+
+\bibitem{pareja2020evolvegcn}
+Aldo Pareja, Giacomo Domeniconi, Jie Chen, Tengfei Ma, Toyotaro Suzumura,
+  Hiroki Kanezashi, Tim Kaler, Tao~B. Schardl, and Charles~E. Leiserson.
+\newblock Evolvegcn: Evolving graph convolutional networks for dynamic graphs.
+\newblock In {\em Proceedings of the AAAI Conference on Artificial
+  Intelligence}, 2020.
+\newblock arXiv:1902.10191.
+
+\bibitem{platt1999probabilistic}
+John~C. Platt.
+\newblock Probabilistic outputs for support vector machines and comparisons to
+  regularized likelihood methods.
+\newblock In {\em Advances in Large Margin Classifiers}. MIT Press, 1999.
+
+\bibitem{safar2026opacity}
+M.~Safar, J.~Pluskal, V.~Vesely, and O.~Rysavy.
+\newblock The enemy of reproducibility is opacity.
+\newblock In {\em DFRWS USA}, 2026.
+
+\bibitem{velickovic2018gat}
+Petar Veli{\v{c}}kovi{\'c}, Guillem Cucurull, Arantxa Casanova, Adriana Romero,
+  Pietro Li{\`o}, and Yoshua Bengio.
+\newblock Graph attention networks.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2018.
+\newblock arXiv:1710.10903.
+
+\bibitem{weber2019anti}
+Mark Weber, Giacomo Domeniconi, Jie Chen, Daniel Karl~I. Weidele, Claudio
+  Bellei, Tom Robinson, and Charles~E. Leiserson.
+\newblock Anti-money laundering in bitcoin: Experimenting with graph
+  convolutional networks for financial forensics.
+\newblock In {\em KDD Workshop on Anomaly Detection in Finance}, 2019.
+\newblock arXiv:1908.02591.
+
+\bibitem{zadrozny2002transforming}
+Bianca Zadrozny and Charles Elkan.
+\newblock Transforming classifier scores into accurate multiclass probability
+  estimates.
+\newblock In {\em Proceedings of the Eighth ACM SIGKDD International Conference
+  on Knowledge Discovery and Data Mining}, 2002.
+
+\end{thebibliography}

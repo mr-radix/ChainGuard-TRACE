@@ -1,22 +1,23 @@
 \begin{tabular}{llccc}
 \toprule
-Suite & Configuration & Primary Metric & Secondary Metric & Notes \\
+Group & Configuration & Primary Metric & Secondary Metric & Notes \\
 \midrule
-E6 & \texttt{hybrid\_full} & AP 0.5248 $\pm$ 0.0533 & F1 0.5191 & Fixed split (5 seeds) \\
-E6 & \texttt{hybrid\_static\_no\_temporal} & AP 0.5246 $\pm$ 0.0499 & F1 0.5280 & Beats full on w3/w4 \\
-E6 & \texttt{hybrid\_no\_graph} & AP 0.4770 $\pm$ 0.0439 & F1 0.4809 & Graph removed \\
-E6 & \texttt{hybrid\_no\_skip} & AP 0.4746 $\pm$ 0.0792 & F1 0.4519 & Residual skip removed \\
-E6 & \texttt{hybrid\_fixed\_gating} & AP 0.4366 $\pm$ 0.0207 & F1 0.4220 & Static gate weight \\
+E3 & \texttt{hybrid\_full} & AP 0.5248 $\pm$ 0.0533 & F1 0.5191 & Fixed split (5 seeds) \\
+E3 & \texttt{hybrid\_static\_no\_temporal} & AP 0.5246 $\pm$ 0.0499 & F1 0.5280 & Beats full on w3/w4 \\
+E3 & \texttt{hybrid\_no\_graph} & AP 0.4770 $\pm$ 0.0439 & F1 0.4809 & Graph removed \\
+E3 & \texttt{hybrid\_no\_skip} & AP 0.4746 $\pm$ 0.0792 & F1 0.4519 & Residual skip removed \\
+E3 & \texttt{hybrid\_fixed\_gating} & AP 0.4366 $\pm$ 0.0207 & F1 0.4220 & Static gate weight \\
 \midrule
-E7 & Uncalibrated XGBoost & ECE 0.0479 & Brier 0.0414 & Pre 0.0349 / Post 0.0567 \\
-E7 & Temperature Scaling & ECE 0.0464 & Brier 0.0414 & Single-parameter logit \\
-E7 & Platt Scaling & ECE 0.0242 & Brier 0.0265 & Post-shift ECE 0.0294 \\
-E7 & Isotonic Regression & ECE 0.0183 & Brier 0.0257 & Post-shift ECE 0.0223 \\
-E9 & \texttt{StateAwareFusion} & F1 0.7193 & ECE 0.0174 & OOF stacking \\
+E4 & Uncalibrated XGBoost & ECE 0.0479 & Brier 0.0414 & Pre 0.0349 / Post 0.0567 \\
+E4 & Temperature Scaling & ECE 0.0464 & Brier 0.0414 & Single-parameter logit \\
+E4 & Platt Scaling & ECE 0.0242 & Brier 0.0265 & Post-shift ECE 0.0294 \\
+E4 & Isotonic Regression & ECE 0.0183 & Brier 0.0257 & Post-shift ECE 0.0223 \\
+E4 & \texttt{StateAwareFusion} & F1 0.7193 & ECE 0.0174 & Out-of-fold stacking \\
 \midrule
-E8 & Coverage 0.50 / 0.70 / 0.90 & Risk 0.0073 / 0.0180 / 0.0216 & Always 0.0281 & 500-block bootstrap \\
-E14 & \texttt{gemma3:4b} S1 / S2 / S3 & Unsupp.\ 1.0000 / 0.8111 / 0.0000 & Survival 0.1889 & $n=30$, temp 0.0 \\
-E14 & \texttt{qwen3.5:4b} S1 / S2 / S3 & Unsupp.\ 1.0000 / 1.0000 / 0.0000 & Survival 0.0000 & $n=30$, temp 0.0 \\
-E15 & Clean / 10\% / 30\% / 50\% mask & AP 0.6710 / 0.6042 / 0.3961 / 0.2237 & Zeroed nbrs 0.6356 & 0.00047 ms/tx \\
+E4 & Coverage 0.50 / 0.70 / 0.90 & Risk 0.0073 / 0.0180 / 0.0216 & Always 0.0281 & 500-block bootstrap \\
+E4 & Operating point (0.9874 cov) & Risk 0.0251 [0.0154, 0.0391] & Always 0.0281 [0.0182, 0.0422] & Overlaps CI (inconclusive) \\
+E6 & \texttt{gemma3:4b} S1 / S2 / S3 & Unsupp.\ 1.0000 / 0.8111 / 0.0000 & Survival 0.1889 & $n=30$, temp 0.0 \\
+E6 & \texttt{qwen3.5:4b} S1 / S2 / S3 & Unsupp.\ 1.0000 / 1.0000 / 0.0000 & Survival 0.0000 & $n=30$, temp 0.0 \\
+E5 & Clean / 10\% / 30\% / 50\% mask & AP 0.6710 / 0.6042 / 0.3961 / 0.2237 & Zeroed nbrs 0.6356 & 0.00047 ms/tx \\
 \bottomrule
 \end{tabular}

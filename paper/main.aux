@@ -1,0 +1,103 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{weber2019anti}
+\citation{akcora2020bitcoinheist}
+\citation{elmougy2023demystifying}
+\citation{bellei2024elliptic2}
+\citation{safar2026opacity}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\citation{chen2016xgboost}
+\citation{grinsztajn2022tree}
+\citation{kipf2017gcn}
+\citation{hamilton2017inductive}
+\citation{velickovic2018gat}
+\citation{pareja2020evolvegcn}
+\citation{platt1999probabilistic}
+\citation{zadrozny2002transforming}
+\citation{guo2017calibration}
+\citation{gama2014survey}
+\citation{geifman2017selectivenet}
+\citation{lundberg2017unified}
+\citation{weber2019anti}
+\citation{akcora2020bitcoinheist}
+\citation{elmougy2023demystifying}
+\citation{bellei2024elliptic2}
+\citation{safar2026opacity}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Cryptocurrency Illicit Activity Benchmarks and Leakage.}{2}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Tabular Trees vs.\ Static and Dynamic Graph Models.}{2}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Calibration, Concept Drift, and Selective Abstention.}{2}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Explainability and Grounded Reporting.}{2}{section*.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Comparison of prior Bitcoin transaction-graph evaluations and ChainGuard-TRACE.}}{2}{table.1}\protected@file@percent }
+\newlabel{tab:related-work}{{1}{2}{Comparison of prior Bitcoin transaction-graph evaluations and ChainGuard-TRACE}{table.1}{}}
+\citation{safar2026opacity}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methods}{3}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Datasets, Provenance, and Leakage Audit}{3}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Problem Formulation, Splits, and Model Families}{3}{subsection.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Data audit and leakage remediation summary across Elliptic, Elliptic++, and BitcoinHeist, confirming zero duplicate \texttt  {txId}s, zero self-loops, zero cross-step edges, and address-disjoint actor splitting.}}{4}{figure.1}\protected@file@percent }
+\newlabel{fig:data-audit}{{1}{4}{Data audit and leakage remediation summary across Elliptic, Elliptic++, and BitcoinHeist, confirming zero duplicate \texttt {txId}s, zero self-loops, zero cross-step edges, and address-disjoint actor splitting}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Calibration, Abstention, Drift, Heuristics, and Reporting}{4}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Results}{5}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Pre-Registered Hypotheses and Benchmark Summary}{5}{subsection.4.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Pre-registered hypotheses (H1--H6), measured outcomes, and verdicts traced to \texttt  {experiments/phase*/manifest.json}.}}{5}{table.2}\protected@file@percent }
+\newlabel{tab:hypotheses}{{2}{5}{Pre-registered hypotheses (H1--H6), measured outcomes, and verdicts traced to \texttt {experiments/phase*/manifest.json}}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Tabular vs.\ Graph Models and Temporal Generalization (Groups E2--E3; H1, H2 Negative)}{5}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Step-43 Regime Shift and Drift Lead Time (Group E3 / E5; H3 Negative)}{5}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Calibration, Abstention, Robustness, and Grounded Reporting (Groups E3--E6)}{5}{subsection.4.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Clean-HEAD benchmark summary separating publicly reproducible benchmarks (Elliptic, BitcoinHeist) from restricted local research (Elliptic++), with upstream feature-level leakage caveats noted in Section~3.1.}}{6}{table.3}\protected@file@percent }
+\newlabel{tab:results}{{3}{6}{Clean-HEAD benchmark summary separating publicly reproducible benchmarks (Elliptic, BitcoinHeist) from restricted local research (Elliptic++), with upstream feature-level leakage caveats noted in Section~3.1}{table.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Model ladder Average Precision (AP) on Elliptic test steps 40--49 (5 seeds, base rate 0.0569) subject to upstream feature-level leakage caveats.}}{6}{figure.2}\protected@file@percent }
+\newlabel{fig:model-ladder}{{2}{6}{Model ladder Average Precision (AP) on Elliptic test steps 40--49 (5 seeds, base rate 0.0569) subject to upstream feature-level leakage caveats}{figure.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Expanding rolling-origin windows ($w_1..w_4$) and per-step performance on Elliptic test steps 40--49. Evidence: \texttt  {configs/splits/elliptic\_splits.json}, \texttt  {phase2\_baselines/manifest.json}, \texttt  {phase3\_graph\_temporal/manifest.json}, and \texttt  {phase4\_reliability/manifest.json}.}}{7}{table.4}\protected@file@percent }
+\newlabel{tab:temporal}{{4}{7}{Expanding rolling-origin windows ($w_1..w_4$) and per-step performance on Elliptic test steps 40--49. Evidence: \texttt {configs/splits/elliptic\_splits.json}, \texttt {phase2\_baselines/manifest.json}, \texttt {phase3\_graph\_temporal/manifest.json}, and \texttt {phase4\_reliability/manifest.json}}{table.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Per-step XGBoost AP and F1 across Elliptic test steps 40--49 showing collapse after step 43. Evidence: \texttt  {phase2\_baselines/manifest.json}.}}{7}{figure.3}\protected@file@percent }
+\newlabel{fig:step43-shift}{{3}{7}{Per-step XGBoost AP and F1 across Elliptic test steps 40--49 showing collapse after step 43. Evidence: \texttt {phase2\_baselines/manifest.json}}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Feature-mean drift (\texttt  {first\_alert\_step=None}) vs.\ Score PSI (\texttt  {first\_alert\_step=43}) across Elliptic test steps 40--49 (H3 negative).}}{8}{figure.4}\protected@file@percent }
+\newlabel{fig:drift-psi}{{4}{8}{Feature-mean drift (\texttt {first\_alert\_step=None}) vs.\ Score PSI (\texttt {first\_alert\_step=43}) across Elliptic test steps 40--49 (H3 negative)}{figure.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Temporal-gating ablations (E3), calibration and selective abstention (E4), missingness robustness (E5), and grounded reporting (E6) across clean-HEAD manifests.}}{8}{table.5}\protected@file@percent }
+\newlabel{tab:ablations}{{5}{8}{Temporal-gating ablations (E3), calibration and selective abstention (E4), missingness robustness (E5), and grounded reporting (E6) across clean-HEAD manifests}{table.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Validation-fitted calibration ECE/Brier (Group E4) and selective risk with 95\% time-block bootstrap intervals (H4).}}{9}{figure.5}\protected@file@percent }
+\newlabel{fig:calibration-abstention}{{5}{9}{Validation-fitted calibration ECE/Brier (Group E4) and selective risk with 95\% time-block bootstrap intervals (H4)}{figure.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Temporal calibration intercept/slope and shift-disaggregated abstention on Elliptic steps 40--42 vs.\ 43--49. Evidence: \texttt  {experiments/phase8\_v2\_experiments/manifest.json}.}}{9}{table.6}\protected@file@percent }
+\newlabel{tab:phase8}{{6}{9}{Temporal calibration intercept/slope and shift-disaggregated abstention on Elliptic steps 40--42 vs.\ 43--49. Evidence: \texttt {experiments/phase8\_v2\_experiments/manifest.json}}{table.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Missing-attribute robustness (Group E5) and deterministic verification unsupported-claim rates (Group E6, $n=30$, 2 local LLM families).}}{10}{figure.6}\protected@file@percent }
+\newlabel{fig:missingness-e15}{{6}{10}{Missing-attribute robustness (Group E5) and deterministic verification unsupported-claim rates (Group E6, $n=30$, 2 local LLM families)}{figure.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Calibration reliability diagrams across pre-shift (40--42) and post-shift (43--49) regimes showing slope compression under shift (\texttt  {phase8\_v2\_experiments/manifest.json}).}}{10}{figure.7}\protected@file@percent }
+\newlabel{fig:reliability-diagrams}{{7}{10}{Calibration reliability diagrams across pre-shift (40--42) and post-shift (43--49) regimes showing slope compression under shift (\texttt {phase8\_v2\_experiments/manifest.json})}{figure.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}System and Operational Safeguards}{10}{section.5}\protected@file@percent }
+\citation{grinsztajn2022tree}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Full selective risk--coverage curve ($\phi (g) \in [0.50, 1.00]$) with 95\% time-block bootstrap confidence bands and the 0.9874 operating point (\texttt  {phase4\_reliability/manifest.json}).}}{11}{figure.8}\protected@file@percent }
+\newlabel{fig:risk-coverage}{{8}{11}{Full selective risk--coverage curve ($\phi (g) \in [0.50, 1.00]$) with 95\% time-block bootstrap confidence bands and the 0.9874 operating point (\texttt {phase4\_reliability/manifest.json})}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces ChainGuard-TRACE end-to-end evaluation, calibration, drift monitoring, abstention, and deterministic claim-verification architecture.}}{11}{figure.9}\protected@file@percent }
+\newlabel{fig:architecture}{{9}{11}{ChainGuard-TRACE end-to-end evaluation, calibration, drift monitoring, abstention, and deterministic claim-verification architecture}{figure.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion}{11}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why Tabular Trees Beat Static and Gated GNNs.}{11}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Failure Modes in Heuristics, Drift, and LLM Grounding.}{12}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Open Alternatives and Deployment Constraints.}{12}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusion}{12}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Limitations, Ethics, and Data Availability}{12}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {A}Primary-Source Verification and Claims-to-Manifests Map}{13}{appendix.A}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {B}Split Definitions, Seeds, and Hyperparameters}{13}{appendix.B}\protected@file@percent }
+\bibstyle{plain}
+\bibdata{refs}
+\bibcite{akcora2020bitcoinheist}{1}
+\bibcite{bellei2024elliptic2}{2}
+\bibcite{chen2016xgboost}{3}
+\bibcite{elmougy2023demystifying}{4}
+\bibcite{gama2014survey}{5}
+\bibcite{geifman2017selectivenet}{6}
+\bibcite{grinsztajn2022tree}{7}
+\bibcite{guo2017calibration}{8}
+\bibcite{hamilton2017inductive}{9}
+\bibcite{kipf2017gcn}{10}
+\bibcite{lundberg2017unified}{11}
+\bibcite{pareja2020evolvegcn}{12}
+\@writefile{toc}{\contentsline {section}{\numberline {C}Primary Citations and Open Author Notes}{14}{appendix.C}\protected@file@percent }
+\bibcite{platt1999probabilistic}{13}
+\bibcite{safar2026opacity}{14}
+\bibcite{velickovic2018gat}{15}
+\bibcite{weber2019anti}{16}
+\bibcite{zadrozny2002transforming}{17}
+\gdef \@abspage@last{15}

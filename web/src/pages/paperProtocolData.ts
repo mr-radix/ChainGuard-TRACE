@@ -322,8 +322,8 @@ export const COVERAGE_DATA: Record<CoverageLevel, CoverageDatum> = {
   },
   "0.9874": {
     cov: 0.9874,
-    risk: 0.0273,
-    ci: "Bootstrap 95% confidence intervals overlap Always Predict [0.0182, 0.0422]",
+    risk: 0.0251,
+    ci: "95% CI [0.0154, 0.0391] overlaps Always Predict [0.0182, 0.0422]",
     verdict: "H4 Inconclusive at operating point",
   },
   "1.00": {
@@ -468,10 +468,10 @@ export const BIBTEX = `@misc{chainguard_trace_2026,
   title={Reliable by Design? A Leakage-Aware Temporal Evaluation, Calibration and Abstention Protocol for Bitcoin Transaction Risk Models},
   author={Yadav, Rohit},
   year={2026},
-  doi={10.5281/zenodo.25442788},
-  url={https://doi.org/10.5281/zenodo.25442788},
+  doi={10.5281/zenodo.25561728},
+  url={https://doi.org/10.5281/zenodo.25561728},
   howpublished={\\url{https://github.com/mr-radix/ChainGuard-TRACE}},
-  note={Research-only non-commercial benchmark; v0.1.1-trace}
+  note={Research-only non-commercial benchmark; v0.2.0-trace}
 }`;
 
 export interface VerifierSentence {
@@ -731,10 +731,40 @@ export const PUBLICATION_FIGURES: PublicationFigure[] = [
     label: "Figure 5",
     title: "Missing-Attribute Stress Sweep & Policy Gate Cutoff",
     src: "/paper-figures/fig5_missingness_e15.png",
-    suite: "E15 · Robustness",
+    suite: "E5 · Robustness",
     keyMetric: "AP 0.6710 (0%) → 0.2237 (50%) · 0.00047 ms/tx",
     analysis:
       "Figure 5 measures model degradation under controlled feature masking (0%, 10%, 30%, 50%) and zeroed neighborhood aggregates (0.6356 AP) at 0.00047 ms/tx batch latency. Because AP drops sharply past 20% missingness (to 0.3961 at 30% and 0.2237 at 50%), ChainGuard-TRACE enforces a hard 20% missingness cap in Gate g(x) to withhold degraded predictions for human triage.",
+  },
+  {
+    id: "fig6",
+    label: "Reliability",
+    title: "Calibration Reliability Diagrams: Pre-Shift vs. Post-Shift",
+    src: "/paper-figures/fig5_reliability_diagrams.png",
+    suite: "E4 · phase8_v2",
+    keyMetric: "Platt pre-shift slope 0.72 → post-shift 0.24",
+    analysis:
+      "Pre-shift (steps 40–42), Platt scaling achieves near-zero intercept (+0.0646, slope 0.7248, ECE 0.0171), whereas Isotonic already compresses logits (intercept −1.1226, slope 0.4526). Post-shift (43–49), all calibrators suffer severe negative intercept shifts and slope compression (0.22–0.26), demonstrating that low pooled ECE masks tail overconfidence under regime shift.",
+  },
+  {
+    id: "fig7",
+    label: "Risk-Cov",
+    title: "Full Selective Risk–Coverage Curve (0.50–1.00)",
+    src: "/paper-figures/fig6_risk_coverage.png",
+    suite: "E4 · 500-Block CI",
+    keyMetric: "0.0073 (0.50) → 0.0251 (0.9874) vs. 0.0281 Always",
+    analysis:
+      "Selective risk rises monotonically from 0.0073 [0.0024, 0.0154] at 0.50 coverage to 0.0216 at 0.90 and 0.0251 [0.0154, 0.0391] at the 0.9874 operating point, compared with 0.0281 [0.0182, 0.0422] when always predicting. Combining confidence gating with Score PSI drift alerts abstains on 100% of post-shift steps.",
+  },
+  {
+    id: "fig8",
+    label: "Architecture",
+    title: "ChainGuard-TRACE End-to-End System Architecture",
+    src: "/paper-figures/fig9_architecture.png",
+    suite: "System · v2",
+    keyMetric: "Validation → Calibration → Drift → Gate g(x) → verify_report",
+    analysis:
+      "Illustrates how data validation and leakage guards feed risk scoring, validation-only calibration, multi-indicator drift monitoring (L2, KS, Wasserstein, Score PSI), the abstention gate g(x), and deterministic verify_report claim grounding, bounded by HTTP 422 allowlists and SHA-256 artifact checks.",
   },
 ];
 

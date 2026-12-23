@@ -1,18 +1,24 @@
 \begin{tabular}{lccc}
 \toprule
-Experiment / Model & AP (Mean $\pm$ Std) & Base Rate & Setting / Notes \\
+Group / Model & AP / PR-AUC (Mean $\pm$ Std) & Base Rate & Setting / Notes \\
 \midrule
-E2 XGBoost (engineered) & 0.6744 & 0.0569 & Elliptic 40--49 (5 seeds) \\
-E2 XGBoost (native 165) & 0.6719 & 0.0569 & Served champion \\
-E2 Random Forest (engineered) & 0.6644 $\pm$ 0.0010 & 0.0569 & Elliptic 40--49 (5 seeds) \\
-E2 Logistic Regression (native) & 0.2086 & 0.0569 & Linear baseline \\
-E3 GCN (2-layer incoming) & 0.2883 $\pm$ 0.0297 & 0.0569 & Static GNN baseline \\
-E3 GAT (2-layer incoming) & 0.2871 $\pm$ 0.0380 & 0.0569 & Static GNN baseline \\
-E3 GraphSAGE (2-layer both) & 0.4235 $\pm$ 0.0365 & 0.0569 & H1 Negative \\
-E6 Hybrid Gated (full) & 0.5248 $\pm$ 0.0533 & 0.0569 & H2 Not Supported (0/4 windows) \\
-E6 Hybrid (static no-temporal) & 0.5246 $\pm$ 0.0499 & 0.0569 & Ablation baseline \\
-E11 Fan-out $\ge 10$ & 0.0569 (Prec 0.0000, Rec 0.0000) & 0.0569 & Elliptic++ test 40--49 \\
-E12 Elliptic++ TX XGBoost & 0.6823 & 0.0569 & 182 features (private, D-27) \\
-E13 Actor XGBoost & 0.2693 & 0.0595 & Address-disjoint (private, D-27) \\
+\multicolumn{4}{l}{\textit{Publicly Reproducible Benchmarks (Elliptic CC BY-NC-ND 4.0 \& BitcoinHeist CC BY 4.0)}} \\
+\midrule
+E2: XGBoost (engineered) & 0.6744 & 0.0569 & Elliptic 40--49 (5 seeds) \\
+E2: XGBoost (native 165) & 0.6719 & 0.0569 & Served reference model \\
+E2: Random Forest (engineered) & 0.6644 $\pm$ 0.0010 & 0.0569 & Elliptic 40--49 (5 seeds) \\
+E2: Logistic Regression (native) & 0.2086 & 0.0569 & Linear baseline \\
+E2: GCN (2-layer incoming) & 0.2883 $\pm$ 0.0297 & 0.0569 & Static GNN baseline \\
+E2: GAT (2-layer incoming) & 0.2871 $\pm$ 0.0380 & 0.0569 & Static GNN baseline \\
+E2: GraphSAGE (2-layer both) & 0.4235 $\pm$ 0.0365 & 0.0569 & H1 Refuted \\
+E3: Hybrid Gated (full) & 0.5248 $\pm$ 0.0533 & 0.0569 & H2 Not Supported (0/4 windows) \\
+E3: Hybrid (static no-temporal) & 0.5246 $\pm$ 0.0499 & 0.0569 & Temporal-gating ablation \\
+E3: BitcoinHeist XGBoost & 0.0318 (PR-AUC) & 0.0256 & Retired ($>96\%$ false alarms) \\
+\midrule
+\multicolumn{4}{l}{\textit{Restricted Local Research Only (Elliptic++; No Upstream Open Licence)}} \\
+\midrule
+E2: Fan-out $\ge 10$ heuristic & 0.0569 (Prec 0.0000, Rec 0.0000) & 0.0569 & Elliptic++ test 40--49 \\
+E2: Elliptic++ TX XGBoost & 0.6823 & 0.0569 & 182 transaction features \\
+E1: Elliptic++ Actor XGBoost & 0.2693 & 0.0595 & Address-disjoint actor split \\
 \bottomrule
 \end{tabular}

@@ -29,7 +29,7 @@ const COV_POINTS: { k: CoverageLevel; c: number; r: number }[] = [
   { k: "0.50", c: 0.5, r: 0.0073 },
   { k: "0.70", c: 0.7, r: 0.018 },
   { k: "0.90", c: 0.9, r: 0.0216 },
-  { k: "0.9874", c: 0.9874, r: 0.0273 },
+  { k: "0.9874", c: 0.9874, r: 0.0251 },
   { k: "1.00", c: 1.0, r: 0.0281 },
 ];
 
@@ -134,7 +134,7 @@ export function PaperPage() {
             }}
           >
             <span className="kicker">
-              Pre-Registered Evaluation Protocol · DOI: 10.5281/zenodo.25442788 · v0.1.1-trace
+              Pre-Registered Evaluation Protocol · DOI: 10.5281/zenodo.25561728 · v0.2.0-trace
             </span>
             <ChainGuardLogo size={38} variant="stamp" compact />
           </div>
@@ -165,7 +165,7 @@ export function PaperPage() {
           {/* Actions & Quick Navigation */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="no-print">
             <a
-              href="https://doi.org/10.5281/zenodo.25442788"
+              href="https://doi.org/10.5281/zenodo.25561728"
               target="_blank"
               rel="noreferrer"
               className="btn btn-primary btn-sm"

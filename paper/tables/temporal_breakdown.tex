@@ -1,0 +1,28 @@
+\begin{tabular}{lccccccc}
+\toprule
+Window / Step & Split (Train / Val / Test) & $n$ (Illicit) & Base Rate & Primary AP & Prec. & Rec. & Score PSI \\
+\midrule
+\multicolumn{8}{l}{\textit{Expanding Rolling-Origin Windows (Group E3: Hybrid Gated vs.\ Static No-Temporal, 5 Seeds)}} \\
+\midrule
+$w_1$ & 1--20 / 21--25 / 26--30 & --- & --- & 0.7282 $\pm$ 0.0034 vs.\ 0.7239 $\pm$ 0.0081 & --- & --- & --- \\
+$w_2$ & 1--25 / 26--30 / 31--35 & --- & --- & 0.8887 $\pm$ 0.0206 vs.\ 0.8699 $\pm$ 0.0345 & --- & --- & --- \\
+$w_3$ & 1--30 / 31--34 / 35--39 & --- & --- & 0.5994 $\pm$ 0.0280 vs.\ 0.6166 $\pm$ 0.0766 & --- & --- & --- \\
+$w_4$ & 1--34 / 35--39 / 40--49 & --- & --- & 0.4663 $\pm$ 0.0328 vs.\ 0.4882 $\pm$ 0.0397 & --- & --- & --- \\
+\midrule
+\multicolumn{8}{l}{\textit{Per-Step Temporal Breakdown on Elliptic Test Steps 40--49 (Native XGBoost \& Score PSI)}} \\
+\midrule
+Step 40 & Fixed (1--34 / 35--39 / 40--49) & 1,211 (112) & 0.0925 & 0.7778 & 0.9333 & 0.6250 & 0.0178 \\
+Step 41 & Fixed & 1,132 (116) & 0.1025 & 0.9672 & 1.0000 & 0.9310 & 0.0182 \\
+Step 42 & Fixed & 2,154 (239) & 0.1110 & 0.8948 & 0.9792 & 0.7866 & 0.0123 \\
+\textbf{Pre-Shift (40--42)} & \textbf{Aggregated} & \textbf{4,497 (467)} & \textbf{0.1038} & \textbf{0.8870} & \textbf{0.9760} & \textbf{0.7837} & \textbf{$< 0.02$} \\
+\midrule
+Step 43 & Fixed & 1,370 (24) & 0.0175 & 0.0363 & 0.0000 & 0.0000 & 0.4522 \\
+Step 44 & Fixed & 1,591 (24) & 0.0151 & 0.0360 & 0.0714 & 0.0417 & 0.2721 \\
+Step 45 & Fixed & 1,221 (5) & 0.0041 & 0.0142 & 0.0000 & 0.0000 & 0.4528 \\
+Step 46 & Fixed & 712 (2) & 0.0028 & 0.0721 & 0.1111 & 0.5000 & 0.2793 \\
+Step 47 & Fixed & 846 (22) & 0.0260 & 0.0491 & 0.0000 & 0.0000 & 0.4859 \\
+Step 48 & Fixed & 471 (36) & 0.0764 & 0.1993 & 0.0000 & 0.0000 & 0.4912 \\
+Step 49 & Fixed & 476 (56) & 0.1176 & 0.2411 & 0.2500 & 0.0179 & 0.4503 \\
+\textbf{Post-Shift (43--49)} & \textbf{Aggregated} & \textbf{6,687 (169)} & \textbf{0.0253} & \textbf{0.0387} & \textbf{0.0909} & \textbf{0.0178} & \textbf{$\ge 0.27$} \\
+\bottomrule
+\end{tabular}

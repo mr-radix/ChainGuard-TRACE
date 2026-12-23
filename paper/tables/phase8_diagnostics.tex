@@ -1,0 +1,17 @@
+\begin{tabular}{lcccccc}
+\toprule
+Method / Regime & Pre ECE & Post ECE & Pre Int. / Slope & Post Int. / Slope & Pre Risk (Cov) & Post Risk (Cov) \\
+\midrule
+\multicolumn{7}{l}{\textit{Temporal Calibration Diagnostics (Elliptic 40--42 Pre-Shift vs.\ 43--49 Post-Shift)}} \\
+\midrule
+Uncalibrated & 0.0188 & 0.0293 & $-0.249$ / 0.769 & $-2.285$ / 0.258 & --- & --- \\
+Temperature & 0.0184 & 0.0297 & $-0.250$ / 0.670 & $-2.286$ / 0.225 & --- & --- \\
+Platt Scaling & 0.0171 & 0.0268 & $+0.065$ / 0.725 & $-2.181$ / 0.243 & --- & --- \\
+Isotonic & 0.0133 & 0.0188 & $-1.123$ / 0.453 & $-2.108$ / 0.240 & --- & --- \\
+\midrule
+\multicolumn{7}{l}{\textit{Abstention Under Distribution Shift (Platt-Calibrated XGBoost, Always-Predict Risk: Pre 0.0240 / Post 0.0289)}} \\
+\midrule
+Confidence-Only & --- & --- & --- & --- & 0.0216 (0.9884) & 0.0271 (0.9882) \\
+Confidence + PSI Drift & --- & --- & --- & --- & 0.0216 (0.9884) & 0.0000 (0.0000) \\
+\bottomrule
+\end{tabular}
